@@ -38,4 +38,5 @@ Gunakan prosedur ini setiap kali merancang, menambah, atau mengaudit modul di `w
 - Jalankan unit test untuk *business logic* dan validasi (mis. aturan hapus kategori, kalkulasi saldo/hutang, filter tanggal).
 - Jalankan *linter* / *type-check* / *build* sesuai tech stack yang dipilih tanpa error.
 - **Cek Panduan & Dokumentasi:** Pastikan panduan penggunaan kontekstual di [src/core/GuideModal.tsx](../../../src/core/GuideModal.tsx) (serta panduan in-app modul terkait jika ada) dan [DESIGN.md](../../../DESIGN.md) sudah diperbarui mengikuti perubahan fitur/alur terbaru.
+- **Cek Migrasi Skema & Versi:** Jika ada perubahan struktur data penyimpanan, pastikan `CURRENT_BACKUP_SCHEMA_VERSION` & `BACKUP_MIGRATIONS` di [src/shared/storage/storageAdapter.ts](../../../src/shared/storage/storageAdapter.ts) menangani migrasi berantai dari `v1` hingga `v_{n-1}` + unit test-nya lulus, serta `APP_CHANGELOG` di [src/core/changelog.ts](../../../src/core/changelog.ts) diperbarui.
 - Perbarui `TODO.md` (`[ ]` → `[x]`) hanya setelah verifikasi lulus.

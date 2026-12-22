@@ -28,6 +28,10 @@ Aturan ini berlaku khusus untuk seluruh pekerjaan di dalam `wellbeing_apps/` dan
 - **Klarifikasi ke Pengguna:** Jika ada kebutuhan yang ambigu atau keputusan arsitektur penting sebelum implementasi, tuliskan di [QUESTIONS.md](./QUESTIONS.md) dengan bagian yang harus diisi pengguna menggunakan **HURUF KAPITAL** dan *placeholder* contoh/rekomendasi/pilihan.
 - Perbarui status `[ ]` → `[x]` di `TODO.md` setiap kali tugas selesai dan teruji.
 - **Wajib Sinkronisasi Panduan & Dokumentasi:** Setiap kali ada penambahan modul baru atau perubahan alur/fitur pada aplikasi, agen **wajib langsung memperbarui** panduan pengguna di dalam aplikasi ([src/core/GuideModal.tsx](./src/core/GuideModal.tsx) dan panduan in-app modul terkait) serta dokumentasi di [DESIGN.md](./DESIGN.md) dan [TODO.md](./TODO.md) sebelum menyatakan tugas selesai. Seluruh **rumus/perhitungan** di modul mana pun wajib dijelaskan secara transparan di panduan in-app.
+- **Wajib Kompatibilitas & Migrasi Data Berantai (`v1 → v_{n-1} → v_n`):** Setiap kali ada perubahan struktur data penyimpanan (*storage* / *schema*) di modul mana pun, agen **wajib**:
+  1. Menaikkan `CURRENT_BACKUP_SCHEMA_VERSION` di [src/shared/storage/storageAdapter.ts](./src/shared/storage/storageAdapter.ts) dan menambahkan *step migrator* pada `BACKUP_MIGRATIONS` sehingga data backup dari versi `v_1` hingga `v_{n-1}` tetap kompatibel saat di-import ke `v_n`.
+  2. Menambahkan/memperbarui unit test migrasi di [src/shared/storage/storageAdapter.test.ts](./src/shared/storage/storageAdapter.test.ts) (yang otomatis dijalankan di pipeline CI GitHub Actions).
+  3. Memperbarui `APP_VERSION` dan `APP_CHANGELOG` di [src/core/changelog.ts](./src/core/changelog.ts) serta `version` di [package.json](./package.json).
 
 ## 3. Penggunaan Skills Proyek
 - Sebelum merancang modul baru, membuat struktur *shared core*, atau mengaudit kesiapan kode modul, aktifkan skill `.agents/skills/modular-wellbeing-architect/SKILL.md`.
