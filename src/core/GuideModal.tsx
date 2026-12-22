@@ -93,8 +93,9 @@ function HubGuide() {
           <strong>←</strong> di kiri atas (atau tombol <em>Back</em> HP Anda).
         </li>
         <li>
-          Pengaturan <strong>Light / Dark Mode</strong> dan{' '}
-          <strong>Export / Import Data (JSON)</strong> tersedia langsung di Beranda.
+          Pengaturan <strong>Light / Dark Mode</strong>,{' '}
+          <strong>Export / Import Data (JSON)</strong>, dan tombol{' '}
+          <strong>Reset Semua Data</strong> (dengan konfirmasi) tersedia langsung di Beranda.
         </li>
         <li>
           <strong>Install di Android:</strong> Buka di Chrome HP → ketuk titik tiga

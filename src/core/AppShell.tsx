@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import {
   ArrowLeft,
   HardDrive,
@@ -24,13 +26,15 @@ export function AppShell() {
   const [guideOpen, setGuideOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadThemeMode());
+  const navStateRef = useRef({ selectedModuleId, guideOpen, backupOpen });
+  navStateRef.current = { selectedModuleId, guideOpen, backupOpen };
 
   useEffect(() => {
     applyThemeToDocument(themeMode);
     saveThemeMode(themeMode);
   }, [themeMode]);
 
-  // Sinkronkan tombol/gestur Back Android dengan navigasi Hub <-> Modul
+  // Sinkronkan tombol/gestur Back Android (Capacitor + Browser)
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
       const nextId =
@@ -49,9 +53,36 @@ export function AppShell() {
       }
     };
     window.addEventListener('wellbeing:open-module', handleOpenEvent);
+
+    let capListenerHandle: { remove: () => Promise<void> } | null = null;
+    if (Capacitor.isNativePlatform()) {
+      void CapApp.addListener('backButton', () => {
+        const cur = navStateRef.current;
+        if (cur.guideOpen) {
+          setGuideOpen(false);
+          return;
+        }
+        if (cur.backupOpen) {
+          setBackupOpen(false);
+          return;
+        }
+        if (cur.selectedModuleId !== 'hub') {
+          setSelectedModuleId('hub');
+          window.scrollTo({ top: 0 });
+          return;
+        }
+        void CapApp.exitApp();
+      }).then((h) => {
+        capListenerHandle = h;
+      });
+    }
+
     return () => {
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('wellbeing:open-module', handleOpenEvent);
+      if (capListenerHandle) {
+        void capListenerHandle.remove();
+      }
     };
   }, []);
 
@@ -80,8 +111,14 @@ export function AppShell() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-slate-50 dark:bg-slate-950">
-      {/* Top Bar: Ringkas & Kontekstual */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-3 py-2.5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+      {/* Top Bar: Ringkas & Kontekstual dengan batas atas aman (Safe Area) */}
+      <header
+        className={`sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-3 pb-2.5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 ${
+          Capacitor.isNativePlatform()
+            ? 'pt-[max(env(safe-area-inset-top),1rem)]'
+            : 'pt-[max(env(safe-area-inset-top),0.625rem)]'
+        }`}
+      >
         {isHome ? (
           <div className="min-w-0 pl-1">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">

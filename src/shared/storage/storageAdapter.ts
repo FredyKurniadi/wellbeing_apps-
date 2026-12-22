@@ -120,3 +120,14 @@ export function importAllAppData(
   }
   return entries.length;
 }
+
+/**
+ * Menghapus seluruh data aplikasi yang tersimpan di perangkat (untuk reset / coba-coba).
+ */
+export function clearAllAppData(storage: StorageAdapter = defaultStorage): number {
+  const keys = storage.listKeys();
+  for (const key of keys) {
+    storage.removeItem(key);
+  }
+  return keys.length;
+}

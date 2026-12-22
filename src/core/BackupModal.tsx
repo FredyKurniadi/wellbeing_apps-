@@ -1,7 +1,12 @@
 import { useRef, useState } from 'react';
-import { Download, Upload } from 'lucide-react';
+import { Download, RotateCcw, Upload } from 'lucide-react';
 import { BottomSheet } from '@shared/ui/BottomSheet';
-import { exportAllAppData, importAllAppData } from '@shared/storage/storageAdapter';
+import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
+import {
+  clearAllAppData,
+  exportAllAppData,
+  importAllAppData
+} from '@shared/storage/storageAdapter';
 import { getTodayIsoDate } from '@shared/date/dateUtils';
 
 interface BackupModalProps {
@@ -14,6 +19,7 @@ export function BackupModal({ open, onClose, onImported }: BackupModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isError, setIsError] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const handleExport = () => {
     const json = exportAllAppData();
@@ -81,6 +87,17 @@ export function BackupModal({ open, onClose, onImported }: BackupModalProps) {
           Import Backup (JSON)
         </button>
 
+        <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => setResetConfirmOpen(true)}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 text-xs font-bold text-rose-700 active:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Reset Semua Data (Hapus Permanen)
+          </button>
+        </div>
+
         {statusMessage && (
           <div
             className={`rounded-xl px-4 py-3 text-sm ${
@@ -93,6 +110,22 @@ export function BackupModal({ open, onClose, onImported }: BackupModalProps) {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={resetConfirmOpen}
+        title="Reset Semua Data Aplikasi?"
+        message="Seluruh catatan (Data Diri, Keuangan, Jadwal, Belajar, Olahraga, Makanan, Alkitab, Smart Band) akan dihapus permanen. Lanjutkan jika ingin memulai dari awal."
+        confirmLabel="Ya, Hapus Semua"
+        cancelLabel="Batal"
+        destructive
+        onConfirm={() => {
+          clearAllAppData();
+          setResetConfirmOpen(false);
+          onImported();
+          onClose();
+        }}
+        onCancel={() => setResetConfirmOpen(false)}
+      />
     </BottomSheet>
   );
 }
