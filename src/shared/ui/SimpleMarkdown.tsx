@@ -233,38 +233,50 @@ export function SimpleMarkdown({ content }: SimpleMarkdownProps) {
       continue;
     }
 
-    // Headings
-    if (trimmed.startsWith('### ')) {
-      blocks.push(
-        <h4
-          key={`h3-${i}`}
-          className="pt-1 text-sm font-bold text-slate-900 dark:text-white"
-        >
-          {renderInline(trimmed.slice(4))}
-        </h4>
-      );
+    // Headings (#, ##, ###, dengan atau tanpa spasi)
+    if (/^#{1,6}(\s+|$)/.test(trimmed)) {
+      const levelMatch = trimmed.match(/^(#{1,6})\s*(.*)$/);
+      const level = levelMatch ? levelMatch[1].length : 2;
+      const text = levelMatch ? levelMatch[2] : trimmed.replace(/^#+/, '');
+      if (!text) {
+        i++;
+        continue;
+      }
+      if (level >= 3) {
+        blocks.push(
+          <h4
+            key={`h3-${i}`}
+            className="pt-1 text-sm font-bold text-slate-900 dark:text-white"
+          >
+            {renderInline(text)}
+          </h4>
+        );
+      } else {
+        blocks.push(
+          <h3
+            key={`h2-${i}`}
+            className="pt-1.5 text-base font-bold text-slate-900 dark:text-white"
+          >
+            {renderInline(text)}
+          </h3>
+        );
+      }
       i++;
       continue;
     }
-    if (trimmed.startsWith('## ') || trimmed.startsWith('# ')) {
-      const text = trimmed.replace(/^#+\s+/, '');
-      blocks.push(
-        <h3
-          key={`h2-${i}`}
-          className="pt-1.5 text-base font-bold text-slate-900 dark:text-white"
-        >
-          {renderInline(text)}
-        </h3>
-      );
+
+    // Horizontal rule (--- / ***)
+    if (/^[-*_]{3,}$/.test(trimmed)) {
+      blocks.push(<hr key={`hr-${i}`} className="border-slate-200 dark:border-slate-700" />);
       i++;
       continue;
     }
 
     // Blockquote
-    if (trimmed.startsWith('> ')) {
+    if (trimmed.startsWith('>')) {
       const quoteLines: string[] = [];
-      while (i < lines.length && lines[i].trim().startsWith('> ')) {
-        quoteLines.push(lines[i].trim().slice(2));
+      while (i < lines.length && lines[i].trim().startsWith('>')) {
+        quoteLines.push(lines[i].trim().replace(/^>\s?/, ''));
         i++;
       }
       blocks.push(
@@ -312,19 +324,25 @@ export function SimpleMarkdown({ content }: SimpleMarkdownProps) {
       continue;
     }
 
-    // Paragraph
-    const paraLines: string[] = [];
+    // Paragraph (selalu konsumsi minimal 1 baris agar tidak pernah infinite loop)
+    const paraLines: string[] = [trimmed];
+    i++;
     while (
       i < lines.length &&
       lines[i].trim() !== '' &&
-      !lines[i].trim().startsWith('#') &&
+      !/^#{1,6}(\s+|$)/.test(lines[i].trim()) &&
       !lines[i].trim().startsWith('```') &&
       !lines[i].trim().startsWith('$$') &&
       !lines[i].trim().startsWith('\\[') &&
-      !lines[i].trim().startsWith('|') &&
-      !lines[i].trim().startsWith('> ') &&
+      !lines[i].trim().startsWith('>') &&
+      !/^[-*_]{3,}$/.test(lines[i].trim()) &&
       !/^[-*]\s+/.test(lines[i].trim()) &&
-      !/^\d+\.\s+/.test(lines[i].trim())
+      !/^\d+\.\s+/.test(lines[i].trim()) &&
+      !(
+        lines[i].trim().startsWith('|') &&
+        i + 1 < lines.length &&
+        /^\|?[\s:-]+\|/.test(lines[i + 1].trim())
+      )
     ) {
       paraLines.push(lines[i].trim());
       i++;
