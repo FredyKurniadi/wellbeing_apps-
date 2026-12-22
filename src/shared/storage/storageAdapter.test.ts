@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clearAllAppData,
   exportAllAppData,
   importAllAppData,
   MemoryStorageAdapter
@@ -24,5 +25,14 @@ describe('storageAdapter', () => {
   it('melempar error jika JSON backup tidak valid', () => {
     const storage = new MemoryStorageAdapter();
     expect(() => importAllAppData('{"invalid": true}', storage)).toThrow();
+  });
+
+  it('menghapus seluruh data dengan clearAllAppData', () => {
+    const storage = new MemoryStorageAdapter();
+    storage.setItem('a', 1);
+    storage.setItem('b', 2);
+    const removed = clearAllAppData(storage);
+    expect(removed).toBe(2);
+    expect(storage.listKeys()).toHaveLength(0);
   });
 });

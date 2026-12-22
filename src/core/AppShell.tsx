@@ -6,11 +6,17 @@ import {
   HardDrive,
   HelpCircle,
   Moon,
+  Sparkles,
   Sun
 } from 'lucide-react';
 import { appModuleRegistry, type FeatureModule } from '@core/moduleRegistry';
 import { BackupModal } from '@core/BackupModal';
 import { GuideModal } from '@core/GuideModal';
+import { TutorialOverlay } from '@core/TutorialOverlay';
+import {
+  clearTutorialStorage,
+  setTutorialStorageMode
+} from '@shared/storage/storageAdapter';
 import {
   applyThemeToDocument,
   loadThemeMode,
@@ -19,15 +25,30 @@ import {
   type ThemeMode
 } from '@shared/theme/themeService';
 
+clearTutorialStorage();
+
 export function AppShell() {
   const modules = appModuleRegistry.getAll();
   const [selectedModuleId, setSelectedModuleId] = useState<string>('hub');
   const [backupOpen, setBackupOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [tutorialActive, setTutorialActive] = useState(false);
+  const [tutorialOverlayOpen, setTutorialOverlayOpen] = useState(false);
+  const [tutorialStepIndex, setTutorialStepIndex] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadThemeMode());
-  const navStateRef = useRef({ selectedModuleId, guideOpen, backupOpen });
-  navStateRef.current = { selectedModuleId, guideOpen, backupOpen };
+  const navStateRef = useRef({
+    selectedModuleId,
+    guideOpen,
+    backupOpen,
+    tutorialOverlayOpen
+  });
+  navStateRef.current = {
+    selectedModuleId,
+    guideOpen,
+    backupOpen,
+    tutorialOverlayOpen
+  };
 
   useEffect(() => {
     applyThemeToDocument(themeMode);
@@ -58,6 +79,10 @@ export function AppShell() {
     if (Capacitor.isNativePlatform()) {
       void CapApp.addListener('backButton', () => {
         const cur = navStateRef.current;
+        if (cur.tutorialOverlayOpen) {
+          setTutorialOverlayOpen(false);
+          return;
+        }
         if (cur.guideOpen) {
           setGuideOpen(false);
           return;
@@ -109,6 +134,23 @@ export function AppShell() {
     }
   };
 
+  const handleStartTutorial = () => {
+    setTutorialStorageMode(true);
+    setSelectedModuleId('hub');
+    setTutorialActive(true);
+    setTutorialStepIndex(0);
+    setTutorialOverlayOpen(true);
+    setRefreshTick((t) => t + 1);
+  };
+
+  const handleExitTutorial = () => {
+    setTutorialStorageMode(false);
+    setTutorialOverlayOpen(false);
+    setTutorialActive(false);
+    setSelectedModuleId('hub');
+    setRefreshTick((t) => t + 1);
+  };
+
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-slate-50 dark:bg-slate-950">
       {/* Top Bar: Ringkas & Kontekstual dengan batas atas aman (Safe Area) */}
@@ -150,6 +192,7 @@ export function AppShell() {
             <>
               <button
                 type="button"
+                data-tutorial="theme-btn"
                 onClick={() => setThemeMode((m) => toggleThemeMode(m))}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:active:bg-slate-700"
                 aria-label="Ganti Tema Light atau Dark"
@@ -163,6 +206,7 @@ export function AppShell() {
               </button>
               <button
                 type="button"
+                data-tutorial="backup-btn"
                 onClick={() => setBackupOpen(true)}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:active:bg-slate-700"
                 aria-label="Backup dan Pulihkan Data"
@@ -175,6 +219,7 @@ export function AppShell() {
 
           <button
             type="button"
+            data-tutorial="guide-btn"
             onClick={() => setGuideOpen(true)}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:active:bg-slate-700"
             aria-label="Panduan Penggunaan"
@@ -184,6 +229,37 @@ export function AppShell() {
           </button>
         </div>
       </header>
+
+      {/* Banner Mode Tutorial Terisolasi */}
+      {tutorialActive && (
+        <div
+          data-tutorial="tutorial-banner"
+          className="flex items-center justify-between gap-2 bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold text-white"
+        >
+          <span className="truncate">
+            Mode Tutorial (data terpisah &amp; terhapus saat keluar)
+          </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedModuleId('hub');
+                setTutorialOverlayOpen(true);
+              }}
+              className="rounded-lg bg-emerald-800 px-2 py-1 text-[10px] font-bold"
+            >
+              Sorot
+            </button>
+            <button
+              type="button"
+              onClick={handleExitTutorial}
+              className="rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-emerald-800"
+            >
+              Keluar
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Content */}
       <main className="flex-1 px-4 pb-24 pt-4" key={refreshTick}>
@@ -197,6 +273,7 @@ export function AppShell() {
             onToggleTheme={() => setThemeMode((m) => toggleThemeMode(m))}
             onOpenBackup={() => setBackupOpen(true)}
             onOpenGuide={() => setGuideOpen(true)}
+            onStartTutorial={handleStartTutorial}
           />
         )}
       </main>
@@ -212,6 +289,17 @@ export function AppShell() {
         activeModuleId={selectedModuleId}
         onClose={() => setGuideOpen(false)}
       />
+
+      <TutorialOverlay
+        open={tutorialOverlayOpen}
+        stepIndex={tutorialStepIndex}
+        onStepChange={(idx) => {
+          setSelectedModuleId('hub');
+          setTutorialStepIndex(idx);
+        }}
+        onCloseVisualOnly={() => setTutorialOverlayOpen(false)}
+        onExitAndWipe={handleExitTutorial}
+      />
     </div>
   );
 }
@@ -223,6 +311,7 @@ interface HubViewProps {
   onToggleTheme: () => void;
   onOpenBackup: () => void;
   onOpenGuide: () => void;
+  onStartTutorial: () => void;
 }
 
 function HubView({
@@ -231,7 +320,8 @@ function HubView({
   onSelectModule,
   onToggleTheme,
   onOpenBackup,
-  onOpenGuide
+  onOpenGuide,
+  onStartTutorial
 }: HubViewProps) {
   return (
     <div className="space-y-5">
@@ -239,14 +329,24 @@ function HubView({
       <div className="rounded-2xl bg-slate-900 p-4 text-white shadow-sm">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-medium text-sky-300">Offline-First • Lokal di HP</p>
-          <button
-            type="button"
-            onClick={onOpenGuide}
-            className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-sky-200 active:bg-slate-700"
-          >
-            <HelpCircle className="h-3.5 w-3.5" />
-            <span>Cara Pakai</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onStartTutorial}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 active:bg-emerald-400"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Coba Tutorial</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-sky-200 active:bg-slate-700"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              <span>Cara Pakai</span>
+            </button>
+          </div>
         </div>
         <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
           Pilih aplikasi di bawah untuk membukanya secara fokus dan terpisah.
@@ -254,7 +354,7 @@ function HubView({
       </div>
 
       {/* App Launcher Grid (2 Kolom Mobile-First) */}
-      <section className="space-y-2.5">
+      <section className="space-y-2.5" data-tutorial="hub-grid">
         <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-slate-500">
           Daftar Aplikasi ({modules.filter((m) => m.status === 'active').length})
         </h2>
@@ -266,6 +366,7 @@ function HubView({
               <button
                 key={mod.id}
                 type="button"
+                data-tutorial={`module-${mod.id}`}
                 disabled={!isActive}
                 onClick={() => isActive && onSelectModule(mod.id)}
                 className={`flex min-h-[132px] flex-col items-start justify-between rounded-2xl border p-4 text-left transition-all ${

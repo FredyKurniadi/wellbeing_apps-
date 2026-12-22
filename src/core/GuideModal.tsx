@@ -93,6 +93,11 @@ function HubGuide() {
           <strong>←</strong> di kiri atas (atau tombol <em>Back</em> HP Anda).
         </li>
         <li>
+          <strong>Mode Coba Tutorial:</strong> Ketuk tombol <strong>Coba Tutorial</strong> di
+          Beranda untuk mencoba aplikasi secara terisolasi dengan panduan sorotan visual. Seluruh
+          data percobaan otomatis terhapus saat tutorial selesai atau aplikasi ditutup.
+        </li>
+        <li>
           Pengaturan <strong>Light / Dark Mode</strong>,{' '}
           <strong>Export / Import Data (JSON)</strong>, dan tombol{' '}
           <strong>Reset Semua Data</strong> (dengan konfirmasi) tersedia langsung di Beranda.

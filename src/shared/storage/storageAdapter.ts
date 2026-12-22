@@ -6,15 +6,24 @@ export interface StorageAdapter {
 }
 
 const APP_STORAGE_PREFIX = 'wellbeing_apps:';
+const TUTORIAL_STORAGE_PREFIX = 'wellbeing_apps_tutorial:';
 
 /**
  * Implementasi StorageAdapter berbasis localStorage untuk PWA offline-first.
  */
 export class LocalStorageAdapter implements StorageAdapter {
-  private readonly prefix: string;
+  private prefix: string;
 
   constructor(prefix: string = APP_STORAGE_PREFIX) {
     this.prefix = prefix;
+  }
+
+  setPrefix(nextPrefix: string): void {
+    this.prefix = nextPrefix;
+  }
+
+  getPrefix(): string {
+    return this.prefix;
   }
 
   private fullKey(key: string): string {
@@ -81,7 +90,33 @@ export class MemoryStorageAdapter implements StorageAdapter {
   }
 }
 
-export const defaultStorage: StorageAdapter = new LocalStorageAdapter();
+export const defaultStorage = new LocalStorageAdapter();
+
+/**
+ * Menghapus seluruh sisa data sandbox tutorial di localStorage (saat selesai atau saat app dibuka ulang).
+ */
+export function clearTutorialStorage(): void {
+  if (typeof window === 'undefined') return;
+  const keysToDelete: string[] = [];
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i);
+    if (k && k.startsWith(TUTORIAL_STORAGE_PREFIX)) {
+      keysToDelete.push(k);
+    }
+  }
+  for (const k of keysToDelete) {
+    window.localStorage.removeItem(k);
+  }
+}
+
+export function setTutorialStorageMode(enabled: boolean): void {
+  clearTutorialStorage();
+  defaultStorage.setPrefix(enabled ? TUTORIAL_STORAGE_PREFIX : APP_STORAGE_PREFIX);
+}
+
+export function isTutorialStorageMode(): boolean {
+  return defaultStorage.getPrefix() === TUTORIAL_STORAGE_PREFIX;
+}
 
 /**
  * Mengekspor seluruh data aplikasi ber-prefix wellbeing_apps menjadi JSON string.
