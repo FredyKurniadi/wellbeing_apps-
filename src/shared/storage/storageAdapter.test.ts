@@ -35,4 +35,21 @@ describe('storageAdapter', () => {
     expect(removed).toBe(2);
     expect(storage.listKeys()).toHaveLength(0);
   });
+
+  it('memigrasikan backup versi 1 (workout_v1 tanpa shared_profile_v1) ke skema v2 saat import', () => {
+    const legacyBackup = JSON.stringify({
+      version: 1,
+      data: {
+        workout_v1: {
+          profile: { age: 30, weightKg: 68, heightCm: 172, gender: 'male' },
+          sessions: []
+        }
+      }
+    });
+    const storage = new MemoryStorageAdapter();
+    const count = importAllAppData(legacyBackup, storage);
+    expect(count).toBe(2);
+    const shared = storage.getItem<{ core?: { weightKg?: number } }>('shared_profile_v1', {});
+    expect(shared.core?.weightKg).toBe(68);
+  });
 });

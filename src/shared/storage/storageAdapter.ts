@@ -118,6 +118,8 @@ export function isTutorialStorageMode(): boolean {
   return defaultStorage.getPrefix() === TUTORIAL_STORAGE_PREFIX;
 }
 
+export const CURRENT_BACKUP_SCHEMA_VERSION = 2;
+
 /**
  * Mengekspor seluruh data aplikasi ber-prefix wellbeing_apps menjadi JSON string.
  */
@@ -130,7 +132,7 @@ export function exportAllAppData(storage: StorageAdapter = defaultStorage): stri
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
-      version: 1,
+      version: CURRENT_BACKUP_SCHEMA_VERSION,
       data: payload
     },
     null,
@@ -138,8 +140,73 @@ export function exportAllAppData(storage: StorageAdapter = defaultStorage): stri
   );
 }
 
+type BackupStepMigrator = (data: Record<string, unknown>) => Record<string, unknown>;
+
 /**
- * Mengimpor JSON backup ke storage aplikasi. Mengembalikan jumlah key yang dipulihkan.
+ * Daftar migrasi bertahap dari versi `v` ke `v + 1`.
+ * Setiap ada perubahan struktur data di masa depan, cukup tambahkan entri baru
+ * untuk versi sebelumnya dan naikkan `CURRENT_BACKUP_SCHEMA_VERSION`.
+ */
+const BACKUP_MIGRATIONS: Record<number, BackupStepMigrator> = {
+  // v1 -> v2
+  1: (raw) => {
+    const next: Record<string, unknown> = { ...raw };
+    const workout = next['workout_v1'] as Record<string, unknown> | undefined;
+    if (workout && typeof workout === 'object') {
+      if (!Array.isArray(workout.progressPhotos)) {
+        workout.progressPhotos = [];
+      }
+      if (!next['shared_profile_v1'] && workout.profile && typeof workout.profile === 'object') {
+        const wp = workout.profile as Record<string, unknown>;
+        next['shared_profile_v1'] = {
+          core: {
+            age: typeof wp.age === 'number' ? wp.age : 25,
+            gender: wp.gender ?? 'male',
+            heightCm: typeof wp.heightCm === 'number' ? wp.heightCm : 170,
+            weightKg: typeof wp.weightKg === 'number' ? wp.weightKg : 65,
+            fitnessLevel: wp.fitnessLevel ?? 'beginner',
+            primaryGoal: wp.primaryGoal ?? 'hypertrophy',
+            injuries: Array.isArray(wp.injuries) ? wp.injuries : [],
+            healthConditions: [],
+            medicalNotes: typeof wp.medicalNotes === 'string' ? wp.medicalNotes : '',
+            updatedAt: typeof wp.updatedAt === 'string' ? wp.updatedAt : new Date().toISOString()
+          },
+          schedulePreferences: [],
+          dailyLogs: [],
+          monthlyLogs: []
+        };
+      }
+    }
+
+    const nutrition = next['nutrition_v1'] as Record<string, unknown> | undefined;
+    if (nutrition && typeof nutrition === 'object' && !Array.isArray(nutrition.waterLogs)) {
+      nutrition.waterLogs = [];
+    }
+    return next;
+  }
+};
+
+/**
+ * Memigrasikan data backup secara berantai dari versi apa pun (v1..v_{n-1})
+ * menuju `CURRENT_BACKUP_SCHEMA_VERSION` (v_n).
+ */
+export function migrateBackupData(
+  fromVersion: number,
+  rawData: Record<string, unknown>
+): Record<string, unknown> {
+  let current: Record<string, unknown> = { ...rawData };
+  const startVersion = Math.max(1, Math.floor(fromVersion));
+  for (let v = startVersion; v < CURRENT_BACKUP_SCHEMA_VERSION; v++) {
+    const stepMigrator = BACKUP_MIGRATIONS[v];
+    if (stepMigrator) {
+      current = stepMigrator(current);
+    }
+  }
+  return current;
+}
+
+/**
+ * Mengimpor JSON backup ke storage aplikasi dengan migrasi skema otomatis.
  */
 export function importAllAppData(
   jsonString: string,
@@ -149,7 +216,9 @@ export function importAllAppData(
   if (!parsed || typeof parsed !== 'object' || !parsed.data || typeof parsed.data !== 'object') {
     throw new Error('Format file backup tidak valid.');
   }
-  const entries = Object.entries(parsed.data);
+  const sourceVersion = typeof parsed.version === 'number' ? parsed.version : 1;
+  const migratedData = migrateBackupData(sourceVersion, parsed.data);
+  const entries = Object.entries(migratedData);
   for (const [key, value] of entries) {
     storage.setItem(key, value);
   }
