@@ -63,18 +63,24 @@ export function AppShell() {
 
   // Sinkronkan tombol/gestur Back Android (Capacitor + Browser)
   useEffect(() => {
+    window.history.replaceState({ moduleId: 'hub' }, '', '#hub');
     const handlePopState = (event: PopStateEvent) => {
       const nextId =
         event.state && typeof event.state.moduleId === 'string'
           ? event.state.moduleId
           : 'hub';
       setSelectedModuleId(nextId);
+      window.scrollTo({ top: 0 });
     };
     window.addEventListener('popstate', handlePopState);
     const handleOpenEvent = (ev: Event) => {
       const detail = (ev as CustomEvent<{ moduleId?: string }>).detail;
       if (detail?.moduleId) {
-        window.history.pushState({ moduleId: detail.moduleId }, '', `#${detail.moduleId}`);
+        window.history.replaceState(
+          { moduleId: detail.moduleId },
+          '',
+          `#${detail.moduleId}`
+        );
         setSelectedModuleId(detail.moduleId);
         window.scrollTo({ top: 0 });
       }
@@ -108,6 +114,7 @@ export function AppShell() {
         }
         if (cur.selectedModuleId !== 'hub') {
           setSelectedModuleId('hub');
+          window.history.replaceState({ moduleId: 'hub' }, '', '#hub');
           window.scrollTo({ top: 0 });
           return;
         }
@@ -136,17 +143,19 @@ export function AppShell() {
 
   const handleOpenModule = (id: string) => {
     if (id === selectedModuleId) return;
-    window.history.pushState({ moduleId: id }, '', `#${id}`);
+    if (selectedModuleId === 'hub') {
+      window.history.pushState({ moduleId: id }, '', `#${id}`);
+    } else {
+      window.history.replaceState({ moduleId: id }, '', `#${id}`);
+    }
     setSelectedModuleId(id);
     window.scrollTo({ top: 0 });
   };
 
   const handleBackToHub = () => {
-    if (window.history.state && window.history.state.moduleId) {
-      window.history.back();
-    } else {
-      setSelectedModuleId('hub');
-    }
+    setSelectedModuleId('hub');
+    window.history.replaceState({ moduleId: 'hub' }, '', '#hub');
+    window.scrollTo({ top: 0 });
   };
 
   const handleStartTutorial = (targetModuleId: string = selectedModuleId) => {
