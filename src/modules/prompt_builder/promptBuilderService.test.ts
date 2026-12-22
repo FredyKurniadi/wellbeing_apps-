@@ -4,14 +4,17 @@ import {
   addPromptComponent,
   assemblePrompt,
   buildComponentGeneratorPrompt,
+  buildCrossAiReviewPrompt,
   createEmptyDraft,
   deletePromptComponent,
   exportPromptBundle,
+  extractRefinedPromptFromReview,
   importPromptBundle,
   loadPromptBuilderState,
   recordPromptHistory,
   savePromptTemplate,
-  updatePromptComponent
+  updatePromptComponent,
+  updatePromptTemplate
 } from './promptBuilderService';
 
 describe('promptBuilderService', () => {
@@ -139,13 +142,48 @@ describe('promptBuilderService', () => {
     expect(dup.ok).toBe(false);
 
     const genPrompt = buildComponentGeneratorPrompt({
-      kind: 'rule',
+      kinds: ['rule', 'skill'],
       category: 'Laporan & Riset',
       goal: 'Cek validitas tabel statistik',
+      allowMultiple: true,
       askClarifyingFirst: true,
       extraFieldsHint: 'tingkat signifikansi'
     });
     expect(genPrompt).toContain('pertanyaan klarifikasi');
+    expect(genPrompt).toContain('lebih dari 1 komponen sekaligus');
     expect(genPrompt).toContain('wellbeing_prompt_bundle_v1');
+  });
+
+  it('memperbarui template dan mendukung alur Review & Perbaikan Prompt Lintas-AI', () => {
+    const storage = new MemoryStorageAdapter();
+    let state = loadPromptBuilderState(storage);
+    const tplId = state.templates[0].id;
+
+    const updatedDraft = createEmptyDraft();
+    updatedDraft.task = 'Tugas baru';
+    updatedDraft.selectedComponentIds = ['pb_fw_costar', 'pb_sk_analyst'];
+    const updRes = updatePromptTemplate(state, tplId, {
+      name: 'Laporan Diperbarui',
+      draft: updatedDraft
+    });
+    expect(updRes.ok).toBe(true);
+    state = updRes.state;
+    expect(state.templates.find((t) => t.id === tplId)?.name).toBe('Laporan Diperbarui');
+
+    const criticPrompt = buildCrossAiReviewPrompt({
+      oldPrompt: 'Jelaskan inflasi.',
+      aiOutput: 'Inflasi adalah kenaikan harga.',
+      userComplaint: 'Terlalu singkat dan tidak ada data'
+    });
+    expect(criticPrompt).toContain('===PROMPT_BARU_START===');
+    expect(criticPrompt).toContain('Terlalu singkat');
+
+    const parsed = extractRefinedPromptFromReview(
+      'Kritik: Prompt kurang spesifik.\n===PROMPT_BARU_START===\nJelaskan inflasi beserta data 5 tahun terakhir dalam tabel.\n===PROMPT_BARU_END==='
+    );
+    expect(parsed.critique).toContain('Kritik: Prompt kurang spesifik.');
+    expect(parsed.refinedPrompt).toBe(
+      'Jelaskan inflasi beserta data 5 tahun terakhir dalam tabel.'
+    );
   });
 });

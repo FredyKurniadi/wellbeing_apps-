@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.4.1';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.4.1',
+    date: '2026-12-22',
+    title: 'Prompt Studio: Edit Template, Multi-Komponen AI, & Review Lintas-AI',
+    changes: [
+      'Menambahkan tombol Edit pada Template Utuh untuk mengubah kombinasi Skill, Rule, Framework, & komponen lainnya.',
+      'Memperbarui Generator Komponen AI agar bisa memilih banyak jenis dan menghasilkan lebih dari 1 komponen sekaligus.',
+      'Menambahkan Tab Review AI untuk menilai/mengkritik jawaban AI pertama menggunakan AI lain yang berbeda dan mengekstrak Prompt Baru siap salin.'
+    ]
+  },
   {
     version: '1.4.0',
     date: '2026-12-22',

@@ -27,16 +27,19 @@ import {
   addPromptComponent,
   assemblePrompt,
   buildComponentGeneratorPrompt,
+  buildCrossAiReviewPrompt,
   createEmptyDraft,
   deletePromptComponent,
   deletePromptTemplate,
   exportPromptBundle,
+  extractRefinedPromptFromReview,
   importPromptBundle,
   loadPromptBuilderState,
   recordPromptHistory,
   savePromptBuilderState,
   savePromptTemplate,
-  updatePromptComponent
+  updatePromptComponent,
+  updatePromptTemplate
 } from './promptBuilderService';
 import {
   PROMPT_KIND_META,
@@ -46,7 +49,7 @@ import {
   type PromptVariableDef
 } from './types';
 
-type SubTab = 'builder' | 'library' | 'create';
+type SubTab = 'builder' | 'library' | 'create' | 'review';
 
 const ALL_KINDS: PromptComponentKind[] = [
   'framework',
@@ -75,6 +78,7 @@ export function PromptBuilderScreen() {
 
   // Modals / BottomSheets in Builder & Library
   const [saveTplOpen, setSaveTplOpen] = useState(false);
+  const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [tplName, setTplName] = useState('');
   const [tplCategory, setTplCategory] = useState(state.categories[0] ?? 'Umum');
   const [tplDesc, setTplDesc] = useState('');
@@ -102,7 +106,8 @@ export function PromptBuilderScreen() {
   const [compError, setCompError] = useState<string | null>(null);
 
   // AI Component Generator State
-  const [aiKind, setAiKind] = useState<PromptComponentKind>('rule');
+  const [aiKinds, setAiKinds] = useState<PromptComponentKind[]>(['rule', 'skill']);
+  const [aiAllowMultiple, setAiAllowMultiple] = useState(true);
   const [aiCategory, setAiCategory] = useState<string>(state.categories[0] ?? 'Umum');
   const [aiGoal, setAiGoal] = useState('');
   const [aiAskClarify, setAiAskClarify] = useState(true);
@@ -110,6 +115,13 @@ export function PromptBuilderScreen() {
   const [aiGenPrompt, setAiGenPrompt] = useState('');
   const [aiPasteImport, setAiPasteImport] = useState('');
   const [aiImportErr, setAiImportErr] = useState<string | null>(null);
+
+  // Cross-AI Review & Refine State
+  const [reviewOldPrompt, setReviewOldPrompt] = useState('');
+  const [reviewAiOutput, setReviewAiOutput] = useState('');
+  const [reviewComplaint, setReviewComplaint] = useState('');
+  const [reviewCriticPrompt, setReviewCriticPrompt] = useState('');
+  const [reviewRawResult, setReviewRawResult] = useState('');
 
   const [deleteTarget, setDeleteTarget] = useState<{
     type: 'component' | 'template';
@@ -305,7 +317,7 @@ export function PromptBuilderScreen() {
       )}
 
       {/* Sub-navigation */}
-      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+      <div className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
         <button
           type="button"
           onClick={() => setActiveTab('builder')}
@@ -315,7 +327,7 @@ export function PromptBuilderScreen() {
               : 'text-slate-600 dark:text-slate-300'
           }`}
         >
-          Rakit Prompt
+          Rakit
         </button>
         <button
           type="button"
@@ -337,7 +349,23 @@ export function PromptBuilderScreen() {
               : 'text-slate-600 dark:text-slate-300'
           }`}
         >
-          {editingCompId ? 'Edit Komponen' : 'Buat Komponen'}
+          {editingCompId ? 'Edit' : 'Buat'}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!reviewOldPrompt.trim() && assembled.prompt) {
+              setReviewOldPrompt(assembled.prompt);
+            }
+            setActiveTab('review');
+          }}
+          className={`min-h-[40px] rounded-xl text-[11px] font-bold transition-colors ${
+            activeTab === 'review'
+              ? 'bg-white text-amber-700 shadow-sm dark:bg-slate-900 dark:text-amber-400'
+              : 'text-slate-600 dark:text-slate-300'
+          }`}
+        >
+          Review AI
         </button>
       </div>
 
@@ -346,20 +374,41 @@ export function PromptBuilderScreen() {
       {/* ========================================================= */}
       {activeTab === 'builder' && (
         <div className="space-y-4">
+          {editingTemplateId && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs dark:border-amber-800 dark:bg-amber-950/40">
+              <span className="font-semibold text-amber-900 dark:text-amber-200">
+                Mode Edit Template: <strong>{tplName}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingTemplateId(null);
+                  setTplName('');
+                  setTplDesc('');
+                }}
+                className="font-bold text-rose-600"
+              >
+                Batal
+              </button>
+            </div>
+          )}
+
           {/* Quick Template & History Bar */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
                 setTplError(null);
-                setTplName('');
-                setTplDesc('');
+                if (!editingTemplateId) {
+                  setTplName('');
+                  setTplDesc('');
+                }
                 setSaveTplOpen(true);
               }}
               className="flex min-h-[36px] items-center gap-1 rounded-xl bg-indigo-50 px-2.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
             >
               <BookmarkPlus className="h-3.5 w-3.5" />
-              <span>Simpan Template</span>
+              <span>{editingTemplateId ? 'Perbarui Template' : 'Simpan Template'}</span>
             </button>
             <button
               type="button"
@@ -955,6 +1004,7 @@ export function PromptBuilderScreen() {
                       <button
                         type="button"
                         onClick={() => {
+                          setEditingTemplateId(null);
                           setDraft({
                             ...createEmptyDraft(),
                             ...tpl.draft,
@@ -969,6 +1019,29 @@ export function PromptBuilderScreen() {
                         className="min-h-[34px] rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white"
                       >
                         Pakai
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingTemplateId(tpl.id);
+                          setTplName(tpl.name);
+                          setTplCategory(tpl.category);
+                          setTplDesc(tpl.description ?? '');
+                          setDraft({
+                            ...createEmptyDraft(),
+                            ...tpl.draft,
+                            attachments: tpl.draft.attachments.map((a) => ({ ...a })),
+                            selectedComponentIds: [...tpl.draft.selectedComponentIds],
+                            variableValues: { ...tpl.draft.variableValues },
+                            customByKind: { ...tpl.draft.customByKind }
+                          });
+                          setActiveTab('builder');
+                          setToast('Ubah kombinasi Skill/Rule/dll di Rakit Prompt, lalu tekan Perbarui Template.');
+                        }}
+                        className="flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        <span>Edit</span>
                       </button>
                       <button
                         type="button"
@@ -1209,36 +1282,56 @@ export function PromptBuilderScreen() {
           ) : (
             /* MODE B: FORM GENERATE KOMPONEN VIA AI WEB */
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={aiKind}
-                  onChange={(e) => setAiKind(e.target.value as PromptComponentKind)}
-                  className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
-                >
-                  {ALL_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {PROMPT_KIND_META[k].label}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={aiCategory}
-                  onChange={(e) => setAiCategory(e.target.value)}
-                  className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
-                >
-                  {state.categories.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+              <div>
+                <label className="mb-1.5 block text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  Pilih Jenis Komponen (Bisa lebih dari 1)
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {ALL_KINDS.map((k) => {
+                    const active = aiKinds.includes(k);
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() =>
+                          setAiKinds((prev) =>
+                            prev.includes(k)
+                              ? prev.length > 1
+                                ? prev.filter((x) => x !== k)
+                                : prev
+                              : [...prev, k]
+                          )
+                        }
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                          active
+                            ? 'border-violet-600 bg-violet-600 text-white'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                        }`}
+                      >
+                        {PROMPT_KIND_META[k].shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
+              <select
+                value={aiCategory}
+                onChange={(e) => setAiCategory(e.target.value)}
+                className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+              >
+                {state.categories.map((c) => (
+                  <option key={c} value={c}>
+                    Kategori: {c}
+                  </option>
+                ))}
+              </select>
 
               <textarea
                 rows={2}
                 value={aiGoal}
                 onChange={(e) => setAiGoal(e.target.value)}
-                placeholder="Jelaskan komponen yang ingin dibuat AI (mis. Rule ketat untuk review jurnal ilmiah & cek validitas statistik)..."
+                placeholder="Jelaskan komponen yang ingin dibuat AI (mis. Paket Skill + Rule + Pipeline untuk review jurnal ilmiah)..."
                 className="w-full rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
               />
 
@@ -1249,6 +1342,17 @@ export function PromptBuilderScreen() {
                 placeholder="Isian form yang perlu ditanyakan ke user (opsional, mis. format sitasi, target jurnal)"
                 className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-800"
               />
+
+              <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={aiAllowMultiple}
+                  onChange={(e) => setAiAllowMultiple(e.target.checked)}
+                />
+                <span>
+                  Izinkan AI membuat lebih dari 1 Skill / Rule / Framework sekaligus
+                </span>
+              </label>
 
               <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
                 <input
@@ -1265,9 +1369,10 @@ export function PromptBuilderScreen() {
                 type="button"
                 onClick={async () => {
                   const p = buildComponentGeneratorPrompt({
-                    kind: aiKind,
+                    kinds: aiKinds,
                     category: aiCategory,
                     goal: aiGoal,
+                    allowMultiple: aiAllowMultiple,
                     askClarifyingFirst: aiAskClarify,
                     extraFieldsHint: aiExtraFields
                   });
@@ -1334,16 +1439,190 @@ export function PromptBuilderScreen() {
         </div>
       )}
 
-      {/* SAVE TEMPLATE SHEET */}
+      {/* ========================================================= */}
+      {/* TAB 4: REVIEW & PERBAIKI PROMPT LINTAS-AI */}
+      {/* ========================================================= */}
+      {activeTab === 'review' && (() => {
+        const parsedReview = extractRefinedPromptFromReview(reviewRawResult);
+        return (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+              <p className="font-bold">Alur Kritik &amp; Perbaikan Lintas-AI:</p>
+              <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-[11px]">
+                <li>Tempel Prompt Lama dan Jawaban AI Pertama di bawah.</li>
+                <li>
+                  Salin Prompt Penilai lalu kirim ke <strong>AI LAIN</strong> (berbeda dari AI
+                  pertama, mis. jika tadi ChatGPT → kirim ke Gemini/Claude).
+                </li>
+                <li>
+                  Tempel hasil kritik &amp; Prompt Baru dari AI Penilai di Langkah 3, lalu salin
+                  Prompt Baru untuk dikirim ke AI awal atau sesi AI baru.
+                </li>
+              </ol>
+            </div>
+
+            {/* Langkah 1: Prompt Lama + Output AI Pertama */}
+            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-bold text-slate-900 dark:text-white">
+                  1. Prompt Lama &amp; Keluaran AI Pertama
+                </h2>
+                {assembled.prompt && (
+                  <button
+                    type="button"
+                    onClick={() => setReviewOldPrompt(assembled.prompt)}
+                    className="rounded-lg bg-indigo-50 px-2 py-1 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
+                  >
+                    Ambil dari Rakit
+                  </button>
+                )}
+              </div>
+              <textarea
+                rows={4}
+                value={reviewOldPrompt}
+                onChange={(e) => setReviewOldPrompt(e.target.value)}
+                placeholder="Tempel prompt lama yang Anda kirimkan..."
+                className="w-full rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+              />
+              <textarea
+                rows={5}
+                value={reviewAiOutput}
+                onChange={(e) => setReviewAiOutput(e.target.value)}
+                placeholder="Tempel jawaban/keluaran dari AI pertama yang ingin dinilai..."
+                className="w-full rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+              />
+              <input
+                type="text"
+                value={reviewComplaint}
+                onChange={(e) => setReviewComplaint(e.target.value)}
+                placeholder="Apa yang terasa kurang/salah? (opsional, mis. terlalu normatif, rumus salah)"
+                className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-800"
+              />
+
+              <button
+                type="button"
+                onClick={async () => {
+                  const p = buildCrossAiReviewPrompt({
+                    oldPrompt: reviewOldPrompt,
+                    aiOutput: reviewAiOutput,
+                    userComplaint: reviewComplaint
+                  });
+                  setReviewCriticPrompt(p);
+                  const ok = await copyTextToClipboard(p);
+                  setToast(
+                    ok
+                      ? 'Prompt Penilai tersalin! Kirimkan ke AI LAIN (bukan AI pertama).'
+                      : 'Prompt Penilai dibuat di bawah.'
+                  );
+                }}
+                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-amber-600 text-xs font-bold text-white active:bg-amber-700"
+              >
+                <Copy className="h-4 w-4" />
+                <span>2. Salin Prompt Penilai (Kirim ke AI Lain)</span>
+              </button>
+
+              {reviewCriticPrompt && (
+                <div className="space-y-1">
+                  <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                    Kirimkan prompt di bawah ini ke AI LAIN (berbeda dari AI yang menjawab tadi):
+                  </p>
+                  <textarea
+                    readOnly
+                    rows={5}
+                    value={reviewCriticPrompt}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-mono text-[10px] dark:border-slate-700 dark:bg-slate-800"
+                  />
+                </div>
+              )}
+            </section>
+
+            {/* Langkah 3: Tempel Hasil AI Penilai & Salin Prompt Baru */}
+            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="text-xs font-bold text-slate-900 dark:text-white">
+                3. Tempel Hasil dari AI Penilai &amp; Ambil Prompt Baru
+              </h2>
+              <textarea
+                rows={5}
+                value={reviewRawResult}
+                onChange={(e) => setReviewRawResult(e.target.value)}
+                placeholder="Tempel seluruh balasan dari AI Penilai di sini..."
+                className="w-full rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+              />
+
+              {parsedReview.critique && (
+                <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
+                  <p className="mb-1 font-bold text-slate-900 dark:text-white">
+                    Penilaian &amp; Kritik AI Penilai:
+                  </p>
+                  <p className="whitespace-pre-line">{parsedReview.critique}</p>
+                </div>
+              )}
+
+              {parsedReview.refinedPrompt && (
+                <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                  <p className="text-[11px] font-bold text-emerald-900 dark:text-emerald-300">
+                    Prompt Baru Siap Kirim (Salin &amp; kirim ke AI yang dulu dipakai atau AI
+                    session baru):
+                  </p>
+                  <textarea
+                    readOnly
+                    rows={6}
+                    value={parsedReview.refinedPrompt}
+                    className="w-full rounded-xl border border-emerald-200 bg-white p-2.5 font-mono text-[11px] dark:border-emerald-800 dark:bg-slate-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const ok = await copyTextToClipboard(parsedReview.refinedPrompt);
+                      setToast(
+                        ok
+                          ? 'Prompt Baru tersalin! Kirim ke AI awal atau buka AI session baru.'
+                          : 'Gagal salin otomatis.'
+                      );
+                    }}
+                    className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-bold text-white"
+                  >
+                    <Copy className="h-4 w-4" />
+                    <span>Salin Prompt Baru untuk AI Awal / Sesi Baru</span>
+                  </button>
+                </div>
+              )}
+            </section>
+          </div>
+        );
+      })()}
+
+      {/* SAVE / UPDATE TEMPLATE SHEET */}
       <BottomSheet
         open={saveTplOpen}
         onClose={() => setSaveTplOpen(false)}
-        title="Simpan Sebagai Template Prompt"
+        title={
+          editingTemplateId
+            ? 'Perbarui Template Prompt'
+            : 'Simpan Sebagai Template Prompt'
+        }
       >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setTplError(null);
+            if (editingTemplateId) {
+              const res = updatePromptTemplate(state, editingTemplateId, {
+                name: tplName,
+                category: tplCategory,
+                description: tplDesc,
+                draft
+              });
+              if (!res.ok) {
+                setTplError(res.error ?? 'Gagal memperbarui template.');
+                return;
+              }
+              setState(res.state);
+              setEditingTemplateId(null);
+              setSaveTplOpen(false);
+              setToast('Template berhasil diperbarui!');
+              return;
+            }
             const res = savePromptTemplate(state, {
               name: tplName,
               category: tplCategory,

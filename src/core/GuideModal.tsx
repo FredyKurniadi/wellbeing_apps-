@@ -527,12 +527,21 @@ function PromptBuilderGuide() {
         <li>
           <strong>Tab Pustaka &amp; Bagikan:</strong> Gunakan <strong>Salin Paket</strong> atau{' '}
           <strong>Salin Bagikan</strong> untuk mengirim preset/template ke teman, dan{' '}
-          <strong>Import dari Teman</strong> untuk menempelkan preset dari orang lain.
+          <strong>Import dari Teman</strong> untuk menempelkan preset dari orang lain (struktur
+          JSON otomatis di-parsing ke pustaka Anda). Template utuh juga bisa di-<strong>Edit</strong>{' '}
+          kapan saja untuk mengubah kombinasi Skill/Rule/Framework-nya.
         </li>
         <li>
           <strong>Tab Buat Komponen:</strong> Buat komponen baru lewat Form Terstruktur (termasuk
           menambahkan pertanyaan form dinamis <code>{'{{key}}'}</code>) atau lewat{' '}
-          <strong>Generate via AI Web</strong>.
+          <strong>Generate via AI Web</strong> (AI bisa membuat lebih dari 1 Skill/Rule/Framework
+          sekaligus).
+        </li>
+        <li>
+          <strong>Tab Review AI (Kritik Lintas-AI):</strong> Tempel prompt lama dan jawaban dari
+          AI pertama, salin <strong>Prompt Penilai</strong> untuk dikirim ke <strong>AI lain</strong>{' '}
+          yang berbeda, lalu tempel hasilnya untuk mengekstrak <strong>Prompt Baru</strong> siap
+          kirim ke AI awal atau sesi baru.
         </li>
       </ul>
     </section>

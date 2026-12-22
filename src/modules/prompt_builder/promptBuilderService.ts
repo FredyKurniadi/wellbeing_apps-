@@ -373,6 +373,46 @@ export function savePromptTemplate(
   };
 }
 
+export function updatePromptTemplate(
+  state: PromptBuilderState,
+  templateId: string,
+  updates: {
+    name?: string;
+    category?: string;
+    description?: string;
+    draft?: PromptDraftInput;
+  }
+): { ok: boolean; state: PromptBuilderState; error?: string } {
+  const target = state.templates.find((t) => t.id === templateId);
+  if (!target) return { ok: false, state, error: 'Template tidak ditemukan.' };
+  const nextName = updates.name !== undefined ? updates.name.trim() : target.name;
+  if (!nextName) return { ok: false, state, error: 'Nama template wajib diisi.' };
+  const nextCat =
+    updates.category !== undefined ? updates.category.trim() || 'Umum' : target.category;
+  const catRes = addPromptCategory(state, nextCat);
+
+  return {
+    ok: true,
+    state: {
+      ...catRes.state,
+      templates: catRes.state.templates.map((t) =>
+        t.id === templateId
+          ? {
+              ...t,
+              name: nextName,
+              category: catRes.category ?? nextCat,
+              description:
+                updates.description !== undefined
+                  ? updates.description.trim() || undefined
+                  : t.description,
+              draft: updates.draft ?? t.draft
+            }
+          : t
+      )
+    }
+  };
+}
+
 export function deletePromptTemplate(
   state: PromptBuilderState,
   templateId: string
@@ -573,18 +613,26 @@ export function importPromptBundle(
 }
 
 export function buildComponentGeneratorPrompt(input: {
-  kind: PromptComponentKind;
+  kinds: PromptComponentKind[];
   category: string;
   goal: string;
+  allowMultiple: boolean;
   askClarifyingFirst: boolean;
   extraFieldsHint: string;
 }): string {
-  const meta = PROMPT_KIND_META[input.kind];
-  const goal = input.goal.trim() || `Membuat ${meta.label} untuk kasus ${input.category}`;
+  const validKinds: PromptComponentKind[] =
+    input.kinds.length > 0 ? input.kinds : ['rule'];
+  const kindLabels = validKinds.map((k) => `${PROMPT_KIND_META[k].label} ("${k}")`).join(', ');
+  const goal =
+    input.goal.trim() ||
+    `Membuat ${validKinds.map((k) => PROMPT_KIND_META[k].label).join(' & ')} untuk kasus ${input.category}`;
 
   return [
     `Saya ingin Anda membuatkan komponen prompt berkualitas tinggi untuk kategori/kasus: "${input.category}".`,
-    `Jenis komponen: ${meta.label} (kode kind: "${input.kind}").`,
+    `Jenis komponen yang dibutuhkan: ${kindLabels}.`,
+    input.allowMultiple
+      ? 'Anda BOLEH dan DISARANKAN membuat lebih dari 1 komponen sekaligus (mis. beberapa Skill, Rule, Framework, atau Pipeline yang saling melengkapi) di dalam array "components".'
+      : 'Buat 1 komponen yang paling tajam dan komprehensif di dalam array "components".',
     `Tujuan komponen: ${goal}`,
     input.extraFieldsHint.trim()
       ? `Sertakan variabel form dinamis ({{nama_variabel}}) agar pengguna mengisi detail berikut saat memakai komponen ini: ${input.extraFieldsHint.trim()}`
@@ -593,13 +641,14 @@ export function buildComponentGeneratorPrompt(input: {
       ? 'PENTING: Jika tujuan di atas masih terlalu umum untuk menghasilkan aturan yang tajam, ajukan 3 pertanyaan klarifikasi terlebih dahulu sebelum mengeluarkan JSON. Jika sudah cukup jelas, langsung keluarkan blok JSON berikut.'
       : '',
     '',
+    'Nilai "kind" yang valid: "framework", "skill", "rule", "pipeline", "always_do", "avoid", "output_format", "good_example", "bad_example".',
     'Keluarkan hasil HANYA dalam format berikut agar bisa langsung di-import ke aplikasi saya:',
     SHARE_START,
     '{',
     '  "format": "wellbeing_prompt_bundle_v1",',
     '  "components": [',
     '    {',
-    `      "kind": "${input.kind}",`,
+    `      "kind": "${validKinds[0]}",`,
     '      "title": "Judul singkat & jelas",',
     `      "category": "${input.category}",`,
     '      "content": "Isi instruksi lengkap, tajam, dan siap pakai...",',
@@ -613,4 +662,71 @@ export function buildComponentGeneratorPrompt(input: {
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+const REFINED_PROMPT_START = '===PROMPT_BARU_START===';
+const REFINED_PROMPT_END = '===PROMPT_BARU_END===';
+
+export function buildCrossAiReviewPrompt(input: {
+  oldPrompt: string;
+  aiOutput: string;
+  userComplaint?: string;
+}): string {
+  const oldPrompt = input.oldPrompt.trim() || '(Prompt lama belum diisi)';
+  const aiOutput = input.aiOutput.trim() || '(Keluaran AI belum ditempel)';
+  const complaint = (input.userComplaint ?? '').trim();
+
+  return [
+    'Anda adalah Evaluator & Prompt Engineer Independen.',
+    'Tugas Anda adalah menilai secara kritis hasil jawaban dari AI lain, menemukan masalah/celah pada jawaban maupun pada prompt lamanya, lalu menyusun PROMPT BARU yang jauh lebih baik agar bisa saya kirimkan ulang ke AI awal atau sesi AI baru.',
+    '',
+    '=== PROMPT LAMA YANG SAYA KIRIM ===',
+    oldPrompt,
+    '',
+    '=== JAWABAN / KELUARAN AI YANG INGIN DINILAI ===',
+    aiOutput,
+    complaint ? `\n=== KELUHAN / KEKURANGAN YANG SAYA RASAKAN ===\n${complaint}` : '',
+    '',
+    '=== INSTRUKSI PENILAIAN & PERBAIKAN ===',
+    '1. **Penilaian & Kritik Tajam:** Jelaskan apa saja masalah, celah logika, asumsi keliru, bagian yang meleset dari prompt lama, atau hal yang terlewat dari jawaban AI tersebut.',
+    '2. **Diagnosa Prompt Lama:** Jelaskan mengapa prompt lama memicu jawaban yang kurang optimal (mis. kurang batasan, format output kurang tegas, kurang konteks).',
+    '3. **Prompt Baru Siap Kirim:** Buat versi PROMPT BARU yang sudah diperbaiki total (menutup seluruh celah di atas) dan WAJIB bungkus prompt baru tersebut di antara penanda persis berikut agar mudah saya salin:',
+    REFINED_PROMPT_START,
+    '(tulis prompt baru lengkap yang siap langsung saya salin & kirim ke AI lain/sesi baru)',
+    REFINED_PROMPT_END
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function extractRefinedPromptFromReview(rawReview: string): {
+  critique: string;
+  refinedPrompt: string;
+} {
+  const text = rawReview.trim();
+  if (!text) return { critique: '', refinedPrompt: '' };
+
+  const startIdx = text.indexOf(REFINED_PROMPT_START);
+  const endIdx = text.indexOf(REFINED_PROMPT_END);
+  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+    const refined = text
+      .slice(startIdx + REFINED_PROMPT_START.length, endIdx)
+      .trim();
+    const critique = (
+      text.slice(0, startIdx) +
+      '\n' +
+      text.slice(endIdx + REFINED_PROMPT_END.length)
+    ).trim();
+    return { critique, refinedPrompt: refined };
+  }
+
+  // Fallback: fenced code block if AI wrapped the new prompt in ```
+  const fenceMatch = text.match(/```(?:markdown|text|prompt)?\s*([\s\S]*?)```/i);
+  if (fenceMatch && fenceMatch[1]?.trim()) {
+    const refined = fenceMatch[1].trim();
+    const critique = text.replace(fenceMatch[0], '').trim();
+    return { critique, refinedPrompt: refined };
+  }
+
+  return { critique: text, refinedPrompt: '' };
 }
