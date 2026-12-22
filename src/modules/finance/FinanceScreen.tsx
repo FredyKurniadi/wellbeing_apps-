@@ -4,25 +4,31 @@ import {
   CheckCircle2,
   FolderPlus,
   HandCoins,
+  MessageSquarePlus,
   Plus,
   Scale,
   Search,
+  Share2,
   SlidersHorizontal,
   Tags,
   Trash2,
   TrendingUp,
+  Upload,
   Wallet,
   X
 } from 'lucide-react';
 import { formatDisplayDate, getTodayIsoDate } from '@shared/date/dateUtils';
+import { loadSharedProfileState } from '@shared/profile/profileService';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterChips, type FilterChipOption } from '@shared/ui/FilterChips';
+import { copyTextToClipboard } from '@shared/ui/clipboard';
 import {
   addDebtPayment,
   addDebtRecord,
   addFinanceCategory,
+  addOpportunityDiscussion,
   addTransaction,
   CASH_FLOW_LABELS,
   computeDashboardMetrics,
@@ -33,8 +39,10 @@ import {
   deleteFinanceCategory,
   deleteOpportunityDecision,
   deleteTransaction,
+  exportOpportunityToWhatsAppText,
   formatIdr,
   getExpectedBenefit,
+  importOpportunityFromWhatsAppText,
   LIQUIDITY_LABELS,
   loadFinanceState,
   queryTransactions,
@@ -48,6 +56,7 @@ import type {
   FinanceRangePreset,
   FinanceState,
   LiquidityEase,
+  OpportunityDiscussionStance,
   TransactionType
 } from './types';
 
@@ -86,6 +95,15 @@ export function FinanceScreen() {
   const [txError, setTxError] = useState<string | null>(null);
 
   // Add Opportunity Decision Sheet
+  const profileFullName = loadSharedProfileState().core?.fullName?.trim() ?? '';
+  const [fallbackAuthorName, setFallbackAuthorName] = useState(profileFullName);
+  const [waImportOpen, setWaImportOpen] = useState(false);
+  const [waImportText, setWaImportText] = useState('');
+  const [waImportError, setWaImportError] = useState<string | null>(null);
+  const [discDrafts, setDiscDrafts] = useState<
+    Record<string, { stance: OpportunityDiscussionStance; message: string }>
+  >({});
+
   const [decSheetOpen, setDecSheetOpen] = useState(false);
   const [decTitle, setDecTitle] = useState('');
   const [decNote, setDecNote] = useState('');
@@ -234,11 +252,14 @@ export function FinanceScreen() {
   const handleSaveDecision = (e: React.FormEvent) => {
     e.preventDefault();
     setDecError(null);
+    const activeAuthor = profileFullName || fallbackAuthorName.trim() || undefined;
     const res = createOpportunityDecision(state, {
       title: decTitle,
       note: decNote,
+      authorName: activeAuthor,
       options: decOptions.map((o) => ({
         ...o,
+        authorName: activeAuthor,
         estimatedAmount: Number(o.estimatedAmount) || 0,
         benefitScore: Number(o.benefitScore) || 0,
         confidencePercent: o.confidencePercent === '' ? 100 : Number(o.confidencePercent)
@@ -708,50 +729,110 @@ export function FinanceScreen() {
       {/* ======================================================= */}
       {activeTab === 'opportunity' && (
         <div className="space-y-4">
-          <button
-            type="button"
-            onClick={() => {
-              setDecTitle('');
-              setDecNote('');
-              setDecError(null);
-              setDecSheetOpen(true);
-            }}
-            className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 text-sm font-bold text-white"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Catat Opsi Keputusan Baru</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setDecTitle('');
+                setDecNote('');
+                setDecError(null);
+                setDecSheetOpen(true);
+              }}
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-3 text-xs font-bold text-white"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Catat Opsi Baru</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setWaImportError(null);
+                setWaImportText('');
+                setWaImportOpen(true);
+              }}
+              className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+            >
+              <Upload className="h-4 w-4" />
+              <span>Import WhatsApp</span>
+            </button>
+          </div>
+
+          {!profileFullName && (
+            <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+              <p className="font-semibold">
+                Nama penulis belum diisi di Data Diri. Isi sementara di sini atau lengkapi di modul
+                Data Diri:
+              </p>
+              <input
+                type="text"
+                value={fallbackAuthorName}
+                onChange={(e) => setFallbackAuthorName(e.target.value)}
+                placeholder="Nama Anda (mis. Fredy / Ibu)"
+                className="min-h-[36px] w-full rounded-lg border border-amber-300 bg-white px-2.5 text-xs text-slate-900 dark:border-amber-700 dark:bg-slate-900 dark:text-white"
+              />
+            </div>
+          )}
 
           {state.decisions.length === 0 ? (
             <EmptyState
               icon={<Scale className="h-6 w-6" />}
               title="Belum ada catatan opsi keputusan"
-              description="Bandingkan beberapa sub-keputusan beserta argumennya untuk mengukur opportunity cost kasar."
+              description="Bandingkan beberapa sub-keputusan beserta argumennya, lalu salin ke WhatsApp untuk diskusi bersama."
             />
           ) : (
             state.decisions.map((dec) => {
               const summary = computeOpportunitySummary(dec);
+              const discDraft = discDrafts[dec.id] ?? {
+                stance: 'catatan' as OpportunityDiscussionStance,
+                message: ''
+              };
+              const catNameMap = new Map(state.categories.map((c) => [c.id, c.name]));
               return (
                 <article
                   key={dec.id}
-                  className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4"
+                  className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[11px] text-slate-500">
-                        {formatDisplayDate(dec.date)}
-                      </span>
-                      <h3 className="text-sm font-bold text-slate-900">{dec.title}</h3>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                        <span>{formatDisplayDate(dec.date)}</span>
+                        {dec.authorName && (
+                          <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
+                            Penulis: {dec.authorName}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
+                        {dec.title}
+                      </h3>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteConfirm({ kind: 'dec', id: dec.id, title: dec.title })
-                      }
-                      className="text-rose-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const msg = exportOpportunityToWhatsAppText(dec, catNameMap);
+                          const ok = await copyTextToClipboard(msg);
+                          setToast(
+                            ok
+                              ? 'Pesan opsi & diskusi tersalin! Tinggal paste ke WhatsApp.'
+                              : 'Gagal menyalin otomatis.'
+                          );
+                        }}
+                        className="flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-[11px] font-bold text-white"
+                      >
+                        <Share2 className="h-3 w-3" />
+                        <span>Salin WA</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteConfirm({ kind: 'dec', id: dec.id, title: dec.title })
+                        }
+                        className="flex h-8 w-8 items-center justify-center text-rose-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -761,7 +842,7 @@ export function FinanceScreen() {
                         className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-xs ${
                           opt.chosen
                             ? 'border-emerald-400 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/30'
-                            : 'border-slate-200'
+                            : 'border-slate-200 dark:border-slate-700'
                         }`}
                       >
                         <input
@@ -776,7 +857,9 @@ export function FinanceScreen() {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2 font-bold">
-                            <span className="text-slate-900">{opt.title}</span>
+                            <span className="text-slate-900 dark:text-white">
+                              {opt.title}
+                            </span>
                             <span>{formatIdr(opt.estimatedAmount)}</span>
                           </div>
                           <p className="text-[11px] text-slate-500">
@@ -784,12 +867,13 @@ export function FinanceScreen() {
                             {CASH_FLOW_LABELS[opt.cashFlowClass]} • Skor:{' '}
                             {opt.benefitScore} × {opt.confidencePercent ?? 100}% ={' '}
                             <strong>{getExpectedBenefit(opt)}</strong>
+                            {opt.authorName ? ` • Oleh: ${opt.authorName}` : ''}
                           </p>
                           <p className="text-[11px] text-sky-700 dark:text-sky-400">
                             Exit ke Cash: {LIQUIDITY_LABELS[opt.liquidityEase ?? 'medium']}
                           </p>
                           {opt.argument && (
-                            <p className="mt-1 text-[11px] italic text-slate-600">
+                            <p className="mt-1 text-[11px] italic text-slate-600 dark:text-slate-300">
                               Argumen: {opt.argument}
                             </p>
                           )}
@@ -798,7 +882,7 @@ export function FinanceScreen() {
                     ))}
                   </div>
 
-                  <div className="rounded-xl bg-slate-900 p-3 text-xs text-white space-y-1">
+                  <div className="space-y-1 rounded-xl bg-slate-900 p-3 text-xs text-white">
                     <p>
                       <span className="text-slate-400">Total Diambil:</span>{' '}
                       <strong>{formatIdr(summary.chosenCost)}</strong> (Expected Skor:{' '}
@@ -817,6 +901,94 @@ export function FinanceScreen() {
                         Semua opsi pada keputusan ini dipilih.
                       </p>
                     )}
+                  </div>
+
+                  {/* Ruang Diskusi Terstruktur (Anti Saling Potong) */}
+                  <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                      <MessageSquarePlus className="h-3.5 w-3.5 text-violet-600" />
+                      <span>
+                        Diskusi Terstruktur ({(dec.discussions ?? []).length})
+                      </span>
+                    </div>
+                    {(dec.discussions ?? []).length > 0 && (
+                      <div className="space-y-1.5">
+                        {(dec.discussions ?? []).map((d) => (
+                          <div
+                            key={d.id}
+                            className="rounded-lg bg-white p-2 text-[11px] dark:bg-slate-900"
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-slate-900 dark:text-white">
+                                {d.authorName}
+                              </span>
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                {d.stance}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-slate-700 dark:text-slate-300">
+                              {d.message}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex gap-1.5">
+                      <select
+                        value={discDraft.stance}
+                        onChange={(e) =>
+                          setDiscDrafts((prev) => ({
+                            ...prev,
+                            [dec.id]: {
+                              ...discDraft,
+                              stance: e.target.value as OpportunityDiscussionStance
+                            }
+                          }))
+                        }
+                        className="min-h-[36px] rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-900"
+                      >
+                        <option value="catatan">Catatan</option>
+                        <option value="setuju">Setuju</option>
+                        <option value="pertanyaan">Pertanyaan</option>
+                        <option value="alternatif">Alternatif</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={discDraft.message}
+                        onChange={(e) =>
+                          setDiscDrafts((prev) => ({
+                            ...prev,
+                            [dec.id]: { ...discDraft, message: e.target.value }
+                          }))
+                        }
+                        placeholder="Tulis tanggapan Anda dengan tenang..."
+                        className="min-h-[36px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const author =
+                            profileFullName || fallbackAuthorName.trim() || '';
+                          const res = addOpportunityDiscussion(state, dec.id, {
+                            authorName: author,
+                            stance: discDraft.stance,
+                            message: discDraft.message
+                          });
+                          if (!res.ok) {
+                            setToast(res.error ?? 'Gagal menambah tanggapan.');
+                            return;
+                          }
+                          setState(res.state);
+                          setDiscDrafts((prev) => ({
+                            ...prev,
+                            [dec.id]: { stance: 'catatan', message: '' }
+                          }));
+                        }}
+                        className="min-h-[36px] shrink-0 rounded-lg bg-violet-600 px-3 text-[11px] font-bold text-white"
+                      >
+                        Kirim
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
@@ -1518,6 +1690,52 @@ export function FinanceScreen() {
               </div>
             ))}
           </div>
+        </div>
+      </BottomSheet>
+
+      {/* IMPORT OPSI WHATSAPP SHEET */}
+      <BottomSheet
+        open={waImportOpen}
+        onClose={() => setWaImportOpen(false)}
+        title="Import Opsi & Diskusi dari WhatsApp"
+      >
+        <div className="space-y-3">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Tempel seluruh pesan WhatsApp yang berisi blok{' '}
+            <code>[[WB-OPSI-START]]...[[WB-OPSI-END]]</code>. Jika keputusan yang sama sudah ada,
+            opsi &amp; tanggapan baru otomatis digabungkan tanpa duplikasi.
+          </p>
+          <textarea
+            rows={6}
+            value={waImportText}
+            onChange={(e) => setWaImportText(e.target.value)}
+            placeholder="Tempel pesan WhatsApp di sini..."
+            className="w-full rounded-xl border border-slate-200 p-2.5 font-mono text-[11px] dark:border-slate-700 dark:bg-slate-800"
+          />
+          {waImportError && (
+            <p className="text-xs text-rose-600">{waImportError}</p>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setWaImportError(null);
+              const res = importOpportunityFromWhatsAppText(state, waImportText);
+              if (!res.ok) {
+                setWaImportError(res.error ?? 'Gagal mengimpor pesan.');
+                return;
+              }
+              setState(res.state);
+              setWaImportOpen(false);
+              setToast(
+                res.mode === 'merged'
+                  ? 'Diskusi & opsi baru digabungkan ke keputusan yang ada!'
+                  : 'Opsi keputusan dari WhatsApp berhasil di-import!'
+              );
+            }}
+            className="min-h-[44px] w-full rounded-xl bg-emerald-600 text-xs font-bold text-white"
+          >
+            Import Sekarang
+          </button>
         </div>
       </BottomSheet>
 

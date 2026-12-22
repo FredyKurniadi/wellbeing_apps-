@@ -3,6 +3,7 @@ import { CATEGORY_NOT_EMPTY_ERROR } from '@shared/categories/categoryService';
 import {
   addDebtPayment,
   addDebtRecord,
+  addOpportunityDiscussion,
   addTransaction,
   computeDashboardMetrics,
   computeDebtTotals,
@@ -10,6 +11,8 @@ import {
   createOpportunityDecision,
   DEFAULT_FINANCE_CATEGORIES,
   deleteFinanceCategory,
+  exportOpportunityToWhatsAppText,
+  importOpportunityFromWhatsAppText,
   queryTransactions,
   rekapDebtsByPerson,
   toggleDecisionSubOption
@@ -191,5 +194,71 @@ describe('financeService', () => {
     );
     expect(budiFinal.remaining).toBe(0);
     expect(budiFinal.isPaidOff).toBe(true);
+  });
+
+  it('mengekspor dan mengimpor opsi keputusan + diskusi aman untuk WhatsApp (termasuk merge balasan)', () => {
+    const created = createOpportunityDecision(
+      emptyState,
+      {
+        title: 'Beli Kulkas Baru vs Servis',
+        authorName: 'Fredy',
+        options: [
+          {
+            title: 'Servis Kulkas Lama',
+            type: 'expense',
+            cashFlowClass: 'operating',
+            categoryId: 'fcat_daily',
+            estimatedAmount: 600000,
+            benefitScore: 65,
+            argument: 'Lebih hemat jangka pendek',
+            chosen: true
+          },
+          {
+            title: 'Beli Kulkas Inverter',
+            type: 'expense',
+            cashFlowClass: 'investing',
+            categoryId: 'fcat_invest_buy',
+            estimatedAmount: 4500000,
+            benefitScore: 90,
+            argument: 'Hemat listrik bulanan',
+            chosen: false
+          }
+        ]
+      },
+      day18
+    );
+    expect(created.ok).toBe(true);
+
+    const waText = exportOpportunityToWhatsAppText(created.decision!);
+    expect(waText).toContain('Penulis: Fredy');
+    expect(waText).toContain('[[WB-OPSI-START]]');
+    expect(waText).toContain('[[WB-OPSI-END]]');
+
+    // Simulasi akun lain (keluarga) mengimpor pesan WA tersebut, lalu membalas diskusi
+    const importedByFamily = importOpportunityFromWhatsAppText(emptyState, waText, day18);
+    expect(importedByFamily.ok).toBe(true);
+    expect(importedByFamily.mode).toBe('created');
+    expect(importedByFamily.state.decisions[0].authorName).toBe('Fredy');
+
+    const familyReply = addOpportunityDiscussion(
+      importedByFamily.state,
+      importedByFamily.state.decisions[0].id,
+      {
+        authorName: 'Ibu',
+        stance: 'pertanyaan',
+        message: 'Garansi kompresor kulkas baru berapa tahun?'
+      },
+      day18
+    );
+    expect(familyReply.ok).toBe(true);
+
+    // Kirim balik ke WA lalu akun pertama mengimpor -> ter-merge ke keputusan yang sama
+    const waReplyText = exportOpportunityToWhatsAppText(familyReply.state.decisions[0]);
+    const mergedBack = importOpportunityFromWhatsAppText(created.state, waReplyText, day18);
+    expect(mergedBack.ok).toBe(true);
+    expect(mergedBack.mode).toBe('merged');
+    expect(mergedBack.state.decisions).toHaveLength(1);
+    expect(mergedBack.state.decisions[0].discussions).toHaveLength(1);
+    expect(mergedBack.state.decisions[0].discussions?.[0].authorName).toBe('Ibu');
   });
 });

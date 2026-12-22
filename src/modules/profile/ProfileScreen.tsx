@@ -109,6 +109,7 @@ export function ProfileScreen() {
   }, [toast]);
 
   // Core profile form
+  const [fullName, setFullName] = useState(state.core?.fullName ?? '');
   const [birthDate, setBirthDate] = useState(
     state.core?.birthDate ?? '2000-01-01'
   );
@@ -196,6 +197,7 @@ export function ProfileScreen() {
   const handleSaveCore = (e: React.FormEvent) => {
     e.preventDefault();
     const res = updateSharedProfileCore(state, {
+      fullName: fullName.trim() || undefined,
       birthDate,
       age: computedAge,
       gender,
@@ -359,8 +361,22 @@ export function ProfileScreen() {
           </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             Data ini dipakai bersama oleh modul <strong>Olahraga</strong>,{' '}
-            <strong>Makanan & Minuman</strong>, dan <strong>Jadwal</strong>.
+            <strong>Makanan & Minuman</strong>, <strong>Keuangan</strong> (nama penulis
+            diskusi), dan <strong>Jadwal</strong>.
           </p>
+
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              Nama / Nama Panggilan (untuk Penulis Opsi &amp; Diskusi)
+            </label>
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Mis. Fredy / Ibu / Budi"
+              className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div>

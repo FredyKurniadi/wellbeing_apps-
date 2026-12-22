@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.4.2';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.4.2',
+    date: '2026-12-22',
+    title: 'Fix Back Button & Diskusi Opsi Keuangan via WhatsApp',
+    changes: [
+      'Memperbaiki bug tombol Back yang kadang masuk ke aplikasi lain dengan menjaga history stack tetap datar.',
+      'Menambahkan kolom Nama di Data Diri untuk identitas penulis opsi & diskusi.',
+      'Menambahkan Diskusi Terstruktur (Setuju/Pertanyaan/Alternatif/Catatan) serta Salin & Import Opsi aman untuk WhatsApp (Base64 + merge otomatis) pada modul Keuangan.'
+    ]
+  },
   {
     version: '1.4.1',
     date: '2026-12-22',

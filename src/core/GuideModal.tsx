@@ -167,6 +167,13 @@ function FinanceGuide() {
         </p>
         <ul className="mt-1 list-disc space-y-1 pl-4">
           <li>
+            <strong>Diskusi Opsi via WhatsApp:</strong> Di tab <strong>Opsi</strong>, Anda dapat
+            menambahkan tanggapan terstruktur (<em>Setuju / Pertanyaan / Alternatif / Catatan</em>)
+            dengan nama penulis otomatis dari <strong>Data Diri</strong>, lalu menekan{' '}
+            <strong>Salin WA</strong> untuk dibagikan ke keluarga/grup (format Base64 aman dari
+            perubahan markdown WhatsApp) dan di-<em>merge</em> lewat <strong>Import WhatsApp</strong>.
+          </li>
+          <li>
             <strong>Operasi:</strong> Pemasukan/pengeluaran rutin harian &amp; kerja
             (Gaji, Bonus, Makan, Transportasi, Kesehatan, Hiburan).
           </li>

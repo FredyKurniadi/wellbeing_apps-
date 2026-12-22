@@ -18,6 +18,8 @@ import type {
   FinanceTransaction,
   LiquidityEase,
   OpportunityDecision,
+  OpportunityDiscussionEntry,
+  OpportunityDiscussionStance,
   TransactionType
 } from './types';
 
@@ -376,6 +378,7 @@ export function createOpportunityDecision(
   input: {
     title: string;
     note?: string;
+    authorName?: string;
     options: Array<{
       title: string;
       type: TransactionType;
@@ -386,6 +389,7 @@ export function createOpportunityDecision(
       confidencePercent?: number;
       liquidityEase?: LiquidityEase;
       argument: string;
+      authorName?: string;
       chosen?: boolean;
     }>;
   },
@@ -393,6 +397,7 @@ export function createOpportunityDecision(
 ): { ok: boolean; state: FinanceState; decision?: OpportunityDecision; error?: string } {
   const title = input.title.trim();
   if (!title) return { ok: false, state, error: 'Judul keputusan wajib diisi.' };
+  const decisionAuthor = input.authorName?.trim() || undefined;
 
   const validOptions: DecisionSubOption[] = input.options
     .filter((o) => o.title.trim().length > 0 && o.estimatedAmount >= 0)
@@ -410,6 +415,7 @@ export function createOpportunityDecision(
         confidencePercent: o.confidencePercent === undefined ? 100 : confidencePercent,
         liquidityEase: o.liquidityEase ?? 'medium',
         argument: o.argument.trim(),
+        authorName: o.authorName?.trim() || decisionAuthor,
         chosen: Boolean(o.chosen)
       };
     });
@@ -424,9 +430,12 @@ export function createOpportunityDecision(
 
   const decision: OpportunityDecision = {
     id: generateId('dec'),
+    shareId: generateId('share'),
     title,
     date: getTodayIsoDate(now),
+    authorName: decisionAuthor,
     options: validOptions,
+    discussions: [],
     note: (input.note ?? '').trim(),
     createdAt: now.toISOString()
   };
@@ -512,6 +521,300 @@ export function deleteOpportunityDecision(
   return {
     ...state,
     decisions: state.decisions.filter((d) => d.id !== decisionId)
+  };
+}
+
+export function addOpportunityDiscussion(
+  state: FinanceState,
+  decisionId: string,
+  input: {
+    authorName: string;
+    stance: OpportunityDiscussionStance;
+    message: string;
+  },
+  now: Date = new Date()
+): { ok: boolean; state: FinanceState; error?: string } {
+  const message = input.message.trim();
+  const authorName = input.authorName.trim();
+  if (!authorName) {
+    return {
+      ok: false,
+      state,
+      error: 'Nama penulis wajib diisi (bisa diatur di Data Diri).'
+    };
+  }
+  if (!message) {
+    return { ok: false, state, error: 'Isi tanggapan/diskusi tidak boleh kosong.' };
+  }
+  const target = state.decisions.find((d) => d.id === decisionId);
+  if (!target) return { ok: false, state, error: 'Keputusan tidak ditemukan.' };
+
+  const entry: OpportunityDiscussionEntry = {
+    id: generateId('disc'),
+    authorName,
+    stance: input.stance,
+    message,
+    createdAt: now.toISOString()
+  };
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      decisions: state.decisions.map((d) =>
+        d.id === decisionId
+          ? { ...d, discussions: [...(d.discussions ?? []), entry] }
+          : d
+      )
+    }
+  };
+}
+
+const WA_OPSI_START = '[[WB-OPSI-START]]';
+const WA_OPSI_END = '[[WB-OPSI-END]]';
+
+function encodeUtf8Base64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function decodeUtf8Base64(b64: string): string {
+  const clean = b64.replace(/\s+/g, '');
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * Mengekspor Opsi Keputusan & Diskusi menjadi teks aman untuk WhatsApp:
+ * - Ringkasan terbaca manusia tanpa karakter markdown (*, _, ~, `)
+ * - Payload Base64 di dalam [[WB-OPSI-START]] ... [[WB-OPSI-END]] agar kebal pemformatan WA.
+ */
+export function exportOpportunityToWhatsAppText(
+  decision: OpportunityDecision,
+  categoryMap?: Map<string, string>
+): string {
+  const shareId = decision.shareId || decision.id;
+  const payload = {
+    v: 1,
+    shareId,
+    title: decision.title,
+    date: decision.date,
+    authorName: decision.authorName || 'Anggota',
+    note: decision.note,
+    options: decision.options.map((o) => ({
+      ...o,
+      categoryName: categoryMap?.get(o.categoryId) ?? 'Lainnya'
+    })),
+    discussions: decision.discussions ?? [],
+    createdAt: decision.createdAt
+  };
+
+  const encoded = encodeUtf8Base64(JSON.stringify(payload));
+  const lines: string[] = [
+    `[DISKUSI OPSI KEUANGAN] ${decision.title}`,
+    `Penulis: ${payload.authorName} | Tanggal: ${decision.date}`,
+    'Opsi:'
+  ];
+
+  decision.options.forEach((o, idx) => {
+    lines.push(
+      `${idx + 1}. ${o.title} (${formatIdr(o.estimatedAmount)} | Skor ${o.benefitScore} x ${o.confidencePercent ?? 100}%)${o.chosen ? ' [DIPILIH]' : ''}`
+    );
+    if (o.argument) {
+      lines.push(`   Argumen: ${o.argument}`);
+    }
+  });
+
+  if (decision.discussions && decision.discussions.length > 0) {
+    lines.push('Diskusi:');
+    for (const d of decision.discussions) {
+      lines.push(`- ${d.authorName} [${d.stance.toUpperCase()}]: ${d.message}`);
+    }
+  }
+
+  lines.push('');
+  lines.push('Salin seluruh pesan ini lalu tempel di Wellbeing Apps > Keuangan > Import WhatsApp:');
+  lines.push(`${WA_OPSI_START}${encoded}${WA_OPSI_END}`);
+  return lines.join('\n');
+}
+
+export function importOpportunityFromWhatsAppText(
+  state: FinanceState,
+  rawText: string,
+  now: Date = new Date()
+): {
+  ok: boolean;
+  state: FinanceState;
+  mode?: 'created' | 'merged';
+  error?: string;
+} {
+  const text = rawText.trim();
+  if (!text) {
+    return { ok: false, state, error: 'Tempel pesan dari WhatsApp terlebih dahulu.' };
+  }
+
+  let parsedRaw: unknown;
+  const startIdx = text.indexOf(WA_OPSI_START);
+  const endIdx = text.indexOf(WA_OPSI_END);
+
+  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+    const b64 = text.slice(startIdx + WA_OPSI_START.length, endIdx);
+    try {
+      const jsonStr = decodeUtf8Base64(b64);
+      parsedRaw = JSON.parse(jsonStr);
+    } catch {
+      return {
+        ok: false,
+        state,
+        error: 'Kode opsi di antara [[WB-OPSI-START]] dan [[WB-OPSI-END]] rusak atau tidak lengkap.'
+      };
+    }
+  } else {
+    // Fallback jika pengguna menempel JSON mentah
+    try {
+      parsedRaw = JSON.parse(text);
+    } catch {
+      return {
+        ok: false,
+        state,
+        error: 'Format tidak dikenali. Pastikan blok [[WB-OPSI-START]]...[[WB-OPSI-END]] ikut tersalin.'
+      };
+    }
+  }
+
+  if (!parsedRaw || typeof parsedRaw !== 'object') {
+    return { ok: false, state, error: 'Data opsi tidak valid.' };
+  }
+
+  const obj = parsedRaw as Record<string, unknown>;
+  const title = typeof obj.title === 'string' ? obj.title.trim() : '';
+  const rawOptions = Array.isArray(obj.options) ? obj.options : [];
+  if (!title || rawOptions.length === 0) {
+    return { ok: false, state, error: 'Judul atau daftar opsi tidak ditemukan.' };
+  }
+
+  const shareId =
+    typeof obj.shareId === 'string' && obj.shareId.trim()
+      ? obj.shareId.trim()
+      : generateId('share');
+
+  const fallbackCatId = state.categories[0]?.id ?? 'fcat_other';
+  const normalizedOptions: DecisionSubOption[] = rawOptions
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+    .map((o) => {
+      const matchedCat =
+        typeof o.categoryId === 'string' && state.categories.some((c) => c.id === o.categoryId)
+          ? o.categoryId
+          : typeof o.categoryName === 'string'
+            ? (state.categories.find(
+                (c) => c.name.toLowerCase() === o.categoryName?.toString().toLowerCase()
+              )?.id ?? fallbackCatId)
+            : fallbackCatId;
+      return {
+        id: typeof o.id === 'string' && o.id ? o.id : generateId('opt'),
+        title: typeof o.title === 'string' ? o.title : 'Opsi',
+        type: o.type === 'income' ? 'income' : 'expense',
+        cashFlowClass:
+          o.cashFlowClass === 'investing' || o.cashFlowClass === 'financing'
+            ? o.cashFlowClass
+            : 'operating',
+        categoryId: matchedCat,
+        estimatedAmount: Number(o.estimatedAmount) || 0,
+        benefitScore: Number(o.benefitScore) || 0,
+        confidencePercent:
+          typeof o.confidencePercent === 'number' ? o.confidencePercent : 100,
+        liquidityEase:
+          o.liquidityEase === 'high' || o.liquidityEase === 'low'
+            ? o.liquidityEase
+            : 'medium',
+        argument: typeof o.argument === 'string' ? o.argument : '',
+        authorName: typeof o.authorName === 'string' ? o.authorName : undefined,
+        chosen: Boolean(o.chosen)
+      };
+    });
+
+  const normalizedDiscussions: OpportunityDiscussionEntry[] = (
+    Array.isArray(obj.discussions) ? obj.discussions : []
+  )
+    .filter((d): d is Record<string, unknown> => Boolean(d) && typeof d === 'object')
+    .map((d) => ({
+      id: typeof d.id === 'string' && d.id ? d.id : generateId('disc'),
+      authorName: typeof d.authorName === 'string' ? d.authorName : 'Anggota',
+      stance: (
+        d.stance === 'setuju' ||
+        d.stance === 'pertanyaan' ||
+        d.stance === 'alternatif'
+          ? d.stance
+          : 'catatan'
+      ) as OpportunityDiscussionStance,
+      message: typeof d.message === 'string' ? d.message : '',
+      createdAt:
+        typeof d.createdAt === 'string' ? d.createdAt : now.toISOString()
+    }))
+    .filter((d) => d.message.trim().length > 0);
+
+  const existingIdx = state.decisions.findIndex(
+    (d) => (d.shareId && d.shareId === shareId) || d.id === shareId
+  );
+
+  if (existingIdx !== -1) {
+    const existing = state.decisions[existingIdx];
+    const existingOptIds = new Set(existing.options.map((o) => o.id));
+    const existingDiscIds = new Set((existing.discussions ?? []).map((d) => d.id));
+    const mergedOptions = [
+      ...existing.options,
+      ...normalizedOptions.filter((o) => !existingOptIds.has(o.id))
+    ];
+    const mergedDiscussions = [
+      ...(existing.discussions ?? []),
+      ...normalizedDiscussions.filter((d) => !existingDiscIds.has(d.id))
+    ];
+    const updatedDecision: OpportunityDecision = {
+      ...existing,
+      shareId,
+      options: mergedOptions,
+      discussions: mergedDiscussions
+    };
+    return {
+      ok: true,
+      mode: 'merged',
+      state: {
+        ...state,
+        decisions: state.decisions.map((d, idx) =>
+          idx === existingIdx ? updatedDecision : d
+        )
+      }
+    };
+  }
+
+  const newDecision: OpportunityDecision = {
+    id: generateId('dec'),
+    shareId,
+    title,
+    date: typeof obj.date === 'string' && obj.date ? obj.date : getTodayIsoDate(now),
+    authorName: typeof obj.authorName === 'string' ? obj.authorName : 'Anggota',
+    options: normalizedOptions,
+    discussions: normalizedDiscussions,
+    note: typeof obj.note === 'string' ? obj.note : '',
+    createdAt:
+      typeof obj.createdAt === 'string' ? obj.createdAt : now.toISOString()
+  };
+
+  return {
+    ok: true,
+    mode: 'created',
+    state: {
+      ...state,
+      decisions: [newDecision, ...state.decisions]
+    }
   };
 }
 

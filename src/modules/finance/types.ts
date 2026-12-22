@@ -23,6 +23,19 @@ export interface FinanceTransaction {
 }
 
 export type LiquidityEase = 'high' | 'medium' | 'low';
+export type OpportunityDiscussionStance =
+  | 'setuju'
+  | 'pertanyaan'
+  | 'alternatif'
+  | 'catatan';
+
+export interface OpportunityDiscussionEntry {
+  id: string;
+  authorName: string;
+  stance: OpportunityDiscussionStance;
+  message: string;
+  createdAt: string;
+}
 
 export interface DecisionSubOption {
   id: string;
@@ -37,14 +50,18 @@ export interface DecisionSubOption {
   /** Kemudahan untuk exit / dijadikan cash kembali */
   liquidityEase: LiquidityEase;
   argument: string;
+  authorName?: string;
   chosen: boolean;
 }
 
 export interface OpportunityDecision {
   id: string;
+  shareId?: string;
   title: string;
   date: string;
+  authorName?: string;
   options: DecisionSubOption[];
+  discussions?: OpportunityDiscussionEntry[];
   note: string;
   createdAt: string;
 }

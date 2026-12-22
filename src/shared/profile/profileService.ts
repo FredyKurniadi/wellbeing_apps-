@@ -49,6 +49,7 @@ export interface MonthlyEvalRecord {
 }
 
 export interface SharedProfileCore {
+  fullName?: string;
   birthDate?: string; // YYYY-MM-DD
   age: number;
   gender: SharedGender;
