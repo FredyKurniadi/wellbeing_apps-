@@ -23,12 +23,13 @@ import {
   type SharedGoal,
   type SharedProfileState
 } from '@shared/profile/profileService';
+import { BottomSheet } from '@shared/ui/BottomSheet';
 import {
   loadPlannerState,
   savePlannerState,
-  setScheduleStatus,
   syncMandatoryProfileSchedules
 } from '@modules/planner/plannerService';
+import type { ProgressPhotoEntry } from '@modules/workout/types';
 import { INJURY_OPTIONS } from '@modules/workout/workoutCatalog';
 import {
   deleteMonthlyProgressPhoto,
@@ -162,16 +163,32 @@ export function ProfileScreen() {
     latestMonthly?.waistCm !== undefined ? String(latestMonthly.waistCm) : ''
   );
   const [monthlyNote, setMonthlyNote] = useState('');
+  const [pendingPhotoUrl, setPendingPhotoUrl] = useState<string | null>(null);
+  const [pendingPhotoNote, setPendingPhotoNote] = useState('');
+  const [inspectPhoto, setInspectPhoto] = useState<ProgressPhotoEntry | null>(null);
 
-  const markMandatoryScheduleDone = (type: 'daily_checkin' | 'monthly_checkin') => {
+  const markMandatoryScheduleDone = (
+    type: 'daily_checkin' | 'monthly_checkin',
+    summaryNote: string
+  ) => {
     let planner = loadPlannerState();
     let changed = false;
-    for (const sch of planner.schedules) {
-      if (sch.status === 'scheduled' && sch.mandatoryType === type) {
-        planner = setScheduleStatus(planner, sch.id, 'completed');
-        changed = true;
-      }
-    }
+    const nowIso = new Date().toISOString();
+    planner = {
+      ...planner,
+      schedules: planner.schedules.map((sch) => {
+        if (sch.status === 'scheduled' && sch.mandatoryType === type) {
+          changed = true;
+          return {
+            ...sch,
+            status: 'completed' as const,
+            note: summaryNote,
+            updatedAt: nowIso
+          };
+        }
+        return sch;
+      })
+    };
     if (changed) savePlannerState(planner);
     return changed;
   };
@@ -212,7 +229,16 @@ export function ProfileScreen() {
     if (dailyWeight) setWeightKg(Number(dailyWeight));
     setDailyNote('');
     setDailyTime(nowHHmm());
-    const completedSch = markMandatoryScheduleDone('daily_checkin');
+    const summary = [
+      `Tgl ${dailyDate}`,
+      dailyWeight ? `${dailyWeight} kg` : '',
+      dailySleep ? `Tidur ${dailySleep}j` : '',
+      `Energi ${dailyEnergy}/5`,
+      dailyNote ? `(${dailyNote})` : ''
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const completedSch = markMandatoryScheduleDone('daily_checkin', summary);
     setToast(
       completedSch
         ? 'Data harian disimpan & jadwal wajib harian otomatis selesai!'
@@ -232,7 +258,15 @@ export function ProfileScreen() {
     setState(next);
     setMonthlyNote('');
     setMonthlyTime(nowHHmm());
-    const completedSch = markMandatoryScheduleDone('monthly_checkin');
+    const summary = [
+      `Bulan ${getMonthKey(monthlyDate)}`,
+      monthlyWeight ? `${monthlyWeight} kg` : '',
+      monthlyWaist ? `Lingkar ${monthlyWaist} cm` : '',
+      monthlyNote ? `(${monthlyNote})` : ''
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const completedSch = markMandatoryScheduleDone('monthly_checkin', summary);
     setToast(
       completedSch
         ? 'Evaluasi bulanan disimpan & jadwal wajib bulanan otomatis selesai!'
@@ -240,30 +274,38 @@ export function ProfileScreen() {
     );
   };
 
-  const handleMonthlyPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMonthlyPhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const compressed = await compressProfilePhoto(file);
-      const res = saveMonthlyProgressPhoto(workoutState, {
-        date: monthlyDate,
-        imageDataUrl: compressed,
-        note: monthlyNote || 'Foto evaluasi bulanan'
-      });
-      if (!res.ok) return;
-      saveWorkoutState(res.state);
-      setWorkoutState(res.state);
-      const mKey = getMonthKey(monthlyDate);
-      setToast(
-        res.replaced
-          ? `Foto progres bulan ${mKey} diperbarui (maks 1/bulan).`
-          : `Foto progres bulan ${mKey} tersimpan!`
-      );
+      setPendingPhotoUrl(compressed);
+      setPendingPhotoNote(monthlyNote || '');
     } catch {
       setToast('Gagal memproses gambar.');
     } finally {
       e.target.value = '';
     }
+  };
+
+  const handleSubmitMonthlyPhoto = () => {
+    if (!pendingPhotoUrl) return;
+    const res = saveMonthlyProgressPhoto(workoutState, {
+      date: monthlyDate,
+      imageDataUrl: pendingPhotoUrl,
+      note: pendingPhotoNote || 'Foto evaluasi bulanan'
+    });
+    if (!res.ok) return;
+    saveWorkoutState(res.state);
+    setWorkoutState(res.state);
+    setPendingPhotoUrl(null);
+    setPendingPhotoNote('');
+    const mKey = getMonthKey(monthlyDate);
+    setToast(
+      res.replaced
+        ? `Foto progres bulan ${mKey} diperbarui (maks 1/bulan).`
+        : `Foto progres bulan ${mKey} tersimpan!`
+    );
   };
 
   const handleSyncToPlanner = () => {
@@ -655,78 +697,153 @@ export function ProfileScreen() {
               </div>
             </form>
 
-            {/* Upload Foto Progres Bulanan di Data Diri (Maks 1/Bulan) */}
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/70">
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-slate-900 dark:text-white">
-                  Foto Progres Bulanan ({getMonthKey(monthlyDate)})
-                </p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                  Opsional, dibatasi maks 1 foto/bulan.
-                </p>
+            {/* Upload Foto Progres Bulanan di Data Diri (Maks 1/Bulan) dengan Preview & Submit */}
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/70">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-slate-900 dark:text-white">
+                    Foto Progres Tubuh ({getMonthKey(monthlyDate)})
+                  </p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                    Opsional, maks 1 foto/bulan. Pilih foto lalu tekan Simpan Foto.
+                  </p>
+                </div>
+                <label className="flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-indigo-600 px-2.5 text-[11px] font-bold text-white">
+                  <Camera className="h-3.5 w-3.5" />
+                  <span>
+                    {workoutState.progressPhotos.some((p) => p.monthKey === getMonthKey(monthlyDate))
+                      ? 'Pilih Baru'
+                      : 'Pilih Foto'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleMonthlyPhotoSelect}
+                    className="hidden"
+                  />
+                </label>
               </div>
-              <label className="flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-indigo-600 px-2.5 text-[11px] font-bold text-white">
-                <Camera className="h-3.5 w-3.5" />
-                <span>
-                  {workoutState.progressPhotos.some((p) => p.monthKey === getMonthKey(monthlyDate))
-                    ? 'Ganti'
-                    : 'Upload'}
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleMonthlyPhotoUpload}
-                  className="hidden"
-                />
-              </label>
+
+              {pendingPhotoUrl && (
+                <div className="space-y-2 rounded-xl border border-indigo-200 bg-white p-2 dark:border-indigo-800 dark:bg-slate-900">
+                  <img
+                    src={pendingPhotoUrl}
+                    alt="Preview foto progres"
+                    className="h-44 w-full rounded-lg object-cover"
+                  />
+                  <input
+                    type="text"
+                    value={pendingPhotoNote}
+                    onChange={(e) => setPendingPhotoNote(e.target.value)}
+                    placeholder="Catatan foto progres (opsional)..."
+                    className="min-h-[34px] w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingPhotoUrl(null);
+                        setPendingPhotoNote('');
+                      }}
+                      className="min-h-[36px] rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSubmitMonthlyPhoto}
+                      className="min-h-[36px] flex-1 rounded-lg bg-emerald-600 text-xs font-bold text-white"
+                    >
+                      Simpan Foto Progres
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {workoutState.progressPhotos.length > 0 && (
-              <div className="grid grid-cols-2 gap-2">
-                {workoutState.progressPhotos.map((ph) => (
-                  <div
-                    key={ph.id}
-                    className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
-                  >
-                    <img
-                      src={ph.imageDataUrl}
-                      alt={`Progres ${ph.monthKey}`}
-                      className="h-28 w-full object-cover"
-                    />
-                    <div className="flex items-center justify-between p-1.5 text-[10px]">
-                      <span className="font-bold">{ph.monthKey}</span>
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  Riwayat Foto Progres Tubuh ({workoutState.progressPhotos.length} bulan — ketuk untuk lihat)
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {workoutState.progressPhotos.map((ph) => (
+                    <div
+                      key={ph.id}
+                      className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
+                    >
                       <button
                         type="button"
-                        onClick={() => {
-                          const nextW = deleteMonthlyProgressPhoto(workoutState, ph.id);
-                          saveWorkoutState(nextW);
-                          setWorkoutState(nextW);
-                          setToast('Foto dihapus.');
-                        }}
-                        className="p-0.5 text-rose-500"
+                        onClick={() => setInspectPhoto(ph)}
+                        className="block w-full text-left"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <img
+                          src={ph.imageDataUrl}
+                          alt={`Progres ${ph.monthKey}`}
+                          className="h-28 w-full object-cover"
+                        />
                       </button>
+                      <div className="flex items-center justify-between p-1.5 text-[10px]">
+                        <button
+                          type="button"
+                          onClick={() => setInspectPhoto(ph)}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <p className="font-bold">{ph.monthKey}</p>
+                          {ph.note && (
+                            <p className="truncate text-slate-500 dark:text-slate-400">{ph.note}</p>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextW = deleteMonthlyProgressPhoto(workoutState, ph.id);
+                            saveWorkoutState(nextW);
+                            setWorkoutState(nextW);
+                            setToast('Foto dihapus.');
+                          }}
+                          className="p-0.5 text-rose-500"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
 
             {state.monthlyLogs.length > 0 && (
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-100 text-[11px] dark:divide-slate-800 dark:border-slate-800">
-                {state.monthlyLogs.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between px-2.5 py-1.5">
-                    <span className="font-bold text-indigo-700 dark:text-indigo-300">
-                      {m.monthKey}
-                    </span>
-                    <span className="truncate px-2 text-slate-700 dark:text-slate-200">
-                      {m.weightKg ? `${m.weightKg}kg ` : ''}
-                      {m.waistCm ? `· Pinggang ${m.waistCm}cm ` : ''}
-                      {m.evaluationNote}
-                    </span>
-                  </div>
-                ))}
+              <div className="space-y-1">
+                <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                  Riwayat Evaluasi Bulanan (ketuk untuk lihat/edit)
+                </p>
+                <div className="divide-y divide-slate-100 rounded-xl border border-slate-100 text-[11px] dark:divide-slate-800 dark:border-slate-800">
+                  {state.monthlyLogs.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setMonthlyDate(m.date);
+                        setMonthlyTime(m.time ?? nowHHmm());
+                        setMonthlyWeight(m.weightKg !== undefined ? String(m.weightKg) : '');
+                        setMonthlyWaist(m.waistCm !== undefined ? String(m.waistCm) : '');
+                        setMonthlyNote(m.evaluationNote);
+                        setToast(`Muat evaluasi ${m.monthKey} untuk dilihat/diedit.`);
+                      }}
+                      className="flex w-full items-center justify-between px-2.5 py-1.5 text-left active:bg-slate-50 dark:active:bg-slate-800"
+                    >
+                      <span className="font-bold text-indigo-700 dark:text-indigo-300">
+                        {m.monthKey}
+                      </span>
+                      <span className="truncate px-2 text-slate-700 dark:text-slate-200">
+                        {m.weightKg ? `${m.weightKg}kg ` : ''}
+                        {m.waistCm ? `· Lingkar ${m.waistCm}cm ` : ''}
+                        {m.evaluationNote}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </section>
@@ -842,6 +959,43 @@ export function ProfileScreen() {
           </section>
         </div>
       )}
+
+      {/* SHEET DETAIL FOTO PROGRES TUBUH */}
+      <BottomSheet
+        open={Boolean(inspectPhoto)}
+        onClose={() => setInspectPhoto(null)}
+        title={`Foto Progres ${inspectPhoto?.monthKey ?? ''}`}
+      >
+        {inspectPhoto && (() => {
+          const matchingEval = state.monthlyLogs.find(
+            (m) => m.monthKey === inspectPhoto.monthKey
+          );
+          return (
+            <div className="space-y-3 text-xs">
+              <img
+                src={inspectPhoto.imageDataUrl}
+                alt={`Progres ${inspectPhoto.monthKey}`}
+                className="max-h-[55dvh] w-full rounded-xl object-contain bg-slate-100 dark:bg-slate-800"
+              />
+              <div className="rounded-xl bg-slate-50 p-2.5 space-y-1 dark:bg-slate-800">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  Tanggal Foto: {inspectPhoto.date}
+                </p>
+                {matchingEval && (
+                  <p className="text-slate-600 dark:text-slate-300">
+                    Data Bulan {matchingEval.monthKey}:{' '}
+                    {matchingEval.weightKg ? `${matchingEval.weightKg} kg` : '-'}{' '}
+                    {matchingEval.waistCm ? `· Lingkar ${matchingEval.waistCm} cm` : ''}
+                  </p>
+                )}
+                {inspectPhoto.note && (
+                  <p className="text-slate-700 dark:text-slate-200">{inspectPhoto.note}</p>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+      </BottomSheet>
     </div>
   );
 }

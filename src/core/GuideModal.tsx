@@ -93,9 +93,10 @@ function HubGuide() {
           <strong>←</strong> di kiri atas (atau tombol <em>Back</em> HP Anda).
         </li>
         <li>
-          <strong>Mode Coba Tutorial:</strong> Ketuk tombol <strong>Coba Tutorial</strong> di
-          Beranda untuk mencoba aplikasi secara terisolasi dengan panduan sorotan visual. Seluruh
-          data percobaan otomatis terhapus saat tutorial selesai atau aplikasi ditutup.
+          <strong>Mode Coba Tutorial &amp; Cek Versi:</strong> Setiap aplikasi memiliki tombol{' '}
+          <strong>Tutorial</strong> (dan tombol <strong>Coba Tutorial</strong> di Beranda) untuk
+          mencoba dalam mode terisolasi yang otomatis terhapus saat keluar. Ketuk{' '}
+          <strong>v1.x.x</strong> di Beranda untuk melihat &amp; menyalin riwayat update.
         </li>
         <li>
           Pengaturan <strong>Light / Dark Mode</strong>,{' '}
@@ -395,9 +396,9 @@ function ProfileGuide() {
         <li>
           <strong>Pemisahan Harian, Bulanan &amp; Foto Progres:</strong> Catat berat/tidur/energi
           di <strong>Data Harian</strong> dan evaluasi lingkar/target + <strong>Foto Progres
-          Bulanan</strong> (maks 1 foto/bulan) di <strong>Data Bulanan</strong>. Nilai awal
-          otomatis mengikuti pengisian sebelumnya, tanggal pengisian default hari ini, dan riwayat
-          bisa diedit kapan pun.
+          Tubuh</strong> (pilih foto → preview → tekan <strong>Simpan Foto Progres</strong>, maks 1
+          foto/bulan) di <strong>Data Bulanan</strong>. Ketuk foto atau riwayat kapan saja untuk
+          melihat detail dan mengedit.
         </li>
         <li>
           <strong>Preferensi Jadwal Wajib &amp; Auto-Selesai:</strong> Atur jam pengisian data

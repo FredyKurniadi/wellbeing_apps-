@@ -1382,7 +1382,24 @@ export function PlannerScreen() {
                 Kategori: {categoryMap.get(actionSchedule.categoryId)?.name ?? 'Umum'}
               </p>
               {actionSchedule.note && (
-                <p className="pt-1 text-slate-700">{actionSchedule.note}</p>
+                <p className="pt-1 font-medium text-emerald-700">{actionSchedule.note}</p>
+              )}
+              {actionSchedule.mandatoryType && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActionSchedule(null);
+                    window.sessionStorage.setItem('wellbeing_profile_target_tab', 'logs');
+                    window.dispatchEvent(
+                      new CustomEvent('wellbeing:open-module', {
+                        detail: { moduleId: 'profile' }
+                      })
+                    );
+                  }}
+                  className="mt-2 min-h-[38px] w-full rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white"
+                >
+                  Lihat &amp; Edit Isian di Data Diri
+                </button>
               )}
             </div>
 

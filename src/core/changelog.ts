@@ -1,0 +1,50 @@
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  title: string;
+  changes: string[];
+}
+
+export const APP_VERSION = '1.2.0';
+
+export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.2.0',
+    date: '2026-12-22',
+    title: 'Tutorial Per Aplikasi, Preview Foto Tubuh, & Riwayat Update',
+    changes: [
+      'Menambahkan preview & tombol Simpan Foto Progres di Data Diri serta tampilan detail galeri foto tubuh bulanan.',
+      'Menampilkan ringkasan isian pada Jadwal Wajib yang sudah selesai + tombol langsung Lihat & Edit Isian di Data Diri.',
+      'Memperbaiki akurasi sorotan visual Tutorial (4 panel presisi) dan menghadirkan Tutorial khusus untuk tiap aplikasi lengkap dengan Catatan/Tips.',
+      'Menambahkan halaman Cek Versi & Riwayat Update (beserta tombol salin catatan update untuk dibagikan ke teman).'
+    ]
+  },
+  {
+    version: '1.1.0',
+    date: '2026-12-22',
+    title: 'Packaging Android APK, Safe Area, Back Button, & Reset Data',
+    changes: [
+      'Membungkus aplikasi menjadi Android APK mandiri (100% offline tanpa server) via Capacitor.',
+      'Memperbaiki batas atas (safe area) agar tombol atas tidak tertutup status bar dan mendukung tombol Back Android.',
+      'Menambahkan tombol Reset Semua Data (dengan konfirmasi) serta Mode Coba Tutorial terisolasi.'
+    ]
+  },
+  {
+    version: '1.0.0',
+    date: '2026-12-19',
+    title: 'Rilis Awal Wellbeing Hub (9 Modul Terpadu)',
+    changes: [
+      'Data Diri Terpusat (Tanggal Lahir, Harian & Bulanan, Jadwal Wajib Auto-Geser).',
+      'Lesson Learnt, Keuangan & Arus Kas, Baca Alkitab 66 Kitab, Jadwal & Todo (Deteksi Bentrok), Belajar (Pomodoro + Prompt AI), Olahraga (Timer Sesi & Rest), Makanan & Minuman (Dampak & Skor Kepatuhan), dan Smart Band (Manual/CSV Opsional).'
+    ]
+  }
+];
+
+export function formatChangelogShareText(): string {
+  const latest = APP_CHANGELOG[0];
+  if (!latest) return `Wellbeing Hub v${APP_VERSION}`;
+  return [
+    `Update Wellbeing Hub v${latest.version} (${latest.date}) — ${latest.title}:`,
+    ...latest.changes.map((c) => `- ${c}`)
+  ].join('\n');
+}

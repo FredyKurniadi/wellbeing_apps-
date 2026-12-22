@@ -5,12 +5,15 @@ import {
   ArrowLeft,
   HardDrive,
   HelpCircle,
+  History,
   Moon,
   Sparkles,
   Sun
 } from 'lucide-react';
 import { appModuleRegistry, type FeatureModule } from '@core/moduleRegistry';
 import { BackupModal } from '@core/BackupModal';
+import { APP_VERSION } from '@core/changelog';
+import { ChangelogModal } from '@core/ChangelogModal';
 import { GuideModal } from '@core/GuideModal';
 import { TutorialOverlay } from '@core/TutorialOverlay';
 import {
@@ -32,6 +35,7 @@ export function AppShell() {
   const [selectedModuleId, setSelectedModuleId] = useState<string>('hub');
   const [backupOpen, setBackupOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
   const [tutorialActive, setTutorialActive] = useState(false);
   const [tutorialOverlayOpen, setTutorialOverlayOpen] = useState(false);
   const [tutorialStepIndex, setTutorialStepIndex] = useState(0);
@@ -41,12 +45,14 @@ export function AppShell() {
     selectedModuleId,
     guideOpen,
     backupOpen,
+    changelogOpen,
     tutorialOverlayOpen
   });
   navStateRef.current = {
     selectedModuleId,
     guideOpen,
     backupOpen,
+    changelogOpen,
     tutorialOverlayOpen
   };
 
@@ -81,6 +87,10 @@ export function AppShell() {
         const cur = navStateRef.current;
         if (cur.tutorialOverlayOpen) {
           setTutorialOverlayOpen(false);
+          return;
+        }
+        if (cur.changelogOpen) {
+          setChangelogOpen(false);
           return;
         }
         if (cur.guideOpen) {
@@ -134,9 +144,9 @@ export function AppShell() {
     }
   };
 
-  const handleStartTutorial = () => {
+  const handleStartTutorial = (targetModuleId: string = selectedModuleId) => {
     setTutorialStorageMode(true);
-    setSelectedModuleId('hub');
+    setSelectedModuleId(targetModuleId);
     setTutorialActive(true);
     setTutorialStepIndex(0);
     setTutorialOverlayOpen(true);
@@ -214,7 +224,30 @@ export function AppShell() {
               >
                 <HardDrive className="h-5 w-5" />
               </button>
+              <button
+                type="button"
+                data-tutorial="version-btn"
+                onClick={() => setChangelogOpen(true)}
+                className="flex h-11 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                aria-label="Cek Versi dan Riwayat Update"
+                title="Cek Versi & Update"
+              >
+                <History className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                <span>v{APP_VERSION}</span>
+              </button>
             </>
+          )}
+
+          {!isHome && (
+            <button
+              type="button"
+              onClick={() => handleStartTutorial(selectedModuleId)}
+              className="flex h-11 shrink-0 items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-800 active:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+              title="Coba Tutorial Aplikasi Ini"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Tutorial</span>
+            </button>
           )}
 
           <button
@@ -242,10 +275,7 @@ export function AppShell() {
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              onClick={() => {
-                setSelectedModuleId('hub');
-                setTutorialOverlayOpen(true);
-              }}
+              onClick={() => setTutorialOverlayOpen(true)}
               className="rounded-lg bg-emerald-800 px-2 py-1 text-[10px] font-bold"
             >
               Sorot
@@ -262,7 +292,11 @@ export function AppShell() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 px-4 pb-24 pt-4" key={refreshTick}>
+      <main
+        className="flex-1 px-4 pb-24 pt-4"
+        data-tutorial="module-content"
+        key={refreshTick}
+      >
         {ActiveComponent ? (
           <ActiveComponent />
         ) : (
@@ -273,7 +307,7 @@ export function AppShell() {
             onToggleTheme={() => setThemeMode((m) => toggleThemeMode(m))}
             onOpenBackup={() => setBackupOpen(true)}
             onOpenGuide={() => setGuideOpen(true)}
-            onStartTutorial={handleStartTutorial}
+            onStartTutorial={() => handleStartTutorial('hub')}
           />
         )}
       </main>
@@ -284,6 +318,11 @@ export function AppShell() {
         onImported={() => setRefreshTick((t) => t + 1)}
       />
 
+      <ChangelogModal
+        open={changelogOpen}
+        onClose={() => setChangelogOpen(false)}
+      />
+
       <GuideModal
         open={guideOpen}
         activeModuleId={selectedModuleId}
@@ -292,11 +331,9 @@ export function AppShell() {
 
       <TutorialOverlay
         open={tutorialOverlayOpen}
+        moduleId={selectedModuleId}
         stepIndex={tutorialStepIndex}
-        onStepChange={(idx) => {
-          setSelectedModuleId('hub');
-          setTutorialStepIndex(idx);
-        }}
+        onStepChange={(idx) => setTutorialStepIndex(idx)}
         onCloseVisualOnly={() => setTutorialOverlayOpen(false)}
         onExitAndWipe={handleExitTutorial}
       />
