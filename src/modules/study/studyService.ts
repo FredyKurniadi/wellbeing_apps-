@@ -130,6 +130,7 @@ export function addStudyTodo(
     categoryId?: string;
     newCategoryName?: string;
     note?: string;
+    linkedMaterialId?: string;
     linkedTrackId?: string;
   },
   now: Date = new Date()
@@ -148,12 +149,17 @@ export function addStudyTodo(
   if (!catRes.ok) return { ok: false, state, error: catRes.error };
 
   const isoNow = now.toISOString();
+  const linkedMat = input.linkedMaterialId
+    ? state.materials.find((m) => m.id === input.linkedMaterialId)
+    : undefined;
+  const resolvedTrackId = input.linkedTrackId || linkedMat?.linkedTrackId || undefined;
   const todo: StudyTodoItem = {
     id: generateId('stodo'),
     title,
     categoryId: catRes.categoryId,
     note: (input.note ?? '').trim(),
-    linkedTrackId: input.linkedTrackId || undefined,
+    linkedMaterialId: input.linkedMaterialId || undefined,
+    linkedTrackId: resolvedTrackId,
     status: 'active',
     createdAt: isoNow,
     updatedAt: isoNow
@@ -177,6 +183,7 @@ export function updateStudyTodo(
     title?: string;
     categoryId?: string;
     note?: string;
+    linkedMaterialId?: string;
     linkedTrackId?: string;
   },
   now: Date = new Date()
@@ -189,6 +196,19 @@ export function updateStudyTodo(
   if (!state.categories.some((c) => c.id === nextCat)) {
     return { ok: false, state, error: 'Kategori tidak ditemukan.' };
   }
+  const nextMaterialId =
+    updates.linkedMaterialId !== undefined
+      ? updates.linkedMaterialId || undefined
+      : target.linkedMaterialId;
+  const linkedMat = nextMaterialId
+    ? state.materials.find((m) => m.id === nextMaterialId)
+    : undefined;
+  const nextTrackId =
+    updates.linkedTrackId !== undefined
+      ? updates.linkedTrackId || undefined
+      : updates.linkedMaterialId !== undefined
+        ? linkedMat?.linkedTrackId || undefined
+        : target.linkedTrackId;
   return {
     ok: true,
     state: {
@@ -200,10 +220,8 @@ export function updateStudyTodo(
               title: nextTitle,
               categoryId: nextCat,
               note: updates.note !== undefined ? updates.note.trim() : t.note,
-              linkedTrackId:
-                updates.linkedTrackId !== undefined
-                  ? updates.linkedTrackId || undefined
-                  : t.linkedTrackId,
+              linkedMaterialId: nextMaterialId,
+              linkedTrackId: nextTrackId,
               updatedAt: now.toISOString()
             }
           : t
@@ -402,10 +420,36 @@ export function promoteMaterialToStudyTodo(
       title: mat.title,
       categoryId: mat.categoryId,
       note: noteParts.join(' — '),
+      linkedMaterialId: mat.id,
       linkedTrackId: mat.linkedTrackId
     },
     now
   );
+}
+
+/**
+ * Resolve linked module track for a todo automatically via:
+ * 1) todo.linkedMaterialId -> material.linkedTrackId / track.linkedMaterialId, or
+ * 2) direct todo.linkedTrackId fallback.
+ */
+export function resolveTrackForTodo(
+  todo: StudyTodoItem,
+  state: StudyState
+): SavedCurriculumTrack | undefined {
+  const tracks = state.tracks ?? [];
+  if (todo.linkedMaterialId) {
+    const mat = state.materials.find((m) => m.id === todo.linkedMaterialId);
+    if (mat?.linkedTrackId) {
+      const matTrack = tracks.find((t) => t.id === mat.linkedTrackId);
+      if (matTrack) return matTrack;
+    }
+    const reverseTrack = tracks.find((t) => t.linkedMaterialId === todo.linkedMaterialId);
+    if (reverseTrack) return reverseTrack;
+  }
+  if (todo.linkedTrackId) {
+    return tracks.find((t) => t.id === todo.linkedTrackId);
+  }
+  return undefined;
 }
 
 export function setMaterialStatus(
@@ -479,11 +523,15 @@ export function updateTrackBindings(
   );
 
   // Sinkronkan linkedTrackId di Todo/Materi target bila dihubungkan
-  const nextTodos = meta.linkedTodoId
-    ? state.todos.map((td) =>
-        td.id === meta.linkedTodoId ? { ...td, linkedTrackId: trackId, updatedAt: isoNow } : td
-      )
-    : state.todos;
+  const nextTodos = state.todos.map((td) => {
+    if (meta.linkedTodoId && td.id === meta.linkedTodoId) {
+      return { ...td, linkedTrackId: trackId, updatedAt: isoNow };
+    }
+    if (meta.linkedMaterialId && td.linkedMaterialId === meta.linkedMaterialId) {
+      return { ...td, linkedTrackId: trackId, updatedAt: isoNow };
+    }
+    return td;
+  });
   const nextMaterials = meta.linkedMaterialId
     ? state.materials.map((mt) =>
         mt.id === meta.linkedMaterialId ? { ...mt, linkedTrackId: trackId } : mt

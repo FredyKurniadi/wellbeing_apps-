@@ -17,6 +17,7 @@ export interface StudyTodoItem {
   title: string;
   categoryId: string;
   note: string;
+  linkedMaterialId?: string;
   linkedTrackId?: string;
   status: StudyTodoStatus;
   createdAt: string;

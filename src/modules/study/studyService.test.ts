@@ -19,6 +19,7 @@ import {
   importStudyAiOutput,
   promoteMaterialToStudyTodo,
   recordPomodoroSession,
+  resolveTrackForTodo,
   sendStudyTodoToPlanner,
   toggleModuleSessionCompleted,
   updateInterestingMaterial,
@@ -296,6 +297,7 @@ describe('studyService', () => {
     expect(promoted.ok).toBe(true);
     state = promoted.state;
     expect(state.todos).toHaveLength(1);
+    expect(state.todos[0].linkedMaterialId).toBe(matId);
     const todoId = state.todos[0].id;
 
     const editedTodo = updateStudyTodo(
@@ -308,7 +310,7 @@ describe('studyService', () => {
     state = editedTodo.state;
     expect(state.todos[0].title).toBe('Tonton Kuliah Aljabar Linear Bab 1');
 
-    // 3. Import roadmap dengan ikatan kategori & judul Todo -> sinkron dua arah
+    // 3. Import roadmap dengan ikatan kategori & materi menarik -> Todo yang terikat materi otomatis terhubung ke modul
     const roadmapText = `===WELLBEING_ROADMAP_START===
 {
   "format": "wellbeing_roadmap_v1",
@@ -321,19 +323,35 @@ describe('studyService', () => {
 ===WELLBEING_ROADMAP_END===`;
     const imported = importStudyAiOutput(state, roadmapText, now, {
       categoryId: 'scat_general',
-      linkedTodoId: todoId
+      linkedMaterialId: matId
     });
     expect(imported.ok).toBe(true);
     state = imported.state;
     expect(state.tracks?.[0].categoryId).toBe('scat_general');
-    expect(state.tracks?.[0].linkedTodoId).toBe(todoId);
-    expect(state.todos[0].linkedTrackId).toBe(state.tracks?.[0].id);
+    expect(state.tracks?.[0].linkedMaterialId).toBe(matId);
+    expect(state.materials[0].linkedTrackId).toBe(state.tracks?.[0].id);
+    expect(resolveTrackForTodo(state.todos[0], state)?.id).toBe(state.tracks?.[0].id);
 
-    // Update binding ke materi menarik
+    // Tambah Todo baru yang langsung disambungkan ke materi -> otomatis resolve modulnya
+    const linkedTodoRes = addStudyTodo(
+      state,
+      {
+        title: 'Latihan Soal Matriks',
+        categoryId: 'scat_general',
+        linkedMaterialId: matId
+      },
+      now
+    );
+    expect(linkedTodoRes.ok).toBe(true);
+    state = linkedTodoRes.state;
+    expect(resolveTrackForTodo(linkedTodoRes.todo!, state)?.id).toBe(state.tracks?.[0].id);
+
+    // Update binding materi ke modul tetap menyinkronkan todo
     state = updateTrackBindings(state, state.tracks![0].id, {
       linkedMaterialId: matId
     }, now);
     expect(state.materials[0].linkedTrackId).toBe(state.tracks![0].id);
+    expect(state.todos.every((td) => td.linkedTrackId === state.tracks![0].id)).toBe(true);
 
     // Kategori yang masih dipakai modul tidak boleh dihapus
     const blocked = deleteStudyCategory(state, 'scat_general');

@@ -296,9 +296,10 @@ function StudyGuide() {
         <li>
           <strong>Tab Todo &amp; Kategori (Jurusan/Topik):</strong> Simpan &amp; edit{' '}
           <em>Todo Belajar</em> maupun <em>List Materi Menarik</em> (dilengkapi tombol{' '}
-          <strong>+ Ke Todo</strong>). Filter berdasarkan <strong>Kategori</strong> (mis. nama
-          jurusan) untuk melihat Todo, Materi, dan Modul Belajar terkait, serta sambungkan modul ke
-          judul Todo/Materi tertentu.
+          <strong>+ Ke Todo</strong>). Sambungkan <em>Modul Belajar</em> ke{' '}
+          <strong>Materi Menarik</strong>, lalu sambungkan <em>Todo</em> ke{' '}
+          <strong>Materi Menarik</strong> tersebut agar Todo otomatis terhubung ke Modul
+          Belajarnya.
         </li>
       </ul>
       <p className="font-bold text-violet-800 dark:text-violet-300">

@@ -51,6 +51,7 @@ import {
   loadStudyState,
   promoteMaterialToStudyTodo,
   recordPomodoroSession,
+  resolveTrackForTodo,
   saveStudyState,
   sendStudyTodoToPlanner,
   setMaterialStatus,
@@ -110,7 +111,7 @@ export function StudyScreen() {
   const [todoCatId, setTodoCatId] = useState(state.categories[0]?.id ?? NEW_CAT);
   const [todoNewCat, setTodoNewCat] = useState('');
   const [todoNote, setTodoNote] = useState('');
-  const [todoLinkedTrackId, setTodoLinkedTrackId] = useState('');
+  const [todoLinkedMaterialId, setTodoLinkedMaterialId] = useState('');
   const [todoError, setTodoError] = useState<string | null>(null);
 
   const [matSheetOpen, setMatSheetOpen] = useState(false);
@@ -126,7 +127,7 @@ export function StudyScreen() {
   // Category filter in Todo & Materials tab + Track import bindings
   const [todoMatCatFilter, setTodoMatCatFilter] = useState<string>('all');
   const [importCatId, setImportCatId] = useState<string>(state.categories[0]?.id ?? '');
-  const [importLinkTarget, setImportLinkTarget] = useState<string>('');
+  const [importLinkedMaterialId, setImportLinkedMaterialId] = useState<string>('');
 
   // Send Study Todo to Planner Schedule Sheet
   const [scheduleTodoId, setScheduleTodoId] = useState<string | null>(null);
@@ -373,12 +374,10 @@ export function StudyScreen() {
 
   const handleImportModule = () => {
     setModuleImportError(null);
-    const meta =
-      importLinkTarget.startsWith('todo:')
-        ? { categoryId: importCatId || undefined, linkedTodoId: importLinkTarget.slice(5) }
-        : importLinkTarget.startsWith('mat:')
-          ? { categoryId: importCatId || undefined, linkedMaterialId: importLinkTarget.slice(4) }
-          : { categoryId: importCatId || undefined };
+    const meta = {
+      categoryId: importCatId || undefined,
+      linkedMaterialId: importLinkedMaterialId || undefined
+    };
 
     const res = importStudyAiOutput(state, rawModuleImport, new Date(), meta);
     if (!res.ok || !res.track) {
@@ -595,7 +594,7 @@ export function StudyScreen() {
                 );
                 setTodoNewCat('');
                 setTodoNote('');
-                setTodoLinkedTrackId('');
+                setTodoLinkedMaterialId('');
                 setTodoError(null);
                 setTodoSheetOpen(true);
               }}
@@ -729,9 +728,10 @@ export function StudyScreen() {
                     (t) => todoMatCatFilter === 'all' || t.categoryId === todoMatCatFilter
                   )
                   .map((todo) => {
-                    const linkedTrack = todo.linkedTrackId
-                      ? savedTracks.find((tr) => tr.id === todo.linkedTrackId)
+                    const linkedMaterial = todo.linkedMaterialId
+                      ? state.materials.find((m) => m.id === todo.linkedMaterialId)
                       : undefined;
+                    const linkedTrack = resolveTrackForTodo(todo, state);
                     return (
                   <article
                     key={todo.id}
@@ -741,6 +741,11 @@ export function StudyScreen() {
                       <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                         {categoryMap.get(todo.categoryId)?.name ?? 'Belajar'}
                       </span>
+                      {linkedMaterial && (
+                        <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                          Materi: {linkedMaterial.title}
+                        </span>
+                      )}
                       {linkedTrack && (
                         <button
                           type="button"
@@ -770,7 +775,7 @@ export function StudyScreen() {
                           setTodoCatId(todo.categoryId);
                           setTodoNewCat('');
                           setTodoNote(todo.note);
-                          setTodoLinkedTrackId(todo.linkedTrackId ?? '');
+                          setTodoLinkedMaterialId(todo.linkedMaterialId ?? '');
                           setTodoError(null);
                           setTodoSheetOpen(true);
                         }}
@@ -1594,18 +1599,13 @@ export function StudyScreen() {
                     ))}
                   </select>
                   <select
-                    value={importLinkTarget}
-                    onChange={(e) => setImportLinkTarget(e.target.value)}
+                    value={importLinkedMaterialId}
+                    onChange={(e) => setImportLinkedMaterialId(e.target.value)}
                     className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-800"
                   >
-                    <option value="">Sambung Judul (Opsional)</option>
-                    {activeTodos.map((td) => (
-                      <option key={td.id} value={`todo:${td.id}`}>
-                        Todo: {td.title}
-                      </option>
-                    ))}
+                    <option value="">Sambung Materi (Opsional)</option>
                     {state.materials.map((mt) => (
-                      <option key={mt.id} value={`mat:${mt.id}`}>
+                      <option key={mt.id} value={mt.id}>
                         Materi: {mt.title}
                       </option>
                     ))}
@@ -1722,32 +1722,20 @@ export function StudyScreen() {
                     ))}
                   </select>
                   <select
-                    value={
-                      activeTrack.linkedTodoId
-                        ? `todo:${activeTrack.linkedTodoId}`
-                        : activeTrack.linkedMaterialId
-                          ? `mat:${activeTrack.linkedMaterialId}`
-                          : ''
-                    }
+                    value={activeTrack.linkedMaterialId ?? ''}
                     onChange={(e) => {
                       const v = e.target.value;
                       setState((prev) =>
                         updateTrackBindings(prev, activeTrack.id, {
-                          linkedTodoId: v.startsWith('todo:') ? v.slice(5) : '',
-                          linkedMaterialId: v.startsWith('mat:') ? v.slice(4) : ''
+                          linkedMaterialId: v
                         })
                       );
                     }}
                     className="min-h-[36px] rounded-xl border border-slate-200 bg-slate-50 px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800"
                   >
-                    <option value="">Tidak terhubung judul</option>
-                    {activeTodos.map((td) => (
-                      <option key={td.id} value={`todo:${td.id}`}>
-                        Todo: {td.title}
-                      </option>
-                    ))}
+                    <option value="">Tidak terhubung materi</option>
                     {state.materials.map((mt) => (
-                      <option key={mt.id} value={`mat:${mt.id}`}>
+                      <option key={mt.id} value={mt.id}>
                         Materi: {mt.title}
                       </option>
                     ))}
@@ -1986,7 +1974,7 @@ export function StudyScreen() {
                 title: todoTitle,
                 categoryId: todoCatId === NEW_CAT ? undefined : todoCatId,
                 note: todoNote,
-                linkedTrackId: todoLinkedTrackId
+                linkedMaterialId: todoLinkedMaterialId
               });
               if (!res.ok) {
                 setTodoError(res.error ?? 'Gagal memperbarui todo.');
@@ -2002,7 +1990,7 @@ export function StudyScreen() {
               categoryId: todoCatId === NEW_CAT ? undefined : todoCatId,
               newCategoryName: todoCatId === NEW_CAT ? todoNewCat : undefined,
               note: todoNote,
-              linkedTrackId: todoLinkedTrackId || undefined
+              linkedMaterialId: todoLinkedMaterialId || undefined
             });
             if (!res.ok) {
               setTodoError(res.error ?? 'Gagal menambah todo belajar.');
@@ -2043,14 +2031,14 @@ export function StudyScreen() {
             />
           )}
           <select
-            value={todoLinkedTrackId}
-            onChange={(e) => setTodoLinkedTrackId(e.target.value)}
+            value={todoLinkedMaterialId}
+            onChange={(e) => setTodoLinkedMaterialId(e.target.value)}
             className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
           >
-            <option value="">Sambungkan ke Modul Belajar (Opsional)</option>
-            {savedTracks.map((tr) => (
-              <option key={tr.id} value={tr.id}>
-                {tr.title}
+            <option value="">Sambungkan ke Materi Menarik (Opsional)</option>
+            {state.materials.map((mt) => (
+              <option key={mt.id} value={mt.id}>
+                {mt.title}
               </option>
             ))}
           </select>
