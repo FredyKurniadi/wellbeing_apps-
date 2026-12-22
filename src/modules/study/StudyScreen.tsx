@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -171,11 +171,20 @@ export function StudyScreen() {
   const [promptError, setPromptError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  // Sub-views & Navigation History
+  const [todosSubView, setTodosSubView] = useState<'todos' | 'materials' | 'modules'>('todos');
+  const [librarySubView, setLibrarySubView] = useState<'list' | 'create'>('list');
+  const [libraryCatFilter, setLibraryCatFilter] = useState<string>('all');
+  const [returnTarget, setReturnTarget] = useState<{
+    tab: 'todo_materials';
+    subView: 'todos' | 'materials' | 'modules';
+  } | null>(null);
+
   // Saved Modules Library & Reader
   const [rawModuleImport, setRawModuleImport] = useState('');
   const [moduleImportError, setModuleImportError] = useState<string | null>(null);
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
-  const [selectedSessionNum, setSelectedSessionNum] = useState<number>(1);
+  const [readingSessionNum, setReadingSessionNum] = useState<number | null>(null);
   const [revealedQuizIds, setRevealedQuizIds] = useState<Record<string, boolean>>({});
   const [optionDrafts, setOptionDrafts] = useState<Record<string, string>>({});
 
@@ -185,6 +194,113 @@ export function StudyScreen() {
     title: string;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  const openTrackFromTodos = (
+    trackId: string,
+    fromSubView: 'todos' | 'materials' | 'modules'
+  ) => {
+    setReturnTarget({ tab: 'todo_materials', subView: fromSubView });
+    setSelectedTrackId(trackId);
+    setReadingSessionNum(null);
+    setActiveTab('library');
+  };
+
+  const handleBackFromTrack = () => {
+    setSelectedTrackId(null);
+    setReadingSessionNum(null);
+    if (returnTarget) {
+      setActiveTab(returnTarget.tab);
+      setTodosSubView(returnTarget.subView);
+      setReturnTarget(null);
+    }
+  };
+
+  const backNavRef = useRef({
+    activeTab,
+    todosSubView,
+    librarySubView,
+    selectedTrackId,
+    readingSessionNum,
+    returnTarget,
+    todoSheetOpen,
+    matSheetOpen,
+    scheduleTodoId,
+    catManagerOpen,
+    deleteTarget
+  });
+  backNavRef.current = {
+    activeTab,
+    todosSubView,
+    librarySubView,
+    selectedTrackId,
+    readingSessionNum,
+    returnTarget,
+    todoSheetOpen,
+    matSheetOpen,
+    scheduleTodoId,
+    catManagerOpen,
+    deleteTarget
+  };
+
+  useEffect(() => {
+    const handleHardwareBack = (ev: Event) => {
+      const cur = backNavRef.current;
+      if (cur.todoSheetOpen) {
+        ev.preventDefault();
+        setTodoSheetOpen(false);
+        return;
+      }
+      if (cur.matSheetOpen) {
+        ev.preventDefault();
+        setMatSheetOpen(false);
+        return;
+      }
+      if (cur.scheduleTodoId) {
+        ev.preventDefault();
+        setScheduleTodoId(null);
+        return;
+      }
+      if (cur.catManagerOpen) {
+        ev.preventDefault();
+        setCatManagerOpen(false);
+        return;
+      }
+      if (cur.deleteTarget) {
+        ev.preventDefault();
+        setDeleteTarget(null);
+        return;
+      }
+      if (cur.activeTab === 'library') {
+        if (cur.readingSessionNum !== null) {
+          ev.preventDefault();
+          setReadingSessionNum(null);
+          return;
+        }
+        if (cur.selectedTrackId !== null) {
+          ev.preventDefault();
+          setSelectedTrackId(null);
+          setReadingSessionNum(null);
+          if (cur.returnTarget) {
+            setActiveTab(cur.returnTarget.tab);
+            setTodosSubView(cur.returnTarget.subView);
+            setReturnTarget(null);
+          }
+          return;
+        }
+        if (cur.librarySubView === 'create') {
+          ev.preventDefault();
+          setLibrarySubView('list');
+          return;
+        }
+      }
+      if (cur.activeTab === 'todo_materials' && cur.todosSubView !== 'todos') {
+        ev.preventDefault();
+        setTodosSubView('todos');
+      }
+    };
+    window.addEventListener('wellbeing:back', handleHardwareBack);
+    return () => window.removeEventListener('wellbeing:back', handleHardwareBack);
+  }, []);
 
   useEffect(() => {
     saveStudyState(state);
@@ -352,9 +468,9 @@ export function StudyScreen() {
   const savedTracks = state.tracks ?? [];
   const activeTrack = savedTracks.find((t) => t.id === selectedTrackId) ?? null;
   const activeModule =
-    activeTrack?.modules.find((m) => m.sessionNumber === selectedSessionNum) ??
-    activeTrack?.modules[0] ??
-    null;
+    readingSessionNum !== null
+      ? (activeTrack?.modules.find((m) => m.sessionNumber === readingSessionNum) ?? null)
+      : null;
 
   const handleCopySessionPrompt = async (
     track: NonNullable<typeof activeTrack>,
@@ -386,17 +502,18 @@ export function StudyScreen() {
     }
     setState(res.state);
     setRawModuleImport('');
+    setLibrarySubView('list');
     setSelectedTrackId(res.track.id);
 
     if (res.kind === 'roadmap') {
       const firstNum = res.track.roadmap[0]?.sesiKe ?? 1;
-      setSelectedSessionNum(firstNum);
+      setReadingSessionNum(null);
       setToast(
         `Daftar ${res.track.roadmap.length} modul tersimpan! Ketuk Prompt Sesi ${firstNum} untuk menyalin.`
       );
     } else {
       const importedNum = res.sessionNumber ?? 1;
-      setSelectedSessionNum(importedNum);
+      setReadingSessionNum(importedNum);
       setToast(`Modul ${importedNum} tersimpan di Reader!`);
     }
   };
@@ -577,69 +694,49 @@ export function StudyScreen() {
       )}
 
       {/* ======================================================= */}
-      {/* TAB 2: TODO BELAJAR & LIST MATERI MENARIK */}
+      {/* TAB 2: TODO BELAJAR, MATERI MENARIK & CARI MODUL */}
       {/* ======================================================= */}
       {activeTab === 'todo_materials' && (
-        <div className="space-y-5">
-          <div className="flex items-center justify-between gap-2">
+        <div className="space-y-4">
+          {/* Sub-halaman terpisah agar tidak penuh */}
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80">
             <button
               type="button"
-              onClick={() => {
-                setEditingTodoId(null);
-                setTodoTitle('');
-                setTodoCatId(
-                  todoMatCatFilter !== 'all'
-                    ? todoMatCatFilter
-                    : (state.categories[0]?.id ?? NEW_CAT)
-                );
-                setTodoNewCat('');
-                setTodoNote('');
-                setTodoLinkedMaterialId('');
-                setTodoError(null);
-                setTodoSheetOpen(true);
-              }}
-              className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white"
+              onClick={() => setTodosSubView('todos')}
+              className={`min-h-[36px] rounded-lg text-[11px] font-bold transition-colors ${
+                todosSubView === 'todos'
+                  ? 'bg-white text-emerald-700 shadow-sm dark:bg-slate-900 dark:text-emerald-400'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
             >
-              <Plus className="h-4 w-4" />
-              <span>Todo Belajar</span>
+              Todo ({activeTodos.length})
             </button>
             <button
               type="button"
-              onClick={() => {
-                setEditingMatId(null);
-                setMatTitle('');
-                setMatCatId(
-                  todoMatCatFilter !== 'all'
-                    ? todoMatCatFilter
-                    : (state.categories[0]?.id ?? NEW_CAT)
-                );
-                setMatNewCat('');
-                setMatUrl('');
-                setMatReason('');
-                setMatLinkedTrackId('');
-                setMatError(null);
-                setMatSheetOpen(true);
-              }}
-              className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-3 text-xs font-semibold text-white"
+              onClick={() => setTodosSubView('materials')}
+              className={`min-h-[36px] rounded-lg text-[11px] font-bold transition-colors ${
+                todosSubView === 'materials'
+                  ? 'bg-white text-violet-700 shadow-sm dark:bg-slate-900 dark:text-violet-400'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
             >
-              <Bookmark className="h-4 w-4" />
-              <span>Materi Menarik</span>
+              Materi ({state.materials.length})
             </button>
             <button
               type="button"
-              onClick={() => {
-                setCatError(null);
-                setCatManagerOpen(true);
-              }}
-              className="flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-              aria-label="Kelola Kategori"
+              onClick={() => setTodosSubView('modules')}
+              className={`min-h-[36px] rounded-lg text-[11px] font-bold transition-colors ${
+                todosSubView === 'modules'
+                  ? 'bg-white text-sky-700 shadow-sm dark:bg-slate-900 dark:text-sky-400'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
             >
-              <Tags className="h-4 w-4" />
+              Cari Modul ({savedTracks.length})
             </button>
           </div>
 
-          {/* Filter Kategori (Jurusan / Topik) untuk Todo, Materi & Modul */}
-          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          {/* Filter Kategori (Jurusan / Topik) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             <button
               type="button"
               onClick={() => setTodoMatCatFilter('all')}
@@ -665,355 +762,424 @@ export function StudyScreen() {
                 {cat.name}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setCatError(null);
+                setCatManagerOpen(true);
+              }}
+              className="flex min-h-[32px] shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white px-2.5 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              aria-label="Kelola Kategori"
+            >
+              <Tags className="h-3.5 w-3.5" />
+            </button>
           </div>
 
-          {/* Modul Belajar dalam Kategori terpilih */}
-          {(() => {
-            const catTracks = savedTracks.filter(
-              (tr) => todoMatCatFilter === 'all' || tr.categoryId === todoMatCatFilter
-            );
-            if (catTracks.length === 0) return null;
-            return (
-              <section className="space-y-1.5">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Modul Belajar {todoMatCatFilter !== 'all' ? `(${categoryMap.get(todoMatCatFilter)?.name})` : ''} ({catTracks.length})
-                </h2>
-                <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-                  {catTracks.map((tr) => (
-                    <button
-                      key={tr.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedTrackId(tr.id);
-                        setSelectedSessionNum(tr.modules[0]?.sessionNumber ?? 1);
-                        setActiveTab('library');
-                      }}
-                      className="min-w-[160px] shrink-0 rounded-xl border border-sky-200 bg-sky-50/70 p-2.5 text-left dark:border-sky-800 dark:bg-sky-950/30"
-                    >
-                      <p className="truncate text-xs font-bold text-sky-900 dark:text-sky-200">
-                        {tr.title}
-                      </p>
-                      <p className="text-[10px] text-sky-700 dark:text-sky-400">
-                        {tr.modules.length}/{tr.roadmap.length} sesi · Buka Modul →
-                      </p>
-                    </button>
-                  ))}
+          {todosSubView === 'todos' && (
+            <section className="space-y-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingTodoId(null);
+                  setTodoTitle('');
+                  setTodoCatId(
+                    todoMatCatFilter !== 'all'
+                      ? todoMatCatFilter
+                      : (state.categories[0]?.id ?? NEW_CAT)
+                  );
+                  setTodoNewCat('');
+                  setTodoNote('');
+                  setTodoLinkedMaterialId('');
+                  setTodoError(null);
+                  setTodoSheetOpen(true);
+                }}
+                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Tambah Todo Belajar</span>
+              </button>
+
+              {activeTodos.filter(
+                (t) => todoMatCatFilter === 'all' || t.categoryId === todoMatCatFilter
+              ).length === 0 ? (
+                <EmptyState
+                  icon={<ListTodo className="h-5 w-5" />}
+                  title="Belum ada todo belajar"
+                  description="Catat tugas belajar Anda atau kirimkan langsung ke Jadwal / Todo umum."
+                />
+              ) : (
+                <div className="space-y-2">
+                  {activeTodos
+                    .filter(
+                      (t) => todoMatCatFilter === 'all' || t.categoryId === todoMatCatFilter
+                    )
+                    .map((todo) => {
+                      const linkedMaterial = todo.linkedMaterialId
+                        ? state.materials.find((m) => m.id === todo.linkedMaterialId)
+                        : undefined;
+                      const linkedTrack = resolveTrackForTodo(todo, state);
+                      return (
+                        <article
+                          key={todo.id}
+                          className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
+                        >
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                              {categoryMap.get(todo.categoryId)?.name ?? 'Belajar'}
+                            </span>
+                            {todo.plannerSyncStatus === 'scheduled' && (
+                              <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                                Sudah Terjadwal
+                              </span>
+                            )}
+                            {todo.plannerSyncStatus === 'general_todo' && (
+                              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                Sudah di Todo Umum
+                              </span>
+                            )}
+                            {linkedMaterial && (
+                              <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                                Materi: {linkedMaterial.title}
+                              </span>
+                            )}
+                            {linkedTrack && (
+                              <button
+                                type="button"
+                                onClick={() => openTrackFromTodos(linkedTrack.id, 'todos')}
+                                className="rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
+                              >
+                                Modul: {linkedTrack.title}
+                              </button>
+                            )}
+                          </div>
+                          <h3 className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">
+                            {todo.title}
+                          </h3>
+                          {todo.note && (
+                            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                              {todo.note}
+                            </p>
+                          )}
+                          <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingTodoId(todo.id);
+                                setTodoTitle(todo.title);
+                                setTodoCatId(todo.categoryId);
+                                setTodoNewCat('');
+                                setTodoNote(todo.note);
+                                setTodoLinkedMaterialId(todo.linkedMaterialId ?? '');
+                                setTodoError(null);
+                                setTodoSheetOpen(true);
+                              }}
+                              className="flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setScheduleTodoId(todo.id);
+                                setSchDate(getTodayIsoDate());
+                              }}
+                              className="flex min-h-[36px] items-center gap-1 rounded-lg bg-sky-600 px-2.5 text-xs font-semibold text-white"
+                            >
+                              <CalendarPlus className="h-3.5 w-3.5" />
+                              <span>Ke Jadwal</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const res = sendStudyTodoToPlanner(state, todo.id, {
+                                  mode: 'todo'
+                                });
+                                if (res.ok) {
+                                  setState(res.studyState);
+                                  setToast('Dikirim ke Todo Umum (status diperbarui).');
+                                }
+                              }}
+                              className="flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                            >
+                              <span>Ke Todo Umum</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setState((prev) =>
+                                  setStudyTodoStatus(prev, todo.id, 'completed')
+                                )
+                              }
+                              className="flex min-h-[36px] items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <span>Selesai</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeleteTarget({
+                                  type: 'todo',
+                                  id: todo.id,
+                                  title: todo.title
+                                })
+                              }
+                              className="flex min-h-[36px] items-center px-2 text-rose-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
                 </div>
-              </section>
-            );
-          })()}
+              )}
 
-          <section className="space-y-2.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Todo Khusus Belajar (
-              {
-                activeTodos.filter(
-                  (t) => todoMatCatFilter === 'all' || t.categoryId === todoMatCatFilter
-                ).length
-              }
-              )
-            </h2>
-            {activeTodos.filter(
-              (t) => todoMatCatFilter === 'all' || t.categoryId === todoMatCatFilter
-            ).length === 0 ? (
-              <EmptyState
-                icon={<ListTodo className="h-5 w-5" />}
-                title="Belum ada todo belajar"
-                description="Catat tugas belajar Anda atau kirimkan langsung ke Jadwal / Todo umum."
-              />
-            ) : (
-              <div className="space-y-2">
-                {activeTodos
-                  .filter(
-                    (t) => todoMatCatFilter === 'all' || t.categoryId === todoMatCatFilter
-                  )
-                  .map((todo) => {
-                    const linkedMaterial = todo.linkedMaterialId
-                      ? state.materials.find((m) => m.id === todo.linkedMaterialId)
-                      : undefined;
-                    const linkedTrack = resolveTrackForTodo(todo, state);
-                    return (
-                  <article
-                    key={todo.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
-                  >
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                        {categoryMap.get(todo.categoryId)?.name ?? 'Belajar'}
-                      </span>
-                      {linkedMaterial && (
-                        <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-                          Materi: {linkedMaterial.title}
-                        </span>
-                      )}
-                      {linkedTrack && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedTrackId(linkedTrack.id);
-                            setSelectedSessionNum(linkedTrack.modules[0]?.sessionNumber ?? 1);
-                            setActiveTab('library');
-                          }}
-                          className="rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
-                        >
-                          Modul: {linkedTrack.title}
-                        </button>
-                      )}
-                    </div>
-                    <h3 className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">
-                      {todo.title}
-                    </h3>
-                    {todo.note && (
-                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{todo.note}</p>
-                    )}
-                    <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingTodoId(todo.id);
-                          setTodoTitle(todo.title);
-                          setTodoCatId(todo.categoryId);
-                          setTodoNewCat('');
-                          setTodoNote(todo.note);
-                          setTodoLinkedMaterialId(todo.linkedMaterialId ?? '');
-                          setTodoError(null);
-                          setTodoSheetOpen(true);
-                        }}
-                        className="flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+              {historyTodos.length > 0 && (
+                <details className="rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
+                  <summary className="cursor-pointer font-semibold text-slate-600 dark:text-slate-300">
+                    Todo Belajar Selesai / Batal ({historyTodos.length})
+                  </summary>
+                  <div className="mt-2 space-y-1.5">
+                    {historyTodos.map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between border-t border-slate-100 pt-1.5 dark:border-slate-800"
                       >
-                        <Pencil className="h-3 w-3" />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setScheduleTodoId(todo.id);
-                          setSchDate(getTodayIsoDate());
-                        }}
-                        className="flex min-h-[36px] items-center gap-1 rounded-lg bg-sky-600 px-2.5 text-xs font-semibold text-white"
-                      >
-                        <CalendarPlus className="h-3.5 w-3.5" />
-                        <span>Ke Jadwal</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const res = sendStudyTodoToPlanner(state, todo.id, {
-                            mode: 'todo'
-                          });
-                          if (res.ok) {
-                            setState(res.studyState);
-                            setToast('Dikirim ke Todo Backlog umum.');
-                          }
-                        }}
-                        className="flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
-                      >
-                        <span>Ke Todo Umum</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setState((prev) =>
-                            setStudyTodoStatus(prev, todo.id, 'completed')
-                          )
-                        }
-                        className="flex min-h-[36px] items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>Selesai</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDeleteTarget({
-                            type: 'todo',
-                            id: todo.id,
-                            title: todo.title
-                          })
-                        }
-                        className="flex min-h-[36px] items-center px-2 text-rose-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </article>
-                    );
-                  })}
-              </div>
-            )}
-
-            {historyTodos.length > 0 && (
-              <details className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
-                <summary className="cursor-pointer font-semibold text-slate-600">
-                  Todo Belajar Selesai / Batal ({historyTodos.length})
-                </summary>
-                <div className="mt-2 space-y-1.5">
-                  {historyTodos.map((t) => (
-                    <div
-                      key={t.id}
-                      className="flex items-center justify-between border-t border-slate-100 pt-1.5"
-                    >
-                      <span className="line-through text-slate-500">{t.title}</span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setState((prev) => deleteStudyTodo(prev, t.id))
-                        }
-                        className="text-rose-600"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </details>
-            )}
-          </section>
-
-          <section className="space-y-2.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              List Materi Menarik (
-              {
-                state.materials.filter(
-                  (m) => todoMatCatFilter === 'all' || m.categoryId === todoMatCatFilter
-                ).length
-              }
-              )
-            </h2>
-            {state.materials.filter(
-              (m) => todoMatCatFilter === 'all' || m.categoryId === todoMatCatFilter
-            ).length === 0 ? (
-              <EmptyState
-                icon={<Bookmark className="h-5 w-5" />}
-                title="Belum ada materi menarik"
-                description="Simpan topik, video YouTube, atau artikel menarik untuk dipelajari nanti."
-              />
-            ) : (
-              <div className="space-y-2">
-                {state.materials
-                  .filter(
-                    (m) => todoMatCatFilter === 'all' || m.categoryId === todoMatCatFilter
-                  )
-                  .map((mat) => {
-                    const linkedTrack = mat.linkedTrackId
-                      ? savedTracks.find((tr) => tr.id === mat.linkedTrackId)
-                      : undefined;
-                    return (
-                  <article
-                    key={mat.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
-                          {categoryMap.get(mat.categoryId)?.name ?? 'Umum'}
-                        </span>
-                        {linkedTrack && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedTrackId(linkedTrack.id);
-                              setSelectedSessionNum(linkedTrack.modules[0]?.sessionNumber ?? 1);
-                              setActiveTab('library');
-                            }}
-                            className="rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
-                          >
-                            Modul: {linkedTrack.title}
-                          </button>
-                        )}
-                      </div>
-                      <select
-                        value={mat.status}
-                        onChange={(e) =>
-                          setState((prev) =>
-                            setMaterialStatus(
-                              prev,
-                              mat.id,
-                              e.target.value as MaterialStatus
-                            )
-                          )
-                        }
-                        className="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800"
-                      >
-                        <option value="wishlist">Ingin Dipelajari</option>
-                        <option value="in_progress">Sedang Dipelajari</option>
-                        <option value="done">Selesai</option>
-                      </select>
-                    </div>
-                    <h3 className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">
-                      {mat.title}
-                    </h3>
-                    {mat.reason && (
-                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{mat.reason}</p>
-                    )}
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
-                      {mat.url ? (
-                        <a
-                          href={mat.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400"
-                        >
-                          <span>Buka Sumber</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      ) : (
-                        <span className="text-[11px] text-slate-400">
-                          {formatDisplayDate(mat.createdAt.slice(0, 10))}
-                        </span>
-                      )}
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const res = promoteMaterialToStudyTodo(state, mat.id);
-                            if (res.ok) {
-                              setState(res.state);
-                              setToast('Dimasukkan ke Todo Belajar!');
-                            }
-                          }}
-                          className="rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                        >
-                          + Ke Todo
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingMatId(mat.id);
-                            setMatTitle(mat.title);
-                            setMatCatId(mat.categoryId);
-                            setMatNewCat('');
-                            setMatUrl(mat.url);
-                            setMatReason(mat.reason);
-                            setMatLinkedTrackId(mat.linkedTrackId ?? '');
-                            setMatError(null);
-                            setMatSheetOpen(true);
-                          }}
-                          className="text-xs font-medium text-slate-600 dark:text-slate-300"
-                        >
-                          Edit
-                        </button>
+                        <span className="line-through text-slate-500">{t.title}</span>
                         <button
                           type="button"
                           onClick={() =>
-                            setDeleteTarget({
-                              type: 'material',
-                              id: mat.id,
-                              title: mat.title
-                            })
+                            setState((prev) => deleteStudyTodo(prev, t.id))
                           }
-                          className="text-xs font-medium text-rose-600"
+                          className="text-rose-600"
                         >
                           Hapus
                         </button>
                       </div>
-                    </div>
-                  </article>
-                    );
-                  })}
-              </div>
-            )}
-          </section>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </section>
+          )}
+
+          {todosSubView === 'materials' && (
+            <section className="space-y-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingMatId(null);
+                  setMatTitle('');
+                  setMatCatId(
+                    todoMatCatFilter !== 'all'
+                      ? todoMatCatFilter
+                      : (state.categories[0]?.id ?? NEW_CAT)
+                  );
+                  setMatNewCat('');
+                  setMatUrl('');
+                  setMatReason('');
+                  setMatLinkedTrackId('');
+                  setMatError(null);
+                  setMatSheetOpen(true);
+                }}
+                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-3 text-xs font-semibold text-white"
+              >
+                <Bookmark className="h-4 w-4" />
+                <span>Tambah Materi Menarik</span>
+              </button>
+
+              {state.materials.filter(
+                (m) => todoMatCatFilter === 'all' || m.categoryId === todoMatCatFilter
+              ).length === 0 ? (
+                <EmptyState
+                  icon={<Bookmark className="h-5 w-5" />}
+                  title="Belum ada materi menarik"
+                  description="Simpan topik, video YouTube, atau artikel menarik untuk dipelajari nanti."
+                />
+              ) : (
+                <div className="space-y-2">
+                  {state.materials
+                    .filter(
+                      (m) => todoMatCatFilter === 'all' || m.categoryId === todoMatCatFilter
+                    )
+                    .map((mat) => {
+                      const linkedTrack = mat.linkedTrackId
+                        ? savedTracks.find((tr) => tr.id === mat.linkedTrackId)
+                        : undefined;
+                      return (
+                        <article
+                          key={mat.id}
+                          className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-md bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
+                                {categoryMap.get(mat.categoryId)?.name ?? 'Umum'}
+                              </span>
+                              {linkedTrack && (
+                                <button
+                                  type="button"
+                                  onClick={() => openTrackFromTodos(linkedTrack.id, 'materials')}
+                                  className="rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
+                                >
+                                  Modul: {linkedTrack.title}
+                                </button>
+                              )}
+                            </div>
+                            <select
+                              value={mat.status}
+                              onChange={(e) =>
+                                setState((prev) =>
+                                  setMaterialStatus(
+                                    prev,
+                                    mat.id,
+                                    e.target.value as MaterialStatus
+                                  )
+                                )
+                              }
+                              className="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800"
+                            >
+                              <option value="wishlist">Ingin Dipelajari</option>
+                              <option value="in_progress">Sedang Dipelajari</option>
+                              <option value="done">Selesai</option>
+                            </select>
+                          </div>
+                          <h3 className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">
+                            {mat.title}
+                          </h3>
+                          {mat.reason && (
+                            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                              {mat.reason}
+                            </p>
+                          )}
+                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+                            {mat.url ? (
+                              <a
+                                href={mat.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400"
+                              >
+                                <span>Buka Sumber</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            ) : (
+                              <span className="text-[11px] text-slate-400">
+                                {formatDisplayDate(mat.createdAt.slice(0, 10))}
+                              </span>
+                            )}
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const res = promoteMaterialToStudyTodo(state, mat.id);
+                                  if (res.ok) {
+                                    setState(res.state);
+                                    setToast('Dimasukkan ke Todo Belajar!');
+                                  }
+                                }}
+                                className="rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                              >
+                                + Ke Todo
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingMatId(mat.id);
+                                  setMatTitle(mat.title);
+                                  setMatCatId(mat.categoryId);
+                                  setMatNewCat('');
+                                  setMatUrl(mat.url);
+                                  setMatReason(mat.reason);
+                                  setMatLinkedTrackId(mat.linkedTrackId ?? '');
+                                  setMatError(null);
+                                  setMatSheetOpen(true);
+                                }}
+                                className="text-xs font-medium text-slate-600 dark:text-slate-300"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    type: 'material',
+                                    id: mat.id,
+                                    title: mat.title
+                                  })
+                                }
+                                className="text-xs font-medium text-rose-600"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                </div>
+              )}
+            </section>
+          )}
+
+          {todosSubView === 'modules' && (
+            <section className="space-y-2.5">
+              {(() => {
+                const catTracks = savedTracks.filter(
+                  (tr) => todoMatCatFilter === 'all' || tr.categoryId === todoMatCatFilter
+                );
+                if (catTracks.length === 0) {
+                  return (
+                    <EmptyState
+                      icon={<BookOpen className="h-5 w-5" />}
+                      title="Belum ada modul di kategori ini"
+                      description="Buat atau import modul di Tab Modul, lalu sambungkan ke kategori terkait."
+                    />
+                  );
+                }
+                return (
+                  <div className="space-y-2">
+                    {catTracks.map((tr) => {
+                      const doneCount = tr.modules.filter((m) => m.completed).length;
+                      return (
+                        <button
+                          key={tr.id}
+                          type="button"
+                          onClick={() => openTrackFromTodos(tr.id, 'modules')}
+                          className="flex w-full items-center justify-between gap-2 rounded-2xl border border-sky-200 bg-sky-50/50 p-3.5 text-left dark:border-sky-800 dark:bg-sky-950/30"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {tr.categoryId && (
+                                <span className="rounded bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                                  {categoryMap.get(tr.categoryId)?.name ?? 'Kategori'}
+                                </span>
+                              )}
+                              <span className="rounded bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:bg-sky-900/60 dark:text-sky-200">
+                                {tr.depthLevel}
+                              </span>
+                            </div>
+                            <p className="mt-1 truncate text-sm font-bold text-slate-900 dark:text-white">
+                              {tr.title}
+                            </p>
+                            <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                              {tr.modules.length}/{tr.roadmap.length} sesi di-import • {doneCount}{' '}
+                              selesai
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-xs font-bold text-sky-600 dark:text-sky-400">
+                            Buka →
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </section>
+          )}
         </div>
       )}
 
@@ -1579,131 +1745,394 @@ export function StudyScreen() {
       {activeTab === 'library' && (
         <div className="space-y-4">
           {!activeTrack ? (
-            <>
-              {/* Import Daftar Modul / Isi Modul dari AI */}
-              <div className="space-y-2.5 rounded-2xl border border-dashed border-sky-300 bg-sky-50/50 p-4 dark:border-sky-800 dark:bg-sky-950/30">
-                <label className="block text-xs font-bold text-sky-900 dark:text-sky-300">
-                  Import Daftar Modul (Tahap 2) atau Isi Modul dari AI
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    value={importCatId}
-                    onChange={(e) => setImportCatId(e.target.value)}
-                    className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-                  >
-                    <option value="">Kategori (Opsional)</option>
-                    {state.categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={importLinkedMaterialId}
-                    onChange={(e) => setImportLinkedMaterialId(e.target.value)}
-                    className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-800"
-                  >
-                    <option value="">Sambung Materi (Opsional)</option>
-                    {state.materials.map((mt) => (
-                      <option key={mt.id} value={mt.id}>
-                        Materi: {mt.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <textarea
-                  rows={4}
-                  value={rawModuleImport}
-                  onChange={(e) => setRawModuleImport(e.target.value)}
-                  placeholder="Tempel hasil JSON Daftar Modul atau Isi Modul dari AI di sini..."
-                  className="w-full rounded-xl border border-slate-200 p-2.5 font-mono text-[11px]"
-                />
-                {moduleImportError && (
-                  <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                    {moduleImportError}
-                  </p>
-                )}
+            librarySubView === 'create' ? (
+              /* HALAMAN PEMBUATAN / IMPORT MODUL TERPISAH */
+              <div className="space-y-4">
                 <button
                   type="button"
-                  onClick={handleImportModule}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 text-xs font-bold text-white active:bg-sky-700"
+                  onClick={() => setLibrarySubView('list')}
+                  className="flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400"
                 >
-                  <Upload className="h-4 w-4" />
-                  <span>Import ke Perpustakaan</span>
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>Kembali ke Daftar Modul</span>
                 </button>
-              </div>
 
-              {savedTracks.length === 0 ? (
-                <EmptyState
-                  icon={<BookOpen className="h-6 w-6" />}
-                  title="Belum ada modul tersimpan"
-                  description="Buat prompt di tab Prompt AI, kirim ke AI web, lalu tempel hasilnya di atas untuk dibaca offline."
-                />
-              ) : (
-                <div className="space-y-2.5">
-                  {savedTracks.map((trk) => {
-                    const doneCount = trk.modules.filter((m) => m.completed).length;
-                    return (
-                      <div
-                        key={trk.id}
-                        className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4"
+                <div className="space-y-3 rounded-2xl border border-dashed border-sky-300 bg-sky-50/50 p-4 dark:border-sky-800 dark:bg-sky-950/30">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-sky-900 dark:text-sky-300">
+                      Buat / Import Modul Belajar dari AI
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('prompt_ai')}
+                      className="text-[11px] font-semibold text-violet-700 underline dark:text-violet-300"
+                    >
+                      Buka Prompt AI →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={importCatId}
+                      onChange={(e) => setImportCatId(e.target.value)}
+                      className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                    >
+                      <option value="">Kategori (Opsional)</option>
+                      {state.categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={importLinkedMaterialId}
+                      onChange={(e) => setImportLinkedMaterialId(e.target.value)}
+                      className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                    >
+                      <option value="">Sambung Materi (Opsional)</option>
+                      {state.materials.map((mt) => (
+                        <option key={mt.id} value={mt.id}>
+                          Materi: {mt.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <textarea
+                    rows={6}
+                    value={rawModuleImport}
+                    onChange={(e) => setRawModuleImport(e.target.value)}
+                    placeholder="Tempel hasil JSON Daftar Modul atau Isi Modul dari AI di sini..."
+                    className="w-full rounded-xl border border-slate-200 p-2.5 font-mono text-[11px] dark:border-slate-700 dark:bg-slate-900"
+                  />
+                  {moduleImportError && (
+                    <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                      {moduleImportError}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleImportModule}
+                    className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 text-xs font-bold text-white active:bg-sky-700"
+                  >
+                    <Upload className="h-4 w-4" />
+                    <span>Import ke Perpustakaan</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* HALAMAN DAFTAR MODUL TERSIMPAN */
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModuleImportError(null);
+                      setLibrarySubView('create');
+                    }}
+                    className="flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 text-xs font-bold text-white active:bg-sky-700"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Buat / Import Modul Baru</span>
+                  </button>
+                </div>
+
+                {/* Filter Kategori Modul */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => setLibraryCatFilter('all')}
+                    className={`min-h-[32px] shrink-0 rounded-lg px-2.5 text-[11px] font-semibold ${
+                      libraryCatFilter === 'all'
+                        ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                        : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    Semua ({savedTracks.length})
+                  </button>
+                  {state.categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setLibraryCatFilter(cat.id)}
+                      className={`min-h-[32px] shrink-0 rounded-lg px-2.5 text-[11px] font-semibold ${
+                        libraryCatFilter === cat.id
+                          ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                          : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
+
+                {savedTracks.filter(
+                  (trk) => libraryCatFilter === 'all' || trk.categoryId === libraryCatFilter
+                ).length === 0 ? (
+                  <EmptyState
+                    icon={<BookOpen className="h-6 w-6" />}
+                    title="Belum ada modul tersimpan"
+                    description="Ketuk 'Buat / Import Modul Baru' untuk menempelkan hasil JSON Daftar Modul dari AI."
+                  />
+                ) : (
+                  <div className="space-y-2.5">
+                    {savedTracks
+                      .filter(
+                        (trk) => libraryCatFilter === 'all' || trk.categoryId === libraryCatFilter
+                      )
+                      .map((trk) => {
+                        const doneCount = trk.modules.filter((m) => m.completed).length;
+                        return (
+                          <div
+                            key={trk.id}
+                            className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReturnTarget(null);
+                                setSelectedTrackId(trk.id);
+                                setReadingSessionNum(null);
+                              }}
+                              className="min-w-0 flex-1 text-left"
+                            >
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {trk.categoryId && (
+                                  <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                    {categoryMap.get(trk.categoryId)?.name ?? 'Kategori'}
+                                  </span>
+                                )}
+                                <span className="rounded bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
+                                  {trk.depthLevel}
+                                </span>
+                              </div>
+                              <h3 className="mt-1 truncate text-sm font-bold text-slate-900 dark:text-white">
+                                {trk.title}
+                              </h3>
+                              <p className="mt-0.5 text-xs text-slate-500">
+                                {trk.modules.length} dari {trk.roadmap.length} sesi di-import •{' '}
+                                {doneCount} selesai
+                              </p>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeleteTarget({
+                                  type: 'track',
+                                  id: trk.id,
+                                  title: trk.title
+                                })
+                              }
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-rose-600"
+                              aria-label="Hapus kurikulum"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+              </div>
+            )
+          ) : activeModule ? (
+            /* HALAMAN BARU: READER SESI MODUL */
+            (() => {
+              const nextRoadmapItem = activeTrack.roadmap.find(
+                (r) => r.sesiKe === activeModule.sessionNumber + 1
+              );
+              const nextAlreadyImported = nextRoadmapItem
+                ? activeTrack.modules.some((m) => m.sessionNumber === nextRoadmapItem.sesiKe)
+                : false;
+              return (
+                <div className="space-y-4">
+                  <button
+                    type="button"
+                    onClick={() => setReadingSessionNum(null)}
+                    className="flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>Kembali ke Peta Jalan Sesi</span>
+                  </button>
+
+                  <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+                      <div>
+                        <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
+                          Sesi {activeModule.sessionNumber} • {activeModule.durationMinutes} Menit
+                        </span>
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                          {activeModule.title}
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setState((prev) =>
+                            toggleModuleSessionCompleted(
+                              prev,
+                              activeTrack.id,
+                              activeModule.sessionNumber
+                            )
+                          )
+                        }
+                        className={`min-h-[38px] rounded-xl px-3 text-xs font-bold ${
+                          activeModule.completed
+                            ? 'bg-emerald-600 text-white'
+                            : 'border border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200'
+                        }`}
                       >
+                        {activeModule.completed ? 'Selesai ✓' : 'Tandai Selesai'}
+                      </button>
+                    </div>
+
+                    {activeModule.prerequisites.length > 0 && (
+                      <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                        <span className="font-bold text-slate-800 dark:text-white">Prasyarat:</span>{' '}
+                        {activeModule.prerequisites.join(' • ')}
+                      </div>
+                    )}
+
+                    {activeModule.sections.map((sec, idx) => (
+                      <section
+                        key={idx}
+                        className="space-y-2 border-b border-slate-100 pb-4 last:border-b-0 dark:border-slate-800"
+                      >
+                        <h4 className="text-sm font-bold text-violet-700 dark:text-violet-400">
+                          {sec.judul}
+                        </h4>
+                        <SimpleMarkdown content={sec.isiMarkdown} />
+                      </section>
+                    ))}
+
+                    {activeModule.searchKeywords.length > 0 && (
+                      <div className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/60">
+                        <p className="font-bold text-slate-800 dark:text-white">
+                          Kata Kunci Referensi Lanjutan:
+                        </p>
+                        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-600 dark:text-slate-300">
+                          {activeModule.searchKeywords.map((kw, i) => (
+                            <li key={i}>{kw}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {activeModule.quiz.length > 0 && (
+                      <div className="space-y-2.5 pt-2">
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                          Cek Pemahaman ({activeModule.quiz.length} Soal)
+                        </h4>
+                        {activeModule.quiz.map((q, idx) => {
+                          const revealed = Boolean(revealedQuizIds[q.id]);
+                          return (
+                            <div
+                              key={q.id}
+                              className="space-y-2 rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-700"
+                            >
+                              <p className="font-semibold text-slate-800 dark:text-slate-100">
+                                {idx + 1}. {q.pertanyaan}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRevealedQuizIds((prev) => ({
+                                    ...prev,
+                                    [q.id]: !prev[q.id]
+                                  }))
+                                }
+                                className="inline-flex items-center gap-1 font-semibold text-sky-600 dark:text-sky-400"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                                <span>{revealed ? 'Sembunyikan Jawaban' : 'Lihat Jawaban'}</span>
+                              </button>
+                              {revealed && (
+                                <div className="rounded-lg bg-emerald-50 p-2.5 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+                                  {q.jawaban}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Aksi Selesai + Next Modul Berikutnya */}
+                    <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setState((prev) =>
+                            toggleModuleSessionCompleted(
+                              prev,
+                              activeTrack.id,
+                              activeModule.sessionNumber
+                            )
+                          )
+                        }
+                        className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold ${
+                          activeModule.completed
+                            ? 'bg-emerald-600 text-white'
+                            : 'border border-emerald-600 text-emerald-700 dark:text-emerald-300'
+                        }`}
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>
+                          {activeModule.completed ? 'Sesi Ini Selesai ✓' : 'Tandai Sesi Selesai'}
+                        </span>
+                      </button>
+
+                      {nextRoadmapItem && (
                         <button
                           type="button"
                           onClick={() => {
-                            setSelectedTrackId(trk.id);
-                            setSelectedSessionNum(trk.modules[0]?.sessionNumber ?? 1);
+                            if (nextAlreadyImported) {
+                              setReadingSessionNum(nextRoadmapItem.sesiKe);
+                            } else {
+                              handleCopySessionPrompt(activeTrack, nextRoadmapItem.sesiKe);
+                            }
                           }}
-                          className="min-w-0 flex-1 text-left"
+                          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 text-xs font-bold text-white active:bg-violet-700"
                         >
-                          <span className="rounded bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300">
-                            {trk.depthLevel}
+                          {nextAlreadyImported ? (
+                            <BookOpen className="h-4 w-4" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+                          <span>
+                            {nextAlreadyImported
+                              ? `Baca Sesi ${nextRoadmapItem.sesiKe}: ${nextRoadmapItem.judul}`
+                              : `Next: Salin Prompt Sesi ${nextRoadmapItem.sesiKe} (${nextRoadmapItem.judul})`}
                           </span>
-                          <h3 className="mt-1 truncate text-sm font-bold text-slate-900">
-                            {trk.title}
-                          </h3>
-                          <p className="mt-0.5 text-xs text-slate-500">
-                            {trk.modules.length} dari {trk.roadmap.length} sesi di-import •{' '}
-                            {doneCount} selesai
-                          </p>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDeleteTarget({
-                              type: 'track',
-                              id: trk.id,
-                              title: trk.title
-                            })
-                          }
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-rose-600"
-                          aria-label="Hapus kurikulum"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    );
-                  })}
+                      )}
+                    </div>
+                  </div>
                 </div>
-              )}
-            </>
+              );
+            })()
           ) : (
-            /* READER VIEW */
+            /* HALAMAN PETA JALAN SESI (ROADMAP) — TANPA KONTEN MODUL DI BAWAH */
             <div className="space-y-4">
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedTrackId(null);
-                }}
+                onClick={handleBackFromTrack}
                 className="flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span>Kembali ke Daftar Modul</span>
+                <span>
+                  {returnTarget
+                    ? returnTarget.subView === 'todos'
+                      ? 'Kembali ke Todo Belajar'
+                      : returnTarget.subView === 'materials'
+                        ? 'Kembali ke Materi Menarik'
+                        : 'Kembali ke Cari Modul'
+                    : 'Kembali ke Daftar Modul'}
+                </span>
               </button>
 
-              {/* Peta Jalan Sesi (Roadmap + Lanjut Sesi Berikutnya) */}
               <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">{activeTrack.title}</h2>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  {activeTrack.title}
+                </h2>
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={activeTrack.categoryId ?? ''}
@@ -1741,6 +2170,7 @@ export function StudyScreen() {
                     ))}
                   </select>
                 </div>
+
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Peta Jalan Sesi
                 </p>
@@ -1749,20 +2179,14 @@ export function StudyScreen() {
                     const imported = activeTrack.modules.find(
                       (m) => m.sessionNumber === r.sesiKe
                     );
-                    const isCurrent = activeModule?.sessionNumber === r.sesiKe;
                     return (
                       <div
                         key={r.sesiKe}
-                        className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 text-xs ${
-                          isCurrent
-                            ? 'border-sky-500 bg-sky-50/60 dark:border-sky-700 dark:bg-sky-950/40'
-                            : 'border-slate-200'
-                        }`}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold text-slate-900">
-                            Sesi {r.sesiKe}: {r.judul}{' '}
-                            {imported?.completed ? '✓' : ''}
+                          <p className="font-bold text-slate-900 dark:text-white">
+                            Sesi {r.sesiKe}: {r.judul} {imported?.completed ? '✓' : ''}
                           </p>
                           {r.ringkasan && (
                             <p className="text-[11px] text-slate-500">{r.ringkasan}</p>
@@ -1771,10 +2195,10 @@ export function StudyScreen() {
                         {imported ? (
                           <button
                             type="button"
-                            onClick={() => setSelectedSessionNum(r.sesiKe)}
-                            className="min-h-[34px] shrink-0 rounded-lg bg-slate-900 px-3 text-[11px] font-semibold text-white dark:bg-sky-600"
+                            onClick={() => setReadingSessionNum(r.sesiKe)}
+                            className="min-h-[36px] shrink-0 rounded-lg bg-slate-900 px-3.5 text-[11px] font-semibold text-white dark:bg-sky-600"
                           >
-                            {isCurrent ? 'Dibuka' : 'Baca'}
+                            Baca
                           </button>
                         ) : (
                           <button
@@ -1782,7 +2206,7 @@ export function StudyScreen() {
                             onClick={() =>
                               handleCopySessionPrompt(activeTrack, r.sesiKe)
                             }
-                            className="flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg bg-violet-600 px-2.5 text-[11px] font-semibold text-white active:bg-violet-700"
+                            className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-violet-600 px-2.5 text-[11px] font-semibold text-white active:bg-violet-700"
                           >
                             <Copy className="h-3 w-3" />
                             <span>Prompt Sesi {r.sesiKe}</span>
@@ -1795,7 +2219,7 @@ export function StudyScreen() {
 
                 {/* Upload / Paste Hasil Materi Sesi dari AI */}
                 <div className="space-y-2 rounded-xl border border-dashed border-sky-300 bg-sky-50/40 p-3 dark:border-sky-800 dark:bg-sky-950/20">
-                  <label className="block text-xs font-bold text-sky-900 dark:text-sky-300">
+                  <label className="block text-[11px] font-bold text-sky-900 dark:text-sky-300">
                     Upload / Paste Hasil Materi Sesi dari AI
                   </label>
                   <textarea
@@ -1803,7 +2227,7 @@ export function StudyScreen() {
                     value={rawModuleImport}
                     onChange={(e) => setRawModuleImport(e.target.value)}
                     placeholder="Setelah salin Prompt Sesi di atas & kirim ke AI, tempel JSON hasilnya di sini..."
-                    className="w-full rounded-lg border border-slate-200 p-2 font-mono text-[11px]"
+                    className="w-full rounded-lg border border-slate-200 p-2 font-mono text-[11px] dark:border-slate-700 dark:bg-slate-900"
                   />
                   {moduleImportError && (
                     <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
@@ -1820,140 +2244,6 @@ export function StudyScreen() {
                   </button>
                 </div>
               </div>
-
-              {/* KONTEN SESI AKTIF + TOMBOL NEXT MODUL */}
-              {activeModule && (() => {
-                const nextRoadmapItem = activeTrack.roadmap.find(
-                  (r) => r.sesiKe === activeModule.sessionNumber + 1
-                );
-                return (
-                <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                    <div>
-                      <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
-                        Sesi {activeModule.sessionNumber} • {activeModule.durationMinutes} Menit
-                      </span>
-                      <h3 className="text-lg font-bold text-slate-900">
-                        {activeModule.title}
-                      </h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setState((prev) =>
-                          toggleModuleSessionCompleted(
-                            prev,
-                            activeTrack.id,
-                            activeModule.sessionNumber
-                          )
-                        )
-                      }
-                      className={`min-h-[38px] rounded-xl px-3 text-xs font-bold ${
-                        activeModule.completed
-                          ? 'bg-emerald-600 text-white'
-                          : 'border border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {activeModule.completed ? 'Selesai ✓' : 'Tandai Selesai'}
-                    </button>
-                  </div>
-
-                  {activeModule.prerequisites.length > 0 && (
-                    <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">
-                      <span className="font-bold text-slate-800">Prasyarat:</span>{' '}
-                      {activeModule.prerequisites.join(' • ')}
-                    </div>
-                  )}
-
-                  {activeModule.sections.map((sec, idx) => (
-                    <section key={idx} className="space-y-2 border-b border-slate-100 pb-4 last:border-b-0">
-                      <h4 className="text-sm font-bold text-violet-700 dark:text-violet-400">
-                        {sec.judul}
-                      </h4>
-                      <SimpleMarkdown content={sec.isiMarkdown} />
-                    </section>
-                  ))}
-
-                  {activeModule.searchKeywords.length > 0 && (
-                    <div className="rounded-xl bg-slate-50 p-3 text-xs">
-                      <p className="font-bold text-slate-800">
-                        Kata Kunci Referensi Lanjutan:
-                      </p>
-                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-600">
-                        {activeModule.searchKeywords.map((kw, i) => (
-                          <li key={i}>{kw}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* Kuis Cek Pemahaman Interaktif */}
-                  {activeModule.quiz.length > 0 && (
-                    <div className="space-y-2.5 pt-2">
-                      <h4 className="text-sm font-bold text-slate-900">
-                        Cek Pemahaman ({activeModule.quiz.length} Soal)
-                      </h4>
-                      {activeModule.quiz.map((q, idx) => {
-                        const revealed = Boolean(revealedQuizIds[q.id]);
-                        return (
-                          <div
-                            key={q.id}
-                            className="rounded-xl border border-slate-200 p-3 text-xs space-y-2"
-                          >
-                            <p className="font-semibold text-slate-800">
-                              {idx + 1}. {q.pertanyaan}
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setRevealedQuizIds((prev) => ({
-                                  ...prev,
-                                  [q.id]: !prev[q.id]
-                                }))
-                              }
-                              className="inline-flex items-center gap-1 font-semibold text-sky-600 dark:text-sky-400"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                              <span>{revealed ? 'Sembunyikan Jawaban' : 'Lihat Jawaban'}</span>
-                            </button>
-                            {revealed && (
-                              <div className="rounded-lg bg-emerald-50 p-2.5 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
-                                {q.jawaban}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Tombol Next Modul Berikutnya */}
-                  {nextRoadmapItem && (
-                    <div className="border-t border-slate-100 pt-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const alreadyImported = activeTrack.modules.some(
-                            (m) => m.sessionNumber === nextRoadmapItem.sesiKe
-                          );
-                          if (alreadyImported) {
-                            setSelectedSessionNum(nextRoadmapItem.sesiKe);
-                          } else {
-                            handleCopySessionPrompt(activeTrack, nextRoadmapItem.sesiKe);
-                          }
-                        }}
-                        className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 text-xs font-bold text-white active:bg-violet-700"
-                      >
-                        <Copy className="h-4 w-4" />
-                        <span>
-                          Next: Salin Prompt Sesi {nextRoadmapItem.sesiKe} ({nextRoadmapItem.judul})
-                        </span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-                );
-              })()}
             </div>
           )}
         </div>

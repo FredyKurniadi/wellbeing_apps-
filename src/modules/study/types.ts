@@ -11,6 +11,7 @@ export interface PomodoroSession {
 }
 
 export type StudyTodoStatus = 'active' | 'completed' | 'cancelled';
+export type StudyTodoPlannerSyncStatus = 'scheduled' | 'general_todo';
 
 export interface StudyTodoItem {
   id: string;
@@ -19,6 +20,7 @@ export interface StudyTodoItem {
   note: string;
   linkedMaterialId?: string;
   linkedTrackId?: string;
+  plannerSyncStatus?: StudyTodoPlannerSyncStatus;
   status: StudyTodoStatus;
   createdAt: string;
   updatedAt: string;

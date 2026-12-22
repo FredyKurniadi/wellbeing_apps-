@@ -254,11 +254,24 @@ describe('studyService', () => {
       now
     );
     expect(sent.ok).toBe(true);
-    expect(sent.studyState.todos).toHaveLength(0);
+    expect(sent.studyState.todos).toHaveLength(1);
+    expect(sent.studyState.todos[0].plannerSyncStatus).toBe('scheduled');
+
+    const sentGeneral = sendStudyTodoToPlanner(
+      sent.studyState,
+      added.todo!.id,
+      { mode: 'todo' },
+      storage,
+      now
+    );
+    expect(sentGeneral.ok).toBe(true);
+    expect(sentGeneral.studyState.todos[0].plannerSyncStatus).toBe('general_todo');
 
     const planner = loadPlannerState(storage);
     expect(planner.schedules).toHaveLength(1);
     expect(planner.schedules[0].title).toBe('[Belajar] Latihan 5 soal integral');
+    expect(planner.todos).toHaveLength(1);
+    expect(planner.todos[0].title).toBe('[Belajar] Latihan 5 soal integral');
   });
 
   it('menambah list materi menarik', () => {

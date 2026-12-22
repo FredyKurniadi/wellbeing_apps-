@@ -101,6 +101,11 @@ export function AppShell() {
           setBackupOpen(false);
           return;
         }
+        const backEvent = new CustomEvent('wellbeing:back', { cancelable: true });
+        window.dispatchEvent(backEvent);
+        if (backEvent.defaultPrevented) {
+          return;
+        }
         if (cur.selectedModuleId !== 'hub') {
           setSelectedModuleId('hub');
           window.scrollTo({ top: 0 });

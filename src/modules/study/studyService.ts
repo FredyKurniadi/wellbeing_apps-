@@ -303,9 +303,18 @@ export function sendStudyTodoToPlanner(
     savePlannerState(res.state, storage);
   }
 
+  const syncStatus = target.mode === 'todo' ? 'general_todo' : 'scheduled';
+  const isoNow = now.toISOString();
   return {
     ok: true,
-    studyState: deleteStudyTodo(studyState, todoId)
+    studyState: {
+      ...studyState,
+      todos: studyState.todos.map((t) =>
+        t.id === todoId
+          ? { ...t, plannerSyncStatus: syncStatus, updatedAt: isoNow }
+          : t
+      )
+    }
   };
 }
 

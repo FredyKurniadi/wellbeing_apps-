@@ -294,12 +294,21 @@ function StudyGuide() {
           menit) dan catat sesi fokus harian Anda.
         </li>
         <li>
-          <strong>Tab Todo &amp; Kategori (Jurusan/Topik):</strong> Simpan &amp; edit{' '}
-          <em>Todo Belajar</em> maupun <em>List Materi Menarik</em> (dilengkapi tombol{' '}
-          <strong>+ Ke Todo</strong>). Sambungkan <em>Modul Belajar</em> ke{' '}
-          <strong>Materi Menarik</strong>, lalu sambungkan <em>Todo</em> ke{' '}
-          <strong>Materi Menarik</strong> tersebut agar Todo otomatis terhubung ke Modul
-          Belajarnya.
+          <strong>Tab Todo &amp; Kategori (Jurusan/Topik):</strong> Terbagi ke
+          sub-halaman terpisah <em>Todo</em>, <em>Materi</em>, dan{' '}
+          <em>Cari Modul</em> agar layar tetap ringkas. Saat Todo dikirim ke Jadwal
+          atau Todo Umum, Todo tetap tersimpan dengan status{' '}
+          <strong>Sudah Terjadwal</strong> / <strong>Sudah di Todo Umum</strong>.
+          Sambungkan <em>Modul Belajar</em> ke <strong>Materi Menarik</strong>, lalu
+          sambungkan <em>Todo</em> ke <strong>Materi Menarik</strong> tersebut agar
+          Todo otomatis terhubung ke Modul Belajarnya.
+        </li>
+        <li>
+          <strong>Tab Modul &amp; Reader:</strong> Daftar Modul dan halaman{' '}
+          <em>Buat / Import Modul</em> dipisahkan. Di dalam Peta Jalan Sesi, sesi
+          yang sudah di-import memiliki tombol <strong>Baca</strong> yang membuka
+          halaman Reader khusus lengkap dengan tombol <strong>Tandai Selesai</strong>{' '}
+          dan lanjut ke sesi berikutnya.
         </li>
       </ul>
       <p className="font-bold text-violet-800 dark:text-violet-300">
