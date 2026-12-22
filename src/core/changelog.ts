@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.3.0',
+    date: '2026-12-22',
+    title: 'Relasi Kategori-Modul-Todo Belajar & Fix Reader Markdown',
+    changes: [
+      'Menambahkan Edit pada Todo Belajar dan List Materi Menarik, serta tombol + Ke Todo di Materi Menarik.',
+      'Menghubungkan Modul Belajar ke Kategori (mis. Nama Jurusan) dan ke judul spesifik di Todo/Materi Menarik (sinkron 2 arah + filter kategori di Tab Todo).',
+      'Memperbaiki bug freeze/crash pada SimpleMarkdown saat menyimpan hasil Sesi 1 dengan baris tepi Markdown.',
+      'Menambahkan rantai migrasi skema backup v1 → v2 → v3 agar backup lama tetap kompatibel.'
+    ]
+  },
   {
     version: '1.2.0',
     date: '2026-12-22',

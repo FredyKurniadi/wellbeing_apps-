@@ -52,4 +52,17 @@ describe('storageAdapter', () => {
     const shared = storage.getItem<{ core?: { weightKg?: number } }>('shared_profile_v1', {});
     expect(shared.core?.weightKg).toBe(68);
   });
+
+  it('memigrasikan backup v2 ke v3 secara berantai (menjamin array tracks di study_v1)', () => {
+    const v2Backup = JSON.stringify({
+      version: 2,
+      data: {
+        study_v1: { categories: [], sessions: [], todos: [], materials: [] }
+      }
+    });
+    const storage = new MemoryStorageAdapter();
+    importAllAppData(v2Backup, storage);
+    const study = storage.getItem<{ tracks?: unknown[] }>('study_v1', {});
+    expect(Array.isArray(study.tracks)).toBe(true);
+  });
 });

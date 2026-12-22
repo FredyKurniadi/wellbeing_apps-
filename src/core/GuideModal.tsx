@@ -294,8 +294,11 @@ function StudyGuide() {
           menit) dan catat sesi fokus harian Anda.
         </li>
         <li>
-          <strong>Tab Todo:</strong> Simpan tugas belajar (bisa dikirim ke{' '}
-          <em>Jadwal &amp; Todo</em>) dan <em>List Materi Menarik</em>.
+          <strong>Tab Todo &amp; Kategori (Jurusan/Topik):</strong> Simpan &amp; edit{' '}
+          <em>Todo Belajar</em> maupun <em>List Materi Menarik</em> (dilengkapi tombol{' '}
+          <strong>+ Ke Todo</strong>). Filter berdasarkan <strong>Kategori</strong> (mis. nama
+          jurusan) untuk melihat Todo, Materi, dan Modul Belajar terkait, serta sambungkan modul ke
+          judul Todo/Materi tertentu.
         </li>
       </ul>
       <p className="font-bold text-violet-800 dark:text-violet-300">

@@ -12,6 +12,7 @@ import {
   FolderPlus,
   ListTodo,
   Pause,
+  Pencil,
   Play,
   Plus,
   RotateCcw,
@@ -48,12 +49,16 @@ import {
   deleteStudyTrack,
   importStudyAiOutput,
   loadStudyState,
+  promoteMaterialToStudyTodo,
   recordPomodoroSession,
   saveStudyState,
   sendStudyTodoToPlanner,
   setMaterialStatus,
   setStudyTodoStatus,
-  toggleModuleSessionCompleted
+  toggleModuleSessionCompleted,
+  updateInterestingMaterial,
+  updateStudyTodo,
+  updateTrackBindings
 } from './studyService';
 import type {
   CustomQAField,
@@ -100,19 +105,28 @@ export function StudyScreen() {
 
   // Todo & Materials forms
   const [todoSheetOpen, setTodoSheetOpen] = useState(false);
+  const [editingTodoId, setEditingTodoId] = useState<string | null>(null);
   const [todoTitle, setTodoTitle] = useState('');
   const [todoCatId, setTodoCatId] = useState(state.categories[0]?.id ?? NEW_CAT);
   const [todoNewCat, setTodoNewCat] = useState('');
   const [todoNote, setTodoNote] = useState('');
+  const [todoLinkedTrackId, setTodoLinkedTrackId] = useState('');
   const [todoError, setTodoError] = useState<string | null>(null);
 
   const [matSheetOpen, setMatSheetOpen] = useState(false);
+  const [editingMatId, setEditingMatId] = useState<string | null>(null);
   const [matTitle, setMatTitle] = useState('');
   const [matCatId, setMatCatId] = useState(state.categories[0]?.id ?? NEW_CAT);
   const [matNewCat, setMatNewCat] = useState('');
   const [matUrl, setMatUrl] = useState('');
   const [matReason, setMatReason] = useState('');
+  const [matLinkedTrackId, setMatLinkedTrackId] = useState('');
   const [matError, setMatError] = useState<string | null>(null);
+
+  // Category filter in Todo & Materials tab + Track import bindings
+  const [todoMatCatFilter, setTodoMatCatFilter] = useState<string>('all');
+  const [importCatId, setImportCatId] = useState<string>(state.categories[0]?.id ?? '');
+  const [importLinkTarget, setImportLinkTarget] = useState<string>('');
 
   // Send Study Todo to Planner Schedule Sheet
   const [scheduleTodoId, setScheduleTodoId] = useState<string | null>(null);
@@ -359,7 +373,14 @@ export function StudyScreen() {
 
   const handleImportModule = () => {
     setModuleImportError(null);
-    const res = importStudyAiOutput(state, rawModuleImport);
+    const meta =
+      importLinkTarget.startsWith('todo:')
+        ? { categoryId: importCatId || undefined, linkedTodoId: importLinkTarget.slice(5) }
+        : importLinkTarget.startsWith('mat:')
+          ? { categoryId: importCatId || undefined, linkedMaterialId: importLinkTarget.slice(4) }
+          : { categoryId: importCatId || undefined };
+
+    const res = importStudyAiOutput(state, rawModuleImport, new Date(), meta);
     if (!res.ok || !res.track) {
       setModuleImportError(res.error ?? 'Gagal mengimpor output AI.');
       return;
@@ -565,10 +586,16 @@ export function StudyScreen() {
             <button
               type="button"
               onClick={() => {
+                setEditingTodoId(null);
                 setTodoTitle('');
-                setTodoCatId(state.categories[0]?.id ?? NEW_CAT);
+                setTodoCatId(
+                  todoMatCatFilter !== 'all'
+                    ? todoMatCatFilter
+                    : (state.categories[0]?.id ?? NEW_CAT)
+                );
                 setTodoNewCat('');
                 setTodoNote('');
+                setTodoLinkedTrackId('');
                 setTodoError(null);
                 setTodoSheetOpen(true);
               }}
@@ -580,11 +607,17 @@ export function StudyScreen() {
             <button
               type="button"
               onClick={() => {
+                setEditingMatId(null);
                 setMatTitle('');
-                setMatCatId(state.categories[0]?.id ?? NEW_CAT);
+                setMatCatId(
+                  todoMatCatFilter !== 'all'
+                    ? todoMatCatFilter
+                    : (state.categories[0]?.id ?? NEW_CAT)
+                );
                 setMatNewCat('');
                 setMatUrl('');
                 setMatReason('');
+                setMatLinkedTrackId('');
                 setMatError(null);
                 setMatSheetOpen(true);
               }}
@@ -599,18 +632,91 @@ export function StudyScreen() {
                 setCatError(null);
                 setCatManagerOpen(true);
               }}
-              className="flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-slate-700"
+              className="flex min-h-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               aria-label="Kelola Kategori"
             >
               <Tags className="h-4 w-4" />
             </button>
           </div>
 
+          {/* Filter Kategori (Jurusan / Topik) untuk Todo, Materi & Modul */}
+          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setTodoMatCatFilter('all')}
+              className={`min-h-[32px] shrink-0 rounded-lg px-2.5 text-[11px] font-semibold ${
+                todoMatCatFilter === 'all'
+                  ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                  : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              Semua Kategori
+            </button>
+            {state.categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setTodoMatCatFilter(cat.id)}
+                className={`min-h-[32px] shrink-0 rounded-lg px-2.5 text-[11px] font-semibold ${
+                  todoMatCatFilter === cat.id
+                    ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                    : 'border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+
+          {/* Modul Belajar dalam Kategori terpilih */}
+          {(() => {
+            const catTracks = savedTracks.filter(
+              (tr) => todoMatCatFilter === 'all' || tr.categoryId === todoMatCatFilter
+            );
+            if (catTracks.length === 0) return null;
+            return (
+              <section className="space-y-1.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Modul Belajar {todoMatCatFilter !== 'all' ? `(${categoryMap.get(todoMatCatFilter)?.name})` : ''} ({catTracks.length})
+                </h2>
+                <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                  {catTracks.map((tr) => (
+                    <button
+                      key={tr.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTrackId(tr.id);
+                        setSelectedSessionNum(tr.modules[0]?.sessionNumber ?? 1);
+                        setActiveTab('library');
+                      }}
+                      className="min-w-[160px] shrink-0 rounded-xl border border-sky-200 bg-sky-50/70 p-2.5 text-left dark:border-sky-800 dark:bg-sky-950/30"
+                    >
+                      <p className="truncate text-xs font-bold text-sky-900 dark:text-sky-200">
+                        {tr.title}
+                      </p>
+                      <p className="text-[10px] text-sky-700 dark:text-sky-400">
+                        {tr.modules.length}/{tr.roadmap.length} sesi · Buka Modul →
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
+
           <section className="space-y-2.5">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Todo Khusus Belajar ({activeTodos.length})
+              Todo Khusus Belajar (
+              {
+                activeTodos.filter(
+                  (t) => todoMatCatFilter === 'all' || t.categoryId === todoMatCatFilter
+                ).length
+              }
+              )
             </h2>
-            {activeTodos.length === 0 ? (
+            {activeTodos.filter(
+              (t) => todoMatCatFilter === 'all' || t.categoryId === todoMatCatFilter
+            ).length === 0 ? (
               <EmptyState
                 icon={<ListTodo className="h-5 w-5" />}
                 title="Belum ada todo belajar"
@@ -618,21 +724,61 @@ export function StudyScreen() {
               />
             ) : (
               <div className="space-y-2">
-                {activeTodos.map((todo) => (
+                {activeTodos
+                  .filter(
+                    (t) => todoMatCatFilter === 'all' || t.categoryId === todoMatCatFilter
+                  )
+                  .map((todo) => {
+                    const linkedTrack = todo.linkedTrackId
+                      ? savedTracks.find((tr) => tr.id === todo.linkedTrackId)
+                      : undefined;
+                    return (
                   <article
                     key={todo.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-3.5"
+                    className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
                   >
-                    <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                      {categoryMap.get(todo.categoryId)?.name ?? 'Belajar'}
-                    </span>
-                    <h3 className="mt-1.5 text-sm font-bold text-slate-900">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        {categoryMap.get(todo.categoryId)?.name ?? 'Belajar'}
+                      </span>
+                      {linkedTrack && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTrackId(linkedTrack.id);
+                            setSelectedSessionNum(linkedTrack.modules[0]?.sessionNumber ?? 1);
+                            setActiveTab('library');
+                          }}
+                          className="rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
+                        >
+                          Modul: {linkedTrack.title}
+                        </button>
+                      )}
+                    </div>
+                    <h3 className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">
                       {todo.title}
                     </h3>
                     {todo.note && (
-                      <p className="mt-1 text-xs text-slate-600">{todo.note}</p>
+                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{todo.note}</p>
                     )}
-                    <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-slate-100 pt-2">
+                    <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingTodoId(todo.id);
+                          setTodoTitle(todo.title);
+                          setTodoCatId(todo.categoryId);
+                          setTodoNewCat('');
+                          setTodoNote(todo.note);
+                          setTodoLinkedTrackId(todo.linkedTrackId ?? '');
+                          setTodoError(null);
+                          setTodoSheetOpen(true);
+                        }}
+                        className="flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        <span>Edit</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -655,7 +801,7 @@ export function StudyScreen() {
                             setToast('Dikirim ke Todo Backlog umum.');
                           }
                         }}
-                        className="flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700"
+                        className="flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
                       >
                         <span>Ke Todo Umum</span>
                       </button>
@@ -686,7 +832,8 @@ export function StudyScreen() {
                       </button>
                     </div>
                   </article>
-                ))}
+                    );
+                  })}
               </div>
             )}
 
@@ -720,9 +867,17 @@ export function StudyScreen() {
 
           <section className="space-y-2.5">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              List Materi Menarik ({state.materials.length})
+              List Materi Menarik (
+              {
+                state.materials.filter(
+                  (m) => todoMatCatFilter === 'all' || m.categoryId === todoMatCatFilter
+                ).length
+              }
+              )
             </h2>
-            {state.materials.length === 0 ? (
+            {state.materials.filter(
+              (m) => todoMatCatFilter === 'all' || m.categoryId === todoMatCatFilter
+            ).length === 0 ? (
               <EmptyState
                 icon={<Bookmark className="h-5 w-5" />}
                 title="Belum ada materi menarik"
@@ -730,15 +885,38 @@ export function StudyScreen() {
               />
             ) : (
               <div className="space-y-2">
-                {state.materials.map((mat) => (
+                {state.materials
+                  .filter(
+                    (m) => todoMatCatFilter === 'all' || m.categoryId === todoMatCatFilter
+                  )
+                  .map((mat) => {
+                    const linkedTrack = mat.linkedTrackId
+                      ? savedTracks.find((tr) => tr.id === mat.linkedTrackId)
+                      : undefined;
+                    return (
                   <article
                     key={mat.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-3.5"
+                    className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-md bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
-                        {categoryMap.get(mat.categoryId)?.name ?? 'Umum'}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-md bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">
+                          {categoryMap.get(mat.categoryId)?.name ?? 'Umum'}
+                        </span>
+                        {linkedTrack && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedTrackId(linkedTrack.id);
+                              setSelectedSessionNum(linkedTrack.modules[0]?.sessionNumber ?? 1);
+                              setActiveTab('library');
+                            }}
+                            className="rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
+                          >
+                            Modul: {linkedTrack.title}
+                          </button>
+                        )}
+                      </div>
                       <select
                         value={mat.status}
                         onChange={(e) =>
@@ -750,20 +928,20 @@ export function StudyScreen() {
                             )
                           )
                         }
-                        className="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold"
+                        className="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800"
                       >
                         <option value="wishlist">Ingin Dipelajari</option>
                         <option value="in_progress">Sedang Dipelajari</option>
                         <option value="done">Selesai</option>
                       </select>
                     </div>
-                    <h3 className="mt-1.5 text-sm font-bold text-slate-900">
+                    <h3 className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">
                       {mat.title}
                     </h3>
                     {mat.reason && (
-                      <p className="mt-1 text-xs text-slate-600">{mat.reason}</p>
+                      <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{mat.reason}</p>
                     )}
-                    <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2">
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
                       {mat.url ? (
                         <a
                           href={mat.url}
@@ -779,22 +957,55 @@ export function StudyScreen() {
                           {formatDisplayDate(mat.createdAt.slice(0, 10))}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDeleteTarget({
-                            type: 'material',
-                            id: mat.id,
-                            title: mat.title
-                          })
-                        }
-                        className="text-xs font-medium text-rose-600"
-                      >
-                        Hapus
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const res = promoteMaterialToStudyTodo(state, mat.id);
+                            if (res.ok) {
+                              setState(res.state);
+                              setToast('Dimasukkan ke Todo Belajar!');
+                            }
+                          }}
+                          className="rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                        >
+                          + Ke Todo
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingMatId(mat.id);
+                            setMatTitle(mat.title);
+                            setMatCatId(mat.categoryId);
+                            setMatNewCat('');
+                            setMatUrl(mat.url);
+                            setMatReason(mat.reason);
+                            setMatLinkedTrackId(mat.linkedTrackId ?? '');
+                            setMatError(null);
+                            setMatSheetOpen(true);
+                          }}
+                          className="text-xs font-medium text-slate-600 dark:text-slate-300"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDeleteTarget({
+                              type: 'material',
+                              id: mat.id,
+                              title: mat.title
+                            })
+                          }
+                          className="text-xs font-medium text-rose-600"
+                        >
+                          Hapus
+                        </button>
+                      </div>
                     </div>
                   </article>
-                ))}
+                    );
+                  })}
               </div>
             )}
           </section>
@@ -1369,6 +1580,37 @@ export function StudyScreen() {
                 <label className="block text-xs font-bold text-sky-900 dark:text-sky-300">
                   Import Daftar Modul (Tahap 2) atau Isi Modul dari AI
                 </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={importCatId}
+                    onChange={(e) => setImportCatId(e.target.value)}
+                    className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <option value="">Kategori (Opsional)</option>
+                    {state.categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={importLinkTarget}
+                    onChange={(e) => setImportLinkTarget(e.target.value)}
+                    className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <option value="">Sambung Judul (Opsional)</option>
+                    {activeTodos.map((td) => (
+                      <option key={td.id} value={`todo:${td.id}`}>
+                        Todo: {td.title}
+                      </option>
+                    ))}
+                    {state.materials.map((mt) => (
+                      <option key={mt.id} value={`mat:${mt.id}`}>
+                        Materi: {mt.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <textarea
                   rows={4}
                   value={rawModuleImport}
@@ -1460,8 +1702,57 @@ export function StudyScreen() {
               </button>
 
               {/* Peta Jalan Sesi (Roadmap + Lanjut Sesi Berikutnya) */}
-              <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4">
-                <h2 className="text-sm font-bold text-slate-900">{activeTrack.title}</h2>
+              <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">{activeTrack.title}</h2>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={activeTrack.categoryId ?? ''}
+                    onChange={(e) =>
+                      setState((prev) =>
+                        updateTrackBindings(prev, activeTrack.id, { categoryId: e.target.value })
+                      )
+                    }
+                    className="min-h-[36px] rounded-xl border border-slate-200 bg-slate-50 px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <option value="">Tanpa Kategori</option>
+                    {state.categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        Kategori: {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={
+                      activeTrack.linkedTodoId
+                        ? `todo:${activeTrack.linkedTodoId}`
+                        : activeTrack.linkedMaterialId
+                          ? `mat:${activeTrack.linkedMaterialId}`
+                          : ''
+                    }
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setState((prev) =>
+                        updateTrackBindings(prev, activeTrack.id, {
+                          linkedTodoId: v.startsWith('todo:') ? v.slice(5) : '',
+                          linkedMaterialId: v.startsWith('mat:') ? v.slice(4) : ''
+                        })
+                      );
+                    }}
+                    className="min-h-[36px] rounded-xl border border-slate-200 bg-slate-50 px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <option value="">Tidak terhubung judul</option>
+                    {activeTodos.map((td) => (
+                      <option key={td.id} value={`todo:${td.id}`}>
+                        Todo: {td.title}
+                      </option>
+                    ))}
+                    {state.materials.map((mt) => (
+                      <option key={mt.id} value={`mat:${mt.id}`}>
+                        Materi: {mt.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Peta Jalan Sesi
                 </p>
@@ -1680,21 +1971,38 @@ export function StudyScreen() {
         </div>
       )}
 
-      {/* ADD STUDY TODO SHEET */}
+      {/* ADD / EDIT STUDY TODO SHEET */}
       <BottomSheet
         open={todoSheetOpen}
         onClose={() => setTodoSheetOpen(false)}
-        title="Tambah Todo Belajar"
+        title={editingTodoId ? 'Edit Todo Belajar' : 'Tambah Todo Belajar'}
       >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setTodoError(null);
+            if (editingTodoId) {
+              const res = updateStudyTodo(state, editingTodoId, {
+                title: todoTitle,
+                categoryId: todoCatId === NEW_CAT ? undefined : todoCatId,
+                note: todoNote,
+                linkedTrackId: todoLinkedTrackId
+              });
+              if (!res.ok) {
+                setTodoError(res.error ?? 'Gagal memperbarui todo.');
+                return;
+              }
+              setState(res.state);
+              setTodoSheetOpen(false);
+              setToast('Todo belajar diperbarui.');
+              return;
+            }
             const res = addStudyTodo(state, {
               title: todoTitle,
               categoryId: todoCatId === NEW_CAT ? undefined : todoCatId,
               newCategoryName: todoCatId === NEW_CAT ? todoNewCat : undefined,
-              note: todoNote
+              note: todoNote,
+              linkedTrackId: todoLinkedTrackId || undefined
             });
             if (!res.ok) {
               setTodoError(res.error ?? 'Gagal menambah todo belajar.');
@@ -1723,9 +2031,9 @@ export function StudyScreen() {
                 {c.name}
               </option>
             ))}
-            <option value={NEW_CAT}>+ Kategori Baru...</option>
+            {!editingTodoId && <option value={NEW_CAT}>+ Kategori Baru...</option>}
           </select>
-          {todoCatId === NEW_CAT && (
+          {todoCatId === NEW_CAT && !editingTodoId && (
             <input
               type="text"
               value={todoNewCat}
@@ -1734,6 +2042,18 @@ export function StudyScreen() {
               className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3.5 text-sm"
             />
           )}
+          <select
+            value={todoLinkedTrackId}
+            onChange={(e) => setTodoLinkedTrackId(e.target.value)}
+            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
+          >
+            <option value="">Sambungkan ke Modul Belajar (Opsional)</option>
+            {savedTracks.map((tr) => (
+              <option key={tr.id} value={tr.id}>
+                {tr.title}
+              </option>
+            ))}
+          </select>
           <textarea
             rows={2}
             value={todoNote}
@@ -1750,27 +2070,45 @@ export function StudyScreen() {
             type="submit"
             className="min-h-[48px] w-full rounded-xl bg-emerald-600 text-sm font-semibold text-white"
           >
-            Simpan Todo Belajar
+            {editingTodoId ? 'Simpan Perubahan' : 'Simpan Todo Belajar'}
           </button>
         </form>
       </BottomSheet>
 
-      {/* ADD INTERESTING MATERIAL SHEET */}
+      {/* ADD / EDIT INTERESTING MATERIAL SHEET */}
       <BottomSheet
         open={matSheetOpen}
         onClose={() => setMatSheetOpen(false)}
-        title="Tambah Materi Menarik"
+        title={editingMatId ? 'Edit Materi Menarik' : 'Tambah Materi Menarik'}
       >
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setMatError(null);
+            if (editingMatId) {
+              const res = updateInterestingMaterial(state, editingMatId, {
+                title: matTitle,
+                categoryId: matCatId === NEW_CAT ? undefined : matCatId,
+                url: matUrl,
+                reason: matReason,
+                linkedTrackId: matLinkedTrackId
+              });
+              if (!res.ok) {
+                setMatError(res.error ?? 'Gagal memperbarui materi.');
+                return;
+              }
+              setState(res.state);
+              setMatSheetOpen(false);
+              setToast('Materi menarik diperbarui.');
+              return;
+            }
             const res = addInterestingMaterial(state, {
               title: matTitle,
               categoryId: matCatId === NEW_CAT ? undefined : matCatId,
               newCategoryName: matCatId === NEW_CAT ? matNewCat : undefined,
               url: matUrl,
-              reason: matReason
+              reason: matReason,
+              linkedTrackId: matLinkedTrackId || undefined
             });
             if (!res.ok) {
               setMatError(res.error ?? 'Gagal menambah materi.');
@@ -1799,9 +2137,9 @@ export function StudyScreen() {
                 {c.name}
               </option>
             ))}
-            <option value={NEW_CAT}>+ Kategori Baru...</option>
+            {!editingMatId && <option value={NEW_CAT}>+ Kategori Baru...</option>}
           </select>
-          {matCatId === NEW_CAT && (
+          {matCatId === NEW_CAT && !editingMatId && (
             <input
               type="text"
               value={matNewCat}
@@ -1810,6 +2148,18 @@ export function StudyScreen() {
               className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3.5 text-sm"
             />
           )}
+          <select
+            value={matLinkedTrackId}
+            onChange={(e) => setMatLinkedTrackId(e.target.value)}
+            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
+          >
+            <option value="">Sambungkan ke Modul Belajar (Opsional)</option>
+            {savedTracks.map((tr) => (
+              <option key={tr.id} value={tr.id}>
+                {tr.title}
+              </option>
+            ))}
+          </select>
           <input
             type="url"
             value={matUrl}

@@ -130,6 +130,7 @@ export function addStudyTodo(
     categoryId?: string;
     newCategoryName?: string;
     note?: string;
+    linkedTrackId?: string;
   },
   now: Date = new Date()
 ): { ok: boolean; state: StudyState; todo?: StudyTodoItem; error?: string } {
@@ -152,6 +153,7 @@ export function addStudyTodo(
     title,
     categoryId: catRes.categoryId,
     note: (input.note ?? '').trim(),
+    linkedTrackId: input.linkedTrackId || undefined,
     status: 'active',
     createdAt: isoNow,
     updatedAt: isoNow
@@ -164,6 +166,48 @@ export function addStudyTodo(
       ...state,
       categories: catRes.categories,
       todos: [todo, ...state.todos]
+    }
+  };
+}
+
+export function updateStudyTodo(
+  state: StudyState,
+  todoId: string,
+  updates: {
+    title?: string;
+    categoryId?: string;
+    note?: string;
+    linkedTrackId?: string;
+  },
+  now: Date = new Date()
+): { ok: boolean; state: StudyState; error?: string } {
+  const target = state.todos.find((t) => t.id === todoId);
+  if (!target) return { ok: false, state, error: 'Todo tidak ditemukan.' };
+  const nextTitle = updates.title !== undefined ? updates.title.trim() : target.title;
+  if (!nextTitle) return { ok: false, state, error: 'Judul todo tidak boleh kosong.' };
+  const nextCat = updates.categoryId ?? target.categoryId;
+  if (!state.categories.some((c) => c.id === nextCat)) {
+    return { ok: false, state, error: 'Kategori tidak ditemukan.' };
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      todos: state.todos.map((t) =>
+        t.id === todoId
+          ? {
+              ...t,
+              title: nextTitle,
+              categoryId: nextCat,
+              note: updates.note !== undefined ? updates.note.trim() : t.note,
+              linkedTrackId:
+                updates.linkedTrackId !== undefined
+                  ? updates.linkedTrackId || undefined
+                  : t.linkedTrackId,
+              updatedAt: now.toISOString()
+            }
+          : t
+      )
     }
   };
 }
@@ -255,6 +299,7 @@ export function addInterestingMaterial(
     newCategoryName?: string;
     url?: string;
     reason?: string;
+    linkedTrackId?: string;
   },
   now: Date = new Date()
 ): {
@@ -282,6 +327,7 @@ export function addInterestingMaterial(
     categoryId: catRes.categoryId,
     url: (input.url ?? '').trim(),
     reason: (input.reason ?? '').trim(),
+    linkedTrackId: input.linkedTrackId || undefined,
     status: 'wishlist',
     createdAt: now.toISOString()
   };
@@ -295,6 +341,71 @@ export function addInterestingMaterial(
       materials: [material, ...state.materials]
     }
   };
+}
+
+export function updateInterestingMaterial(
+  state: StudyState,
+  materialId: string,
+  updates: {
+    title?: string;
+    categoryId?: string;
+    url?: string;
+    reason?: string;
+    linkedTrackId?: string;
+  }
+): { ok: boolean; state: StudyState; error?: string } {
+  const target = state.materials.find((m) => m.id === materialId);
+  if (!target) return { ok: false, state, error: 'Materi tidak ditemukan.' };
+  const nextTitle = updates.title !== undefined ? updates.title.trim() : target.title;
+  if (!nextTitle) return { ok: false, state, error: 'Judul materi tidak boleh kosong.' };
+  const nextCat = updates.categoryId ?? target.categoryId;
+  if (!state.categories.some((c) => c.id === nextCat)) {
+    return { ok: false, state, error: 'Kategori tidak ditemukan.' };
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      materials: state.materials.map((m) =>
+        m.id === materialId
+          ? {
+              ...m,
+              title: nextTitle,
+              categoryId: nextCat,
+              url: updates.url !== undefined ? updates.url.trim() : m.url,
+              reason: updates.reason !== undefined ? updates.reason.trim() : m.reason,
+              linkedTrackId:
+                updates.linkedTrackId !== undefined
+                  ? updates.linkedTrackId || undefined
+                  : m.linkedTrackId
+            }
+          : m
+      )
+    }
+  };
+}
+
+/**
+ * Memasukkan item List Materi Menarik menjadi Todo Belajar (dengan kategori & modul terhubung).
+ */
+export function promoteMaterialToStudyTodo(
+  state: StudyState,
+  materialId: string,
+  now: Date = new Date()
+): { ok: boolean; state: StudyState; todo?: StudyTodoItem; error?: string } {
+  const mat = state.materials.find((m) => m.id === materialId);
+  if (!mat) return { ok: false, state, error: 'Materi menarik tidak ditemukan.' };
+  const noteParts = [mat.reason, mat.url].filter(Boolean);
+  return addStudyTodo(
+    state,
+    {
+      title: mat.title,
+      categoryId: mat.categoryId,
+      note: noteParts.join(' — '),
+      linkedTrackId: mat.linkedTrackId
+    },
+    now
+  );
 }
 
 export function setMaterialStatus(
@@ -326,7 +437,8 @@ export function deleteStudyCategory(
 ): { ok: boolean; state: StudyState; error?: string } {
   const usedCount =
     state.todos.filter((t) => t.categoryId === categoryId).length +
-    state.materials.filter((m) => m.categoryId === categoryId).length;
+    state.materials.filter((m) => m.categoryId === categoryId).length +
+    (state.tracks ?? []).filter((tr) => tr.categoryId === categoryId).length;
 
   const res = deleteCategoryIfEmpty(state.categories, categoryId, usedCount);
   if (!res.ok) return { ok: false, state, error: res.error };
@@ -337,6 +449,55 @@ export function deleteStudyCategory(
   };
 }
 
+export interface TrackBindingMeta {
+  categoryId?: string;
+  linkedTodoId?: string;
+  linkedMaterialId?: string;
+}
+
+export function updateTrackBindings(
+  state: StudyState,
+  trackId: string,
+  meta: TrackBindingMeta,
+  now: Date = new Date()
+): StudyState {
+  const isoNow = now.toISOString();
+  const nextTracks = (state.tracks ?? []).map((t) =>
+    t.id === trackId
+      ? {
+          ...t,
+          categoryId: meta.categoryId !== undefined ? meta.categoryId || undefined : t.categoryId,
+          linkedTodoId:
+            meta.linkedTodoId !== undefined ? meta.linkedTodoId || undefined : t.linkedTodoId,
+          linkedMaterialId:
+            meta.linkedMaterialId !== undefined
+              ? meta.linkedMaterialId || undefined
+              : t.linkedMaterialId,
+          updatedAt: isoNow
+        }
+      : t
+  );
+
+  // Sinkronkan linkedTrackId di Todo/Materi target bila dihubungkan
+  const nextTodos = meta.linkedTodoId
+    ? state.todos.map((td) =>
+        td.id === meta.linkedTodoId ? { ...td, linkedTrackId: trackId, updatedAt: isoNow } : td
+      )
+    : state.todos;
+  const nextMaterials = meta.linkedMaterialId
+    ? state.materials.map((mt) =>
+        mt.id === meta.linkedMaterialId ? { ...mt, linkedTrackId: trackId } : mt
+      )
+    : state.materials;
+
+  return {
+    ...state,
+    tracks: nextTracks,
+    todos: nextTodos,
+    materials: nextMaterials
+  };
+}
+
 /**
  * Mengimpor Daftar Modul Kurikulum (===WELLBEING_ROADMAP_START===) dari AI
  * sehingga web bisa langsung menghasilkan prompt modul 1, 2, ..., N secara berurutan.
@@ -344,7 +505,8 @@ export function deleteStudyCategory(
 export function importAndSaveCurriculumRoadmap(
   state: StudyState,
   rawText: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  meta?: TrackBindingMeta
 ): {
   ok: boolean;
   state: StudyState;
@@ -362,19 +524,27 @@ export function importAndSaveCurriculumRoadmap(
     id: generateId('trk'),
     title: parsed.curriculumTitle,
     depthLevel: parsed.depthLevel ?? 'Umum',
+    categoryId: meta?.categoryId || undefined,
+    linkedTodoId: meta?.linkedTodoId || undefined,
+    linkedMaterialId: meta?.linkedMaterialId || undefined,
     roadmap: parsed.roadmap,
     modules: [],
     createdAt: isoNow,
     updatedAt: isoNow
   };
 
+  let nextState: StudyState = {
+    ...state,
+    tracks: [newTrack, ...tracks]
+  };
+  if (meta?.linkedTodoId || meta?.linkedMaterialId) {
+    nextState = updateTrackBindings(nextState, newTrack.id, meta, now);
+  }
+
   return {
     ok: true,
     track: newTrack,
-    state: {
-      ...state,
-      tracks: [newTrack, ...tracks]
-    }
+    state: nextState
   };
 }
 
@@ -385,7 +555,8 @@ export function importAndSaveCurriculumRoadmap(
 export function importStudyAiOutput(
   state: StudyState,
   rawText: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  meta?: TrackBindingMeta
 ): {
   ok: boolean;
   kind?: 'roadmap' | 'module';
@@ -398,7 +569,7 @@ export function importStudyAiOutput(
     /===WELLBEING_ROADMAP_START===/i.test(rawText) ||
     (/"modules"\s*:/.test(rawText) && !/"bagian_materi"\s*:/.test(rawText))
   ) {
-    const res = importAndSaveCurriculumRoadmap(state, rawText, now);
+    const res = importAndSaveCurriculumRoadmap(state, rawText, now, meta);
     return { ...res, kind: 'roadmap' };
   }
   const modRes = importAndSaveStudyModule(state, rawText, now);

@@ -17,6 +17,7 @@ export interface StudyTodoItem {
   title: string;
   categoryId: string;
   note: string;
+  linkedTrackId?: string;
   status: StudyTodoStatus;
   createdAt: string;
   updatedAt: string;
@@ -30,6 +31,7 @@ export interface InterestingMaterial {
   categoryId: string;
   url: string;
   reason: string;
+  linkedTrackId?: string;
   status: MaterialStatus;
   createdAt: string;
 }
@@ -68,6 +70,9 @@ export interface SavedCurriculumTrack {
   id: string;
   title: string;
   depthLevel: string;
+  categoryId?: string;
+  linkedTodoId?: string;
+  linkedMaterialId?: string;
   roadmap: ModuleRoadmapItem[];
   modules: SavedStudyModule[];
   createdAt: string;

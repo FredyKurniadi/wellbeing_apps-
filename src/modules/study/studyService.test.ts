@@ -17,9 +17,13 @@ import {
   deleteStudyCategory,
   importAndSaveStudyModule,
   importStudyAiOutput,
+  promoteMaterialToStudyTodo,
   recordPomodoroSession,
   sendStudyTodoToPlanner,
-  toggleModuleSessionCompleted
+  toggleModuleSessionCompleted,
+  updateInterestingMaterial,
+  updateStudyTodo,
+  updateTrackBindings
 } from './studyService';
 import type { StudyState } from './types';
 
@@ -269,5 +273,70 @@ describe('studyService', () => {
     );
     expect(res.ok).toBe(true);
     expect(res.state.materials).toHaveLength(1);
+  });
+
+  it('mengedit materi menarik & todo, mengubah materi menjadi todo, dan mengikat modul ke kategori + judul', () => {
+    // 1. Tambah & edit materi menarik
+    let state = addInterestingMaterial(
+      emptyState,
+      { title: 'Aljabar Linear MIT', categoryId: 'scat_general', reason: 'Dasar ML' },
+      now
+    ).state;
+    const matId = state.materials[0].id;
+    const editedMat = updateInterestingMaterial(state, matId, {
+      title: 'Aljabar Linear 18.06 MIT',
+      reason: 'Fondasi matriks & eigen'
+    });
+    expect(editedMat.ok).toBe(true);
+    state = editedMat.state;
+    expect(state.materials[0].title).toBe('Aljabar Linear 18.06 MIT');
+
+    // 2. Masukkan materi menarik ke Todo Belajar, lalu edit Todo tersebut
+    const promoted = promoteMaterialToStudyTodo(state, matId, now);
+    expect(promoted.ok).toBe(true);
+    state = promoted.state;
+    expect(state.todos).toHaveLength(1);
+    const todoId = state.todos[0].id;
+
+    const editedTodo = updateStudyTodo(
+      state,
+      todoId,
+      { title: 'Tonton Kuliah Aljabar Linear Bab 1', note: 'Catat sifat determinan' },
+      now
+    );
+    expect(editedTodo.ok).toBe(true);
+    state = editedTodo.state;
+    expect(state.todos[0].title).toBe('Tonton Kuliah Aljabar Linear Bab 1');
+
+    // 3. Import roadmap dengan ikatan kategori & judul Todo -> sinkron dua arah
+    const roadmapText = `===WELLBEING_ROADMAP_START===
+{
+  "format": "wellbeing_roadmap_v1",
+  "kurikulum": "Aljabar Linear Dasar",
+  "kedalaman": "Kuliah S1",
+  "modules": [
+    { "sesi_ke": 1, "judul": "Vektor & Ruang Vektor", "ringkasan": "Konsep dasar" }
+  ]
+}
+===WELLBEING_ROADMAP_END===`;
+    const imported = importStudyAiOutput(state, roadmapText, now, {
+      categoryId: 'scat_general',
+      linkedTodoId: todoId
+    });
+    expect(imported.ok).toBe(true);
+    state = imported.state;
+    expect(state.tracks?.[0].categoryId).toBe('scat_general');
+    expect(state.tracks?.[0].linkedTodoId).toBe(todoId);
+    expect(state.todos[0].linkedTrackId).toBe(state.tracks?.[0].id);
+
+    // Update binding ke materi menarik
+    state = updateTrackBindings(state, state.tracks![0].id, {
+      linkedMaterialId: matId
+    }, now);
+    expect(state.materials[0].linkedTrackId).toBe(state.tracks![0].id);
+
+    // Kategori yang masih dipakai modul tidak boleh dihapus
+    const blocked = deleteStudyCategory(state, 'scat_general');
+    expect(blocked.ok).toBe(false);
   });
 });
