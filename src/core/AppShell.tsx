@@ -1,0 +1,294 @@
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  HardDrive,
+  HelpCircle,
+  Moon,
+  Sun
+} from 'lucide-react';
+import { appModuleRegistry, type FeatureModule } from '@core/moduleRegistry';
+import { BackupModal } from '@core/BackupModal';
+import { GuideModal } from '@core/GuideModal';
+import {
+  applyThemeToDocument,
+  loadThemeMode,
+  saveThemeMode,
+  toggleThemeMode,
+  type ThemeMode
+} from '@shared/theme/themeService';
+
+export function AppShell() {
+  const modules = appModuleRegistry.getAll();
+  const [selectedModuleId, setSelectedModuleId] = useState<string>('hub');
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadThemeMode());
+
+  useEffect(() => {
+    applyThemeToDocument(themeMode);
+    saveThemeMode(themeMode);
+  }, [themeMode]);
+
+  // Sinkronkan tombol/gestur Back Android dengan navigasi Hub <-> Modul
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      const nextId =
+        event.state && typeof event.state.moduleId === 'string'
+          ? event.state.moduleId
+          : 'hub';
+      setSelectedModuleId(nextId);
+    };
+    window.addEventListener('popstate', handlePopState);
+    const handleOpenEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ moduleId?: string }>).detail;
+      if (detail?.moduleId) {
+        window.history.pushState({ moduleId: detail.moduleId }, '', `#${detail.moduleId}`);
+        setSelectedModuleId(detail.moduleId);
+        window.scrollTo({ top: 0 });
+      }
+    };
+    window.addEventListener('wellbeing:open-module', handleOpenEvent);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('wellbeing:open-module', handleOpenEvent);
+    };
+  }, []);
+
+  const currentModule =
+    selectedModuleId === 'hub'
+      ? undefined
+      : appModuleRegistry.getById(selectedModuleId);
+
+  const ActiveComponent = currentModule?.Component;
+  const isHome = !currentModule;
+
+  const handleOpenModule = (id: string) => {
+    if (id === selectedModuleId) return;
+    window.history.pushState({ moduleId: id }, '', `#${id}`);
+    setSelectedModuleId(id);
+    window.scrollTo({ top: 0 });
+  };
+
+  const handleBackToHub = () => {
+    if (window.history.state && window.history.state.moduleId) {
+      window.history.back();
+    } else {
+      setSelectedModuleId('hub');
+    }
+  };
+
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-slate-50 dark:bg-slate-950">
+      {/* Top Bar: Ringkas & Kontekstual */}
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-3 py-2.5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+        {isHome ? (
+          <div className="min-w-0 pl-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              Wellbeing Hub
+            </p>
+            <h1 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">
+              Beranda Aplikasi
+            </h1>
+          </div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleBackToHub}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:active:bg-slate-700"
+              aria-label="Kembali ke Beranda"
+              title="Kembali ke Beranda"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <h1 className="truncate text-base font-bold text-slate-900 dark:text-slate-100">
+              {currentModule.title}
+            </h1>
+          </div>
+        )}
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {isHome && (
+            <>
+              <button
+                type="button"
+                onClick={() => setThemeMode((m) => toggleThemeMode(m))}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:active:bg-slate-700"
+                aria-label="Ganti Tema Light atau Dark"
+                title={themeMode === 'dark' ? 'Switch ke Light Mode' : 'Switch ke Dark Mode'}
+              >
+                {themeMode === 'dark' ? (
+                  <Sun className="h-5 w-5 text-amber-400" />
+                ) : (
+                  <Moon className="h-5 w-5 text-slate-700" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setBackupOpen(true)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:active:bg-slate-700"
+                aria-label="Backup dan Pulihkan Data"
+                title="Export / Import Data"
+              >
+                <HardDrive className="h-5 w-5" />
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:active:bg-slate-700"
+            aria-label="Panduan Penggunaan"
+            title="Panduan"
+          >
+            <HelpCircle className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 px-4 pb-24 pt-4" key={refreshTick}>
+        {ActiveComponent ? (
+          <ActiveComponent />
+        ) : (
+          <HubView
+            modules={modules}
+            themeMode={themeMode}
+            onSelectModule={handleOpenModule}
+            onToggleTheme={() => setThemeMode((m) => toggleThemeMode(m))}
+            onOpenBackup={() => setBackupOpen(true)}
+            onOpenGuide={() => setGuideOpen(true)}
+          />
+        )}
+      </main>
+
+      <BackupModal
+        open={backupOpen}
+        onClose={() => setBackupOpen(false)}
+        onImported={() => setRefreshTick((t) => t + 1)}
+      />
+
+      <GuideModal
+        open={guideOpen}
+        activeModuleId={selectedModuleId}
+        onClose={() => setGuideOpen(false)}
+      />
+    </div>
+  );
+}
+
+interface HubViewProps {
+  modules: readonly FeatureModule[];
+  themeMode: ThemeMode;
+  onSelectModule: (id: string) => void;
+  onToggleTheme: () => void;
+  onOpenBackup: () => void;
+  onOpenGuide: () => void;
+}
+
+function HubView({
+  modules,
+  themeMode,
+  onSelectModule,
+  onToggleTheme,
+  onOpenBackup,
+  onOpenGuide
+}: HubViewProps) {
+  return (
+    <div className="space-y-5">
+      {/* Banner Ringkas */}
+      <div className="rounded-2xl bg-slate-900 p-4 text-white shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-medium text-sky-300">Offline-First • Lokal di HP</p>
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-sky-200 active:bg-slate-700"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            <span>Cara Pakai</span>
+          </button>
+        </div>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
+          Pilih aplikasi di bawah untuk membukanya secara fokus dan terpisah.
+        </p>
+      </div>
+
+      {/* App Launcher Grid (2 Kolom Mobile-First) */}
+      <section className="space-y-2.5">
+        <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-slate-500">
+          Daftar Aplikasi ({modules.filter((m) => m.status === 'active').length})
+        </h2>
+        <div className="grid grid-cols-2 gap-3">
+          {modules.map((mod) => {
+            const Icon = mod.icon;
+            const isActive = mod.status === 'active';
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                disabled={!isActive}
+                onClick={() => isActive && onSelectModule(mod.id)}
+                className={`flex min-h-[132px] flex-col items-start justify-between rounded-2xl border p-4 text-left transition-all ${
+                  isActive
+                    ? 'border-slate-200 bg-white shadow-xs active:scale-[0.98] active:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:active:bg-slate-800'
+                    : 'border-slate-200/60 bg-slate-100/70 opacity-65 dark:border-slate-800/60 dark:bg-slate-900/50'
+                }`}
+              >
+                <div
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${mod.accentColor}`}
+                >
+                  <Icon className="h-6 w-6" />
+                </div>
+                <div className="mt-3 w-full">
+                  <h3 className="text-sm font-bold leading-snug text-slate-900 dark:text-slate-100">
+                    {mod.title}
+                  </h3>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                    {mod.description}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Pengaturan Global di Homepage */}
+      <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+        <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          Pengaturan Aplikasi
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          >
+            {themeMode === 'dark' ? (
+              <>
+                <Sun className="h-4 w-4 text-amber-400" />
+                <span>Light Mode</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-4 w-4 text-slate-700" />
+                <span>Dark Mode</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenBackup}
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          >
+            <HardDrive className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <span>Export / Import</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

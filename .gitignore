@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Production web build
+dist/
+
+# Android / Capacitor build outputs
+android/.gradle/
+android/app/build/
+android/build/
+android/captures/
+android/local.properties
+*.iml
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

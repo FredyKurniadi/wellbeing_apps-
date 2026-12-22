@@ -1,0 +1,516 @@
+import {
+  addCategory,
+  deleteCategoryIfEmpty,
+  generateId,
+  type Category
+} from '@shared/categories/categoryService';
+import { getTodayIsoDate } from '@shared/date/dateUtils';
+import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
+import {
+  addTodoItem,
+  createScheduleItems,
+  loadPlannerState,
+  savePlannerState
+} from '@modules/planner/plannerService';
+import {
+  parseImportedModuleJson,
+  parseImportedRoadmapJson
+} from './promptGenerator';
+import type {
+  InterestingMaterial,
+  MaterialStatus,
+  PomodoroSession,
+  SavedCurriculumTrack,
+  StudyState,
+  StudyTodoItem,
+  StudyTodoStatus
+} from './types';
+
+export const STUDY_STORAGE_KEY = 'study_v1';
+
+export const DEFAULT_STUDY_CATEGORIES: Category[] = [
+  { id: 'scat_tech', name: 'Teknologi & Coding', createdAt: '2026-12-17T00:00:00.000Z' },
+  { id: 'scat_finance', name: 'Keuangan & Bisnis', createdAt: '2026-12-17T00:00:00.000Z' },
+  { id: 'scat_general', name: 'Pengetahuan Umum', createdAt: '2026-12-17T00:00:00.000Z' }
+];
+
+export function loadStudyState(
+  storage: StorageAdapter = defaultStorage
+): StudyState {
+  const saved = storage.getItem<StudyState | null>(STUDY_STORAGE_KEY, null);
+  if (
+    !saved ||
+    !Array.isArray(saved.categories) ||
+    !Array.isArray(saved.sessions) ||
+    !Array.isArray(saved.todos) ||
+    !Array.isArray(saved.materials)
+  ) {
+    return {
+      categories: [...DEFAULT_STUDY_CATEGORIES],
+      sessions: [],
+      todos: [],
+      materials: []
+    };
+  }
+  return {
+    ...saved,
+    tracks: Array.isArray(saved.tracks) ? saved.tracks : []
+  };
+}
+
+export function saveStudyState(
+  state: StudyState,
+  storage: StorageAdapter = defaultStorage
+): void {
+  storage.setItem(STUDY_STORAGE_KEY, state);
+}
+
+export function recordPomodoroSession(
+  state: StudyState,
+  params: { topic: string; focusMinutes: number; breakMinutes: number },
+  now: Date = new Date()
+): StudyState {
+  const session: PomodoroSession = {
+    id: generateId('pom'),
+    topic: params.topic.trim() || 'Sesi Fokus Belajar',
+    focusMinutes: params.focusMinutes,
+    breakMinutes: params.breakMinutes,
+    date: getTodayIsoDate(now),
+    completedAt: now.toISOString()
+  };
+
+  return {
+    ...state,
+    sessions: [session, ...state.sessions]
+  };
+}
+
+function resolveStudyCategory(
+  categories: readonly Category[],
+  categoryId?: string,
+  newCategoryName?: string,
+  now: Date = new Date()
+): { ok: boolean; categories: Category[]; categoryId: string; error?: string } {
+  let nextCategories = [...categories];
+  let targetId = categoryId ?? '';
+
+  if (newCategoryName !== undefined) {
+    const res = addCategory(categories, newCategoryName, now);
+    if (!res.ok && res.category) {
+      targetId = res.category.id;
+    } else if (!res.ok || !res.category) {
+      return {
+        ok: false,
+        categories: nextCategories,
+        categoryId: '',
+        error: res.error ?? 'Gagal membuat kategori.'
+      };
+    } else {
+      nextCategories = res.categories;
+      targetId = res.category.id;
+    }
+  }
+
+  if (!nextCategories.some((c) => c.id === targetId)) {
+    return {
+      ok: false,
+      categories: nextCategories,
+      categoryId: '',
+      error: 'Silakan pilih kategori terlebih dahulu.'
+    };
+  }
+
+  return { ok: true, categories: nextCategories, categoryId: targetId };
+}
+
+export function addStudyTodo(
+  state: StudyState,
+  input: {
+    title: string;
+    categoryId?: string;
+    newCategoryName?: string;
+    note?: string;
+  },
+  now: Date = new Date()
+): { ok: boolean; state: StudyState; todo?: StudyTodoItem; error?: string } {
+  const title = input.title.trim();
+  if (!title) {
+    return { ok: false, state, error: 'Judul todo belajar tidak boleh kosong.' };
+  }
+
+  const catRes = resolveStudyCategory(
+    state.categories,
+    input.categoryId,
+    input.newCategoryName,
+    now
+  );
+  if (!catRes.ok) return { ok: false, state, error: catRes.error };
+
+  const isoNow = now.toISOString();
+  const todo: StudyTodoItem = {
+    id: generateId('stodo'),
+    title,
+    categoryId: catRes.categoryId,
+    note: (input.note ?? '').trim(),
+    status: 'active',
+    createdAt: isoNow,
+    updatedAt: isoNow
+  };
+
+  return {
+    ok: true,
+    todo,
+    state: {
+      ...state,
+      categories: catRes.categories,
+      todos: [todo, ...state.todos]
+    }
+  };
+}
+
+export function setStudyTodoStatus(
+  state: StudyState,
+  todoId: string,
+  status: StudyTodoStatus,
+  now: Date = new Date()
+): StudyState {
+  const isoNow = now.toISOString();
+  return {
+    ...state,
+    todos: state.todos.map((t) =>
+      t.id === todoId ? { ...t, status, updatedAt: isoNow } : t
+    )
+  };
+}
+
+export function deleteStudyTodo(state: StudyState, todoId: string): StudyState {
+  return {
+    ...state,
+    todos: state.todos.filter((t) => t.id !== todoId)
+  };
+}
+
+/**
+ * Mengirim Study Todo ke modul Planner (sebagai Todo Umum atau Jadwal).
+ */
+export function sendStudyTodoToPlanner(
+  studyState: StudyState,
+  todoId: string,
+  target:
+    | { mode: 'todo' }
+    | { mode: 'schedule'; date: string; startTime: string; endTime: string },
+  storage: StorageAdapter = defaultStorage,
+  now: Date = new Date()
+): { ok: boolean; studyState: StudyState; error?: string } {
+  const todo = studyState.todos.find((t) => t.id === todoId);
+  if (!todo) {
+    return { ok: false, studyState, error: 'Todo belajar tidak ditemukan.' };
+  }
+
+  const plannerState = loadPlannerState(storage);
+  const categoryName =
+    studyState.categories.find((c) => c.id === todo.categoryId)?.name ?? 'Belajar';
+
+  if (target.mode === 'todo') {
+    const res = addTodoItem(
+      plannerState,
+      {
+        title: `[Belajar] ${todo.title}`,
+        newCategoryName: categoryName,
+        note: todo.note
+      },
+      now
+    );
+    if (!res.ok) return { ok: false, studyState, error: res.error };
+    savePlannerState(res.state, storage);
+  } else {
+    const res = createScheduleItems(
+      plannerState,
+      {
+        title: `[Belajar] ${todo.title}`,
+        newCategoryName: categoryName,
+        startDate: target.date,
+        startTime: target.startTime,
+        endTime: target.endTime,
+        note: todo.note,
+        recurrence: 'once'
+      },
+      now
+    );
+    if (!res.ok) return { ok: false, studyState, error: res.error };
+    savePlannerState(res.state, storage);
+  }
+
+  return {
+    ok: true,
+    studyState: deleteStudyTodo(studyState, todoId)
+  };
+}
+
+export function addInterestingMaterial(
+  state: StudyState,
+  input: {
+    title: string;
+    categoryId?: string;
+    newCategoryName?: string;
+    url?: string;
+    reason?: string;
+  },
+  now: Date = new Date()
+): {
+  ok: boolean;
+  state: StudyState;
+  material?: InterestingMaterial;
+  error?: string;
+} {
+  const title = input.title.trim();
+  if (!title) {
+    return { ok: false, state, error: 'Judul materi tidak boleh kosong.' };
+  }
+
+  const catRes = resolveStudyCategory(
+    state.categories,
+    input.categoryId,
+    input.newCategoryName,
+    now
+  );
+  if (!catRes.ok) return { ok: false, state, error: catRes.error };
+
+  const material: InterestingMaterial = {
+    id: generateId('mat'),
+    title,
+    categoryId: catRes.categoryId,
+    url: (input.url ?? '').trim(),
+    reason: (input.reason ?? '').trim(),
+    status: 'wishlist',
+    createdAt: now.toISOString()
+  };
+
+  return {
+    ok: true,
+    material,
+    state: {
+      ...state,
+      categories: catRes.categories,
+      materials: [material, ...state.materials]
+    }
+  };
+}
+
+export function setMaterialStatus(
+  state: StudyState,
+  materialId: string,
+  status: MaterialStatus
+): StudyState {
+  return {
+    ...state,
+    materials: state.materials.map((m) =>
+      m.id === materialId ? { ...m, status } : m
+    )
+  };
+}
+
+export function deleteInterestingMaterial(
+  state: StudyState,
+  materialId: string
+): StudyState {
+  return {
+    ...state,
+    materials: state.materials.filter((m) => m.id !== materialId)
+  };
+}
+
+export function deleteStudyCategory(
+  state: StudyState,
+  categoryId: string
+): { ok: boolean; state: StudyState; error?: string } {
+  const usedCount =
+    state.todos.filter((t) => t.categoryId === categoryId).length +
+    state.materials.filter((m) => m.categoryId === categoryId).length;
+
+  const res = deleteCategoryIfEmpty(state.categories, categoryId, usedCount);
+  if (!res.ok) return { ok: false, state, error: res.error };
+
+  return {
+    ok: true,
+    state: { ...state, categories: res.categories }
+  };
+}
+
+/**
+ * Mengimpor Daftar Modul Kurikulum (===WELLBEING_ROADMAP_START===) dari AI
+ * sehingga web bisa langsung menghasilkan prompt modul 1, 2, ..., N secara berurutan.
+ */
+export function importAndSaveCurriculumRoadmap(
+  state: StudyState,
+  rawText: string,
+  now: Date = new Date()
+): {
+  ok: boolean;
+  state: StudyState;
+  track?: SavedCurriculumTrack;
+  error?: string;
+} {
+  const parsed = parseImportedRoadmapJson(rawText);
+  if (!parsed.ok || !parsed.roadmap || !parsed.curriculumTitle) {
+    return { ok: false, state, error: parsed.error ?? 'Gagal mengimpor daftar modul.' };
+  }
+
+  const tracks = state.tracks ?? [];
+  const isoNow = now.toISOString();
+  const newTrack: SavedCurriculumTrack = {
+    id: generateId('trk'),
+    title: parsed.curriculumTitle,
+    depthLevel: parsed.depthLevel ?? 'Umum',
+    roadmap: parsed.roadmap,
+    modules: [],
+    createdAt: isoNow,
+    updatedAt: isoNow
+  };
+
+  return {
+    ok: true,
+    track: newTrack,
+    state: {
+      ...state,
+      tracks: [newTrack, ...tracks]
+    }
+  };
+}
+
+/**
+ * Auto-detect: jika teks berisi WELLBEING_ROADMAP_START -> simpan sebagai kurikulum baru;
+ * jika berisi WELLBEING_MODULE_START -> simpan isi modul ke kurikulum.
+ */
+export function importStudyAiOutput(
+  state: StudyState,
+  rawText: string,
+  now: Date = new Date()
+): {
+  ok: boolean;
+  kind?: 'roadmap' | 'module';
+  state: StudyState;
+  track?: SavedCurriculumTrack;
+  sessionNumber?: number;
+  error?: string;
+} {
+  if (
+    /===WELLBEING_ROADMAP_START===/i.test(rawText) ||
+    (/"modules"\s*:/.test(rawText) && !/"bagian_materi"\s*:/.test(rawText))
+  ) {
+    const res = importAndSaveCurriculumRoadmap(state, rawText, now);
+    return { ...res, kind: 'roadmap' };
+  }
+  const modRes = importAndSaveStudyModule(state, rawText, now);
+  return { ...modRes, kind: 'module' };
+}
+
+/**
+ * Mengimpor output JSON modul dari AI dan menyimpannya ke Perpustakaan Kurikulum lokal.
+ * Jika kurikulum dengan judul yang sama sudah ada, sesi baru ditambahkan/diperbarui di dalamnya.
+ */
+export function importAndSaveStudyModule(
+  state: StudyState,
+  rawText: string,
+  now: Date = new Date()
+): {
+  ok: boolean;
+  state: StudyState;
+  track?: SavedCurriculumTrack;
+  sessionNumber?: number;
+  error?: string;
+} {
+  const parsed = parseImportedModuleJson(rawText, now);
+  if (!parsed.ok || !parsed.module || !parsed.curriculumTitle) {
+    return { ok: false, state, error: parsed.error ?? 'Gagal mengimpor modul.' };
+  }
+
+  const tracks = state.tracks ?? [];
+  const isoNow = now.toISOString();
+  const existingIdx = tracks.findIndex(
+    (t) => t.title.toLowerCase() === parsed.curriculumTitle!.toLowerCase()
+  );
+
+  let updatedTrack: SavedCurriculumTrack;
+  let nextTracks: SavedCurriculumTrack[];
+
+  if (existingIdx >= 0) {
+    const existing = tracks[existingIdx];
+    const filteredModules = existing.modules.filter(
+      (m) => m.sessionNumber !== parsed.module!.sessionNumber
+    );
+    const mergedModules = [...filteredModules, parsed.module].sort(
+      (a, b) => a.sessionNumber - b.sessionNumber
+    );
+    updatedTrack = {
+      ...existing,
+      roadmap:
+        parsed.roadmap && parsed.roadmap.length > 0
+          ? parsed.roadmap
+          : existing.roadmap,
+      modules: mergedModules,
+      updatedAt: isoNow
+    };
+    nextTracks = tracks.map((t, idx) => (idx === existingIdx ? updatedTrack : t));
+  } else {
+    updatedTrack = {
+      id: generateId('trk'),
+      title: parsed.curriculumTitle,
+      depthLevel: parsed.depthLevel ?? 'Umum',
+      roadmap:
+        parsed.roadmap && parsed.roadmap.length > 0
+          ? parsed.roadmap
+          : [
+              {
+                sesiKe: parsed.module.sessionNumber,
+                judul: parsed.module.title,
+                ringkasan: ''
+              }
+            ],
+      modules: [parsed.module],
+      createdAt: isoNow,
+      updatedAt: isoNow
+    };
+    nextTracks = [updatedTrack, ...tracks];
+  }
+
+  return {
+    ok: true,
+    track: updatedTrack,
+    sessionNumber: parsed.module.sessionNumber,
+    state: {
+      ...state,
+      tracks: nextTracks
+    }
+  };
+}
+
+export function toggleModuleSessionCompleted(
+  state: StudyState,
+  trackId: string,
+  sessionNumber: number
+): StudyState {
+  const tracks = state.tracks ?? [];
+  return {
+    ...state,
+    tracks: tracks.map((t) =>
+      t.id === trackId
+        ? {
+            ...t,
+            modules: t.modules.map((m) =>
+              m.sessionNumber === sessionNumber
+                ? { ...m, completed: !m.completed }
+                : m
+            )
+          }
+        : t
+    )
+  };
+}
+
+export function deleteStudyTrack(state: StudyState, trackId: string): StudyState {
+  return {
+    ...state,
+    tracks: (state.tracks ?? []).filter((t) => t.id !== trackId)
+  };
+}

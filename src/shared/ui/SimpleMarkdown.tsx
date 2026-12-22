@@ -1,0 +1,340 @@
+import { useState, type ReactNode } from 'react';
+import katex from 'katex';
+import { Check, Copy } from 'lucide-react';
+import { copyTextToClipboard } from '@shared/ui/clipboard';
+
+interface SimpleMarkdownProps {
+  content: string;
+}
+
+function renderLatexHtml(tex: string, displayMode: boolean): string {
+  try {
+    return katex.renderToString(tex.trim(), {
+      displayMode,
+      throwOnError: false,
+      strict: false
+    });
+  } catch {
+    return tex;
+  }
+}
+
+function renderInline(text: string): ReactNode[] {
+  // Split inline math ($...$ or \(...\)), inline code `...`, and bold **...**
+  const tokens = text.split(
+    /(\\\([\s\S]+?\\\)|\$[^$\n]+?\$|`[^`]+`|\*\*[^*]+\*\*)/g
+  );
+  return tokens.map((token, idx) => {
+    if (
+      (token.startsWith('\\(') && token.endsWith('\\)')) ||
+      (token.startsWith('$') && token.endsWith('$') && token.length >= 2)
+    ) {
+      const tex = token.startsWith('\\(')
+        ? token.slice(2, -2)
+        : token.slice(1, -1);
+      return (
+        <span
+          key={idx}
+          className="inline-block align-middle"
+          dangerouslySetInnerHTML={{ __html: renderLatexHtml(tex, false) }}
+        />
+      );
+    }
+    if (token.startsWith('`') && token.endsWith('`') && token.length >= 2) {
+      return (
+        <code
+          key={idx}
+          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[12px] text-violet-700 dark:bg-slate-800 dark:text-violet-300"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    if (token.startsWith('**') && token.endsWith('**') && token.length >= 4) {
+      return (
+        <strong key={idx} className="font-bold text-slate-900 dark:text-white">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    }
+    return token;
+  });
+}
+
+function CodeBlock({ language, code }: { language: string; code: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    const ok = await copyTextToClipboard(code);
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    }
+  };
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+      <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-3 py-1.5 text-[11px] text-slate-400">
+        <span className="font-mono font-semibold uppercase">
+          {language || 'code'}
+        </span>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium text-slate-200 hover:bg-slate-800"
+        >
+          {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+          <span>{copied ? 'Tersalin' : 'Salin'}</span>
+        </button>
+      </div>
+      <pre className="overflow-x-auto p-3 font-mono text-xs leading-relaxed text-slate-100">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+function parseTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cell.trim());
+}
+
+/**
+ * Renderer Markdown + LaTeX (KaTeX) + Code Block ringan untuk materi belajar offline.
+ * Mendukung heading, list, tabel, blok kode (dengan tombol salin), serta math inline/display.
+ */
+export function SimpleMarkdown({ content }: SimpleMarkdownProps) {
+  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  const blocks: ReactNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      i++;
+      continue;
+    }
+
+    // Display Math block: $$ ... $$ atau \[ ... \]
+    if (trimmed.startsWith('$$') || trimmed.startsWith('\\[')) {
+      const isBracket = trimmed.startsWith('\\[');
+      const endDelim = isBracket ? '\\]' : '$$';
+      const startLen = 2;
+
+      if (trimmed.endsWith(endDelim) && trimmed.length > 4) {
+        const tex = trimmed.slice(startLen, -2);
+        blocks.push(
+          <div
+            key={`math-${i}`}
+            className="overflow-x-auto py-2 text-center"
+            dangerouslySetInnerHTML={{ __html: renderLatexHtml(tex, true) }}
+          />
+        );
+        i++;
+        continue;
+      }
+
+      const mathLines: string[] = [trimmed.slice(startLen)];
+      i++;
+      while (i < lines.length && !lines[i].trim().endsWith(endDelim)) {
+        mathLines.push(lines[i]);
+        i++;
+      }
+      if (i < lines.length) {
+        const last = lines[i].trim();
+        mathLines.push(last.slice(0, last.length - 2));
+        i++;
+      }
+      blocks.push(
+        <div
+          key={`math-${i}`}
+          className="overflow-x-auto py-2 text-center"
+          dangerouslySetInnerHTML={{
+            __html: renderLatexHtml(mathLines.join('\n'), true)
+          }}
+        />
+      );
+      continue;
+    }
+
+    // Fenced code block ```lang
+    if (trimmed.startsWith('```')) {
+      const language = trimmed.slice(3).trim();
+      const codeLines: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      i++;
+      blocks.push(
+        <CodeBlock key={`code-${i}`} language={language} code={codeLines.join('\n')} />
+      );
+      continue;
+    }
+
+    // Markdown table
+    if (
+      trimmed.startsWith('|') &&
+      i + 1 < lines.length &&
+      /^\|?[\s:-]+\|/.test(lines[i + 1].trim())
+    ) {
+      const headers = parseTableRow(lines[i]);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        rows.push(parseTableRow(lines[i]));
+        i++;
+      }
+      blocks.push(
+        <div
+          key={`tbl-${i}`}
+          className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700"
+        >
+          <table className="w-full border-collapse text-left text-xs">
+            <thead className="bg-slate-100 dark:bg-slate-800">
+              <tr>
+                {headers.map((h, idx) => (
+                  <th
+                    key={idx}
+                    className="border-b border-slate-200 px-3 py-2 font-bold text-slate-900 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    {renderInline(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rIdx) => (
+                <tr
+                  key={rIdx}
+                  className="border-b border-slate-100 last:border-b-0 dark:border-slate-800"
+                >
+                  {headers.map((_, cIdx) => (
+                    <td
+                      key={cIdx}
+                      className="px-3 py-2 text-slate-700 dark:text-slate-300"
+                    >
+                      {renderInline(row[cIdx] ?? '')}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+
+    // Headings
+    if (trimmed.startsWith('### ')) {
+      blocks.push(
+        <h4
+          key={`h3-${i}`}
+          className="pt-1 text-sm font-bold text-slate-900 dark:text-white"
+        >
+          {renderInline(trimmed.slice(4))}
+        </h4>
+      );
+      i++;
+      continue;
+    }
+    if (trimmed.startsWith('## ') || trimmed.startsWith('# ')) {
+      const text = trimmed.replace(/^#+\s+/, '');
+      blocks.push(
+        <h3
+          key={`h2-${i}`}
+          className="pt-1.5 text-base font-bold text-slate-900 dark:text-white"
+        >
+          {renderInline(text)}
+        </h3>
+      );
+      i++;
+      continue;
+    }
+
+    // Blockquote
+    if (trimmed.startsWith('> ')) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith('> ')) {
+        quoteLines.push(lines[i].trim().slice(2));
+        i++;
+      }
+      blocks.push(
+        <blockquote
+          key={`q-${i}`}
+          className="border-l-2 border-violet-500 pl-3 text-xs italic leading-relaxed text-slate-600 dark:text-slate-300"
+        >
+          {renderInline(quoteLines.join(' '))}
+        </blockquote>
+      );
+      continue;
+    }
+
+    // Unordered list
+    if (/^[-*]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*]\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ul key={`ul-${i}`} className="list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
+          {items.map((it, idx) => (
+            <li key={idx}>{renderInline(it)}</li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    // Ordered list
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ol key={`ol-${i}`} className="list-decimal space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
+          {items.map((it, idx) => (
+            <li key={idx}>{renderInline(it)}</li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+
+    // Paragraph
+    const paraLines: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !lines[i].trim().startsWith('#') &&
+      !lines[i].trim().startsWith('```') &&
+      !lines[i].trim().startsWith('$$') &&
+      !lines[i].trim().startsWith('\\[') &&
+      !lines[i].trim().startsWith('|') &&
+      !lines[i].trim().startsWith('> ') &&
+      !/^[-*]\s+/.test(lines[i].trim()) &&
+      !/^\d+\.\s+/.test(lines[i].trim())
+    ) {
+      paraLines.push(lines[i].trim());
+      i++;
+    }
+    blocks.push(
+      <p key={`p-${i}`} className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+        {renderInline(paraLines.join(' '))}
+      </p>
+    );
+  }
+
+  return <div className="space-y-3">{blocks}</div>;
+}

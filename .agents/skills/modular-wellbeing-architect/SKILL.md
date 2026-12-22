@@ -1,0 +1,41 @@
+---
+name: modular-wellbeing-architect
+description: >-
+  Use this skill when designing, scaffolding, implementing, or auditing modules
+  and shared core components in wellbeing_apps/ to ensure mobile-first UX,
+  clean modular boundaries, zero duplication, and validated requirements.
+---
+
+# Modular Wellbeing Architect Skill
+
+Gunakan prosedur ini setiap kali merancang, menambah, atau mengaudit modul di `wellbeing_apps/`.
+
+## Langkah Wajib Awal Sesi
+1. Baca [TODO.md](../../../TODO.md) untuk mengetahui fase aktif saat ini.
+2. Baca [DESIGN.md](../../../DESIGN.md) untuk bagian modul yang sedang dikerjakan.
+3. Periksa [QUESTIONS.md](../../../QUESTIONS.md) apakah masih ada pertanyaan krusial berstatus belum dijawab untuk modul tersebut. Jika ada keputusan teknis/produk yang memblokir implementasi, **jangan menebak** — minta validasi pengguna terlebih dahulu.
+
+## Daftar Periksa Desain & Implementasi Modul
+
+### 1. Pemisahan *Shared Core* vs *Feature Module*
+- **Cek sebelum membuat utilitas/komponen baru:** Apakah komponen/fungsi ini bisa dipakai modul lain (mis. *date range filter*, *category picker/manager*, *currency/number formatter*, *empty state*, *confirmation dialog*, *local storage repository*)?
+  - Jika **YA** → letakkan di `core/` atau `shared/` dan buat generik (terparameterisasi).
+  - Jika **SPESIFIK MODUL** → letakkan di dalam folder `modules/<nama_modul>/`.
+- Pastikan tidak ada *cross-module tight coupling* (modul A tidak boleh mengimpor internal state modul B secara langsung; gunakan kontrak/event atau *shared service* jika memang perlu integrasi).
+
+### 2. Standar UX Mobile-First
+- Navigasi utama nyaman dijangkau satu tangan (*bottom bar* / *fab* / *tab*).
+- Input data harian (seperti mencatat *lesson learnt* atau transaksi cepat) harus minim ketukan (*quick-add flow*).
+- Tanggal default otomatis terisi hari ini (tidak memaksa pengguna mengetik tanggal manual untuk entri hari berjalan).
+- Pesan error & validasi jelas dan informatif (contoh: saat gagal menghapus kategori yang masih terpakai).
+
+### 3. Validasi Rancangan & Lingkup
+- Pastikan setiap fitur yang akan di-coding di `DESIGN.md` sudah berstatus `[ACCEPTED]`.
+- Fitur bertanda `[PENDING]` tidak boleh langsung diimplementasikan tanpa persetujuan pengguna, kecuali pengguna secara eksplisit menyetujuinya.
+- Fitur bertanda *Future Enhancement* (seperti kalkulasi inflasi/PV/DCF) dicatat di backlog `TODO.md`, bukan di-coding prematur.
+
+### 4. Verifikasi Kualitas & Sinkronisasi Panduan Sebelum Menandai Selesai
+- Jalankan unit test untuk *business logic* dan validasi (mis. aturan hapus kategori, kalkulasi saldo/hutang, filter tanggal).
+- Jalankan *linter* / *type-check* / *build* sesuai tech stack yang dipilih tanpa error.
+- **Cek Panduan & Dokumentasi:** Pastikan panduan penggunaan kontekstual di [src/core/GuideModal.tsx](../../../src/core/GuideModal.tsx) (serta panduan in-app modul terkait jika ada) dan [DESIGN.md](../../../DESIGN.md) sudah diperbarui mengikuti perubahan fitur/alur terbaru.
+- Perbarui `TODO.md` (`[ ]` → `[x]`) hanya setelah verifikasi lulus.

@@ -1,0 +1,89 @@
+# TODO List Proyek `wellbeing_apps/`
+
+Daftar tugas terstruktur untuk pengembangan bertahap **satu per satu**.
+Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai pekerjaan baru.
+
+---
+
+## Fase 0: Validasi Rancangan & Keputusan Arsitektur (Aktif Sekarang)
+- [x] Membaca dan merapikan rancangan awal dari [readme.md](./readme.md) ke [DESIGN.md](./DESIGN.md).
+- [x] Membuat aturan proyek ([GEMINI.md](./GEMINI.md)) dan skill proyek ([modular-wellbeing-architect](./.agents/skills/modular-wellbeing-architect/SKILL.md)).
+- [x] Menyusun pertanyaan klarifikasi di [QUESTIONS.md](./QUESTIONS.md).
+- [x] **Menunggu Pengguna:** Mengisi jawaban di [QUESTIONS.md](./QUESTIONS.md) (tech stack HP, storage, dan validasi poin `[PENDING]`).
+- [x] Memperbarui status `[PENDING]` → `[ACCEPTED]` / `[REJECTED]` di [DESIGN.md](./DESIGN.md) berdasarkan jawaban pengguna.
+
+---
+
+## Fase 1: Setup Proyek & Fondasi *Shared Core*
+- [x] Inisialisasi proyek sesuai *tech stack* HP yang dipilih.
+- [x] Membangun *App Shell* mobile-first & *Module Registry* (halaman Hub daftar modul + navigasi).
+- [x] Membangun `shared/date`: helper tanggal hari ini otomatis & filter rentang waktu (`1D`, `1W`, `1M`).
+- [x] Membangun `shared/categories`: *Generic Category Manager* (tambah *on-the-fly*, edit, hapus dengan proteksi jika kategori masih terisi).
+- [x] Membangun `shared/storage`: abstraksi penyimpanan lokal + fitur export/import backup (jika offline-first).
+- [x] Membangun `shared/ui`: komponen mobile dasar (Quick-Add sheet, filter chips, dialog konfirmasi, empty state).
+- [x] Menulis & menjalankan unit test untuk *Shared Core* (`date`, `categories`, `storage`).
+
+---
+
+## Fase 2: Modul 1 — Lesson Learnt Harian
+- [x] Mendaftarkan modul `lesson_learnt` ke *Module Registry*.
+- [x] Implementasi model data & repository *Lesson Learnt* (menggunakan `shared/storage` & `shared/categories`).
+- [x] Implementasi UI *Quick Add* poin *lesson learnt* (tanggal otomatis hari ini + pilih/buat kategori baru).
+- [x] Implementasi filter `1 Hari Terakhir`, `1 Minggu Terakhir`, `1 Bulan Terakhir`.
+- [x] Implementasi aksi pindah kategori/item, duplikasi, edit/hapus (sesuai validasi), dan proteksi hapus kategori berisi.
+- [x] Menulis & menjalankan unit test penuh untuk Modul 1.
+
+---
+
+## Fase 3: Modul 2 — Pengeluaran & Pemasukan (Selesai & Terverifikasi)
+- [x] Mendaftarkan modul `finance` ke *Module Registry*.
+- [x] Implementasi model data transaksi terealisasi, opsi keputusan (*opportunity cost* log), dan hutang-piutang.
+- [x] Implementasi UI & logika Transaksi Terealisasi + Opsi Keputusan & Argumen (klasifikasi arus kas Operasi/Investasi/Pendanaan).
+- [x] Implementasi UI & logika Hutang-Piutang (tenggat & bunga opsional default kosong/0%, cicilan, rekap 2 sisi, sort berdasarkan nominal).
+- [x] Implementasi Dashboard & Charts (Trend waktu, Arus Kas Manajemen, Alokasi Kategori) dengan filter global + Editor Kategori + rumus di `GuideModal.tsx`.
+- [x] Menulis & menjalankan unit test penuh untuk kalkulasi & validasi Modul 2.
+
+---
+
+## Fase 4: Deploy PWA Publik & Halaman Donasi (Target Menjelang Tahun Baru)
+- [ ] Menambahkan bagian/halaman **Dukung / Sumbangan (Donasi)** di *App Shell* / *Side Drawer*.
+- [ ] Export backup JSON dari mode dev lokal (ikon hard drive di pojok kanan atas) jika sudah ada data yang ingin dipertahankan.
+- [ ] Deploy hasil build (`npm run build` → folder `dist/`) ke hosting statis gratis ber-HTTPS (Vercel / Cloudflare Pages / GitHub Pages) agar siapa pun bisa *install* PWA ke HP.
+- [ ] Buka URL HTTPS sekali di Chrome HP Android → ketuk `⋮` → **Tambahkan ke layar utama / Install app** agar berjalan 100% offline tanpa laptop menyala.
+- [ ] Import kembali file backup JSON ke aplikasi PWA yang sudah ter-install (karena `localStorage` terpisah per alamat/origin).
+
+---
+
+## Fase 3B: Modul — Baca Alkitab (Selesai & Terverifikasi)
+- [x] Membangun katalog 66 kitab (`bibleCatalog.ts`) lengkap dengan penulis, tahun penulisan, konteks sejarah, posisi geografis, dan generator hyperlink ayat.
+- [x] Membangun form Panduan Baca Alkitab deterministik (`bibleGuide.ts`).
+- [x] Membangun `bibleService.ts` (CRUD form catatan, multiple links eksternal, terjemahan opsional, progres 66 kitab, streak, filter 1D/1W/1M, search).
+- [x] Membangun UI mobile-first `BibleScreen.tsx` (Tab Catatan, Tab Progres 66 Kitab, Tab Panduan) & mendaftarkan modul ke `ModuleRegistry`.
+- [x] Menulis & menjalankan unit test penuh untuk Modul Baca Alkitab.
+
+---
+
+## Fase 3C: Modul — Penjadwalan & Todo Tidak Terjadwalkan (Selesai & Terverifikasi)
+- [x] Memperbarui `AppShell.tsx` menggunakan *collapsible left side drawer* (expand/minimize) menggantikan *bottom navigation bar*.
+- [x] Membangun `plannerService.ts` (jadwal sekali/berulang dengan tanggal mulai–akhir, deteksi bentrok, deteksi lewat waktu/overdue, filter rentang tanggal custom, todo backlog + sub-checklist, cancel/hapus, promote/demote).
+- [x] Membangun `PlannerScreen.tsx` (modul terpadu 2 tab: Jadwal & Todo, pemisahan aktif vs selesai/batal, validasi jadwal lewat waktu).
+- [x] Mendaftarkan modul `planner` ke `ModuleRegistry` & menjalankan unit test penuh.
+
+---
+
+## Fase 3D: Modul — Belajar (Selesai & Terverifikasi)
+- [x] Membangun `promptGenerator.ts` (Mode 1 T-Shaped Explorer & Mode 2 Pembuat Modul 25 Menit dengan struktur Pre-Prompt + JSON Form + Post-Prompt).
+- [x] Membangun `studyService.ts` (Pomodoro session log, Todo Belajar + koneksi ke Planner Jadwal/Todo, List Materi Menarik, proteksi kategori).
+- [x] Membangun UI mobile-first `StudyScreen.tsx` (Tab Pomodoro, Tab Todo & Materi, Tab Prompt AI dengan 1-klik Copy) & mendaftarkan ke `ModuleRegistry`.
+- [x] Menulis & menjalankan unit test penuh untuk Modul Belajar.
+
+---
+
+## Backlog Modul Berikutnya (Belum Dirinci — Kerjakan Satu per Satu)
+- [x] Modul: Laporan Olahraga (timer sesi & rest, paket deterministik/custom/AI JSON, pre-workout check-in, panduan otot & nutrisi deterministik, todo & log keluhan)
+- [x] Modul: Data Diri Terpusat (`profile`) + Auto-geser jadwal wajib & resolusi bentrok di `planner`
+- [x] Modul: Laporan Makanan / Minuman (`nutrition` — catat asupan, dampak & batas aman, skor kepatuhan saran, rekomendasi & prompt AI JSON, todo meal prep)
+- [x] Modul: Laporan dari Smart Band (`smart_band` — input manual/CSV opsional, template CSV download di panduan, readiness score & sleep debt deterministik, graceful fallback)
+- [ ] Modul: Evaluasi Pertemanan & Keluarga (insight awal sudah dicatat di `DESIGN.md`)
+- [ ] *Future Enhancement (Keuangan)*: Perhitungan inflasi, *Present Value* (PV), dan *Discounted Cash Flow* (DCF).
+- [ ] *Future Enhancement (Platform)*: Akun berbayar dengan integrasi AI otomatis serta sinkronisasi otomatis ke bank & smartwatch.

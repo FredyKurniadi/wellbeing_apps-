@@ -1,0 +1,325 @@
+import {
+  addCategory,
+  deleteCategoryIfEmpty,
+  generateId,
+  type Category
+} from '@shared/categories/categoryService';
+import {
+  getTodayIsoDate,
+  isIsoDateWithinFilter,
+  parseIsoDateLocal,
+  type TimeFilter
+} from '@shared/date/dateUtils';
+import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
+import { BIBLE_BOOKS, getBibleBookById } from './bibleCatalog';
+import type {
+  BibleEntryDateGroup,
+  BibleProgressSummary,
+  BibleStudyEntry,
+  BibleStudyState,
+  ExternalLinkItem
+} from './types';
+
+export const BIBLE_STUDY_STORAGE_KEY = 'bible_study_v1';
+
+export const DEFAULT_BIBLE_CATEGORIES: Category[] = [
+  { id: 'bcat_iman', name: 'Iman & Pengharapan', createdAt: '2026-12-17T00:00:00.000Z' },
+  { id: 'bcat_hikmat', name: 'Hikmat Harian', createdAt: '2026-12-17T00:00:00.000Z' },
+  { id: 'bcat_doa', name: 'Doa & Syukur', createdAt: '2026-12-17T00:00:00.000Z' }
+];
+
+export function loadBibleState(
+  storage: StorageAdapter = defaultStorage
+): BibleStudyState {
+  const saved = storage.getItem<BibleStudyState | null>(
+    BIBLE_STUDY_STORAGE_KEY,
+    null
+  );
+  if (!saved || !Array.isArray(saved.categories) || !Array.isArray(saved.entries)) {
+    return { categories: [...DEFAULT_BIBLE_CATEGORIES], entries: [] };
+  }
+  return saved;
+}
+
+export function saveBibleState(
+  state: BibleStudyState,
+  storage: StorageAdapter = defaultStorage
+): void {
+  storage.setItem(BIBLE_STUDY_STORAGE_KEY, state);
+}
+
+export interface BibleEntryInput {
+  bookId: string;
+  chapterStart: number;
+  chapterEnd?: number;
+  verseRange?: string;
+  pericopeTitle?: string;
+  verseText?: string;
+  summary: string;
+  translation?: string;
+  categoryId?: string;
+  newCategoryName?: string;
+  externalLinks?: Array<{ label?: string; url: string }>;
+  date?: string;
+}
+
+export interface BibleEntryMutationResult {
+  ok: boolean;
+  state: BibleStudyState;
+  entry?: BibleStudyEntry;
+  error?: string;
+}
+
+function normalizeLinks(
+  rawLinks: Array<{ label?: string; url: string }> | undefined
+): ExternalLinkItem[] {
+  if (!rawLinks) return [];
+  return rawLinks
+    .map((item) => ({
+      id: generateId('lnk'),
+      label: (item.label ?? '').trim() || 'Sumber Terkait',
+      url: item.url.trim()
+    }))
+    .filter((item) => item.url.length > 0);
+}
+
+/**
+ * Menambahkan catatan baca Alkitab baru dengan tanggal otomatis hari ini.
+ */
+export function addBibleEntry(
+  state: BibleStudyState,
+  input: BibleEntryInput,
+  now: Date = new Date()
+): BibleEntryMutationResult {
+  const book = getBibleBookById(input.bookId);
+  if (!book) {
+    return { ok: false, state, error: 'Kitab tidak ditemukan.' };
+  }
+
+  const chapterStart = Math.floor(input.chapterStart);
+  const chapterEnd = Math.floor(input.chapterEnd ?? chapterStart);
+
+  if (chapterStart < 1 || chapterStart > book.chapters) {
+    return {
+      ok: false,
+      state,
+      error: `Pasal awal harus antara 1 dan ${book.chapters} untuk kitab ${book.name}.`
+    };
+  }
+  if (chapterEnd < chapterStart || chapterEnd > book.chapters) {
+    return {
+      ok: false,
+      state,
+      error: `Pasal akhir harus antara ${chapterStart} dan ${book.chapters}.`
+    };
+  }
+
+  const trimmedSummary = input.summary.trim();
+  const trimmedVerseText = (input.verseText ?? '').trim();
+  const trimmedPericope = (input.pericopeTitle ?? '').trim();
+
+  if (!trimmedSummary && !trimmedVerseText && !trimmedPericope) {
+    return {
+      ok: false,
+      state,
+      error: 'Isi minimal judul perikop, ayat, atau ringkasan renungan.'
+    };
+  }
+
+  let nextCategories = state.categories;
+  let targetCategoryId = input.categoryId ?? '';
+
+  if (input.newCategoryName !== undefined) {
+    const catResult = addCategory(state.categories, input.newCategoryName, now);
+    if (!catResult.ok && catResult.category) {
+      targetCategoryId = catResult.category.id;
+    } else if (!catResult.ok || !catResult.category) {
+      return {
+        ok: false,
+        state,
+        error: catResult.error ?? 'Gagal membuat kategori baru.'
+      };
+    } else {
+      nextCategories = catResult.categories;
+      targetCategoryId = catResult.category.id;
+    }
+  }
+
+  if (!nextCategories.some((c) => c.id === targetCategoryId)) {
+    return { ok: false, state, error: 'Silakan pilih kategori topik terlebih dahulu.' };
+  }
+
+  const isoNow = now.toISOString();
+  const newEntry: BibleStudyEntry = {
+    id: generateId('bs'),
+    bookId: book.id,
+    chapterStart,
+    chapterEnd,
+    verseRange: (input.verseRange ?? '').trim(),
+    pericopeTitle: trimmedPericope,
+    verseText: trimmedVerseText,
+    summary: trimmedSummary,
+    translation: (input.translation ?? '').trim(),
+    categoryId: targetCategoryId,
+    externalLinks: normalizeLinks(input.externalLinks),
+    date: input.date?.trim() || getTodayIsoDate(now),
+    createdAt: isoNow,
+    updatedAt: isoNow
+  };
+
+  return {
+    ok: true,
+    entry: newEntry,
+    state: {
+      categories: nextCategories,
+      entries: [newEntry, ...state.entries]
+    }
+  };
+}
+
+export function deleteBibleEntry(
+  state: BibleStudyState,
+  entryId: string
+): BibleStudyState {
+  return {
+    ...state,
+    entries: state.entries.filter((e) => e.id !== entryId)
+  };
+}
+
+export function deleteBibleCategory(
+  state: BibleStudyState,
+  categoryId: string
+): { ok: boolean; state: BibleStudyState; error?: string } {
+  const count = state.entries.filter((e) => e.categoryId === categoryId).length;
+  const res = deleteCategoryIfEmpty(state.categories, categoryId, count);
+  if (!res.ok) {
+    return { ok: false, state, error: res.error };
+  }
+  return {
+    ok: true,
+    state: { ...state, categories: res.categories }
+  };
+}
+
+export function queryBibleEntryGroups(
+  state: BibleStudyState,
+  options: {
+    timeFilter: TimeFilter;
+    searchQuery?: string;
+    categoryFilterId?: string | 'all';
+    now?: Date;
+  }
+): BibleEntryDateGroup[] {
+  const now = options.now ?? new Date();
+  const q = (options.searchQuery ?? '').trim().toLowerCase();
+  const catFilter = options.categoryFilterId ?? 'all';
+
+  const filtered = state.entries.filter((entry) => {
+    if (catFilter !== 'all' && entry.categoryId !== catFilter) return false;
+
+    if (q) {
+      const bookName = getBibleBookById(entry.bookId)?.name.toLowerCase() ?? '';
+      return (
+        bookName.includes(q) ||
+        entry.pericopeTitle.toLowerCase().includes(q) ||
+        entry.verseText.toLowerCase().includes(q) ||
+        entry.summary.toLowerCase().includes(q) ||
+        entry.translation.toLowerCase().includes(q)
+      );
+    }
+
+    return isIsoDateWithinFilter(entry.date, options.timeFilter, now);
+  });
+
+  const grouped = new Map<string, BibleStudyEntry[]>();
+  for (const entry of filtered) {
+    const list = grouped.get(entry.date);
+    if (list) list.push(entry);
+    else grouped.set(entry.date, [entry]);
+  }
+
+  return Array.from(grouped.entries())
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([date, entries]) => ({
+      date,
+      entries: entries.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    }));
+}
+
+/**
+ * Menghitung progres baca 66 kitab (pasal unik terbaca) dan streak harian.
+ */
+export function calculateBibleProgress(
+  entries: readonly BibleStudyEntry[],
+  now: Date = new Date()
+): BibleProgressSummary {
+  const bookSets = new Map<string, Set<number>>();
+  for (const entry of entries) {
+    const book = getBibleBookById(entry.bookId);
+    if (!book) continue;
+    let set = bookSets.get(book.id);
+    if (!set) {
+      set = new Set<number>();
+      bookSets.set(book.id, set);
+    }
+    for (let ch = entry.chapterStart; ch <= entry.chapterEnd; ch++) {
+      if (ch >= 1 && ch <= book.chapters) set.add(ch);
+    }
+  }
+
+  let totalChapters = 0;
+  let readChapters = 0;
+  let otTotal = 0;
+  let otRead = 0;
+  let ntTotal = 0;
+  let ntRead = 0;
+  const readChaptersByBook: Record<string, number[]> = {};
+
+  for (const book of BIBLE_BOOKS) {
+    const readSet = bookSets.get(book.id);
+    const count = readSet ? readSet.size : 0;
+    totalChapters += book.chapters;
+    readChapters += count;
+
+    if (book.testament === 'PL') {
+      otTotal += book.chapters;
+      otRead += count;
+    } else {
+      ntTotal += book.chapters;
+      ntRead += count;
+    }
+
+    if (readSet && readSet.size > 0) {
+      readChaptersByBook[book.id] = Array.from(readSet).sort((a, b) => a - b);
+    }
+  }
+
+  // Hitung streak harian berturut-turut hingga hari ini (atau kemarin jika hari ini belum baca)
+  const uniqueDates = new Set(entries.map((e) => e.date));
+  let streakDays = 0;
+  const todayIso = getTodayIsoDate(now);
+  const cursor = parseIsoDateLocal(todayIso);
+
+  if (!uniqueDates.has(todayIso)) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  while (uniqueDates.has(getTodayIsoDate(cursor))) {
+    streakDays++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  const pct = (part: number, whole: number) =>
+    whole === 0 ? 0 : Math.round((part / whole) * 1000) / 10;
+
+  return {
+    totalChapters,
+    readChapters,
+    totalPercent: pct(readChapters, totalChapters),
+    otPercent: pct(otRead, otTotal),
+    ntPercent: pct(ntRead, ntTotal),
+    streakDays,
+    readChaptersByBook
+  };
+}

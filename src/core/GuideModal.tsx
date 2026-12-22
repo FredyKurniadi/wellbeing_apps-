@@ -1,0 +1,482 @@
+import {
+  BookHeart,
+  BookOpen,
+  CalendarClock,
+  Download,
+  Dumbbell,
+  GraduationCap,
+  HardDrive,
+  HelpCircle,
+  Menu,
+  UserCheck,
+  Utensils,
+  Wallet,
+  Watch
+} from 'lucide-react';
+import { downloadSmartBandCsvTemplate } from '@modules/smart_band/SmartBandScreen';
+import { SMART_BAND_CSV_TEMPLATE } from '@modules/smart_band/smartBandService';
+import { BottomSheet } from '@shared/ui/BottomSheet';
+
+interface GuideModalProps {
+  open: boolean;
+  activeModuleId: string;
+  onClose: () => void;
+}
+
+const GUIDE_TITLES: Record<string, string> = {
+  hub: 'Panduan Wellbeing Hub',
+  lesson_learnt: 'Panduan Lesson Learnt',
+  finance: 'Panduan Keuangan & Arus Kas',
+  bible_study: 'Panduan Baca Alkitab',
+  planner: 'Panduan Jadwal & Todo',
+  study: 'Panduan Modul Belajar',
+  workout: 'Panduan Modul Olahraga',
+  nutrition: 'Panduan Makanan & Minuman',
+  profile: 'Panduan Data Diri & Jadwal Wajib',
+  smart_band: 'Panduan Laporan Smart Band'
+};
+
+export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
+  const title = GUIDE_TITLES[activeModuleId] ?? 'Panduan Penggunaan';
+
+  return (
+    <BottomSheet open={open} onClose={onClose} title={title}>
+      <div className="space-y-4 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+        {activeModuleId === 'hub' && <HubGuide />}
+        {activeModuleId === 'lesson_learnt' && <LessonLearntGuide />}
+        {activeModuleId === 'finance' && <FinanceGuide />}
+        {activeModuleId === 'bible_study' && <BibleGuide />}
+        {activeModuleId === 'planner' && <PlannerGuide />}
+        {activeModuleId === 'study' && <StudyGuide />}
+        {activeModuleId === 'workout' && <WorkoutGuide />}
+        {activeModuleId === 'nutrition' && <NutritionGuide />}
+        {activeModuleId === 'profile' && <ProfileGuide />}
+        {activeModuleId === 'smart_band' && <SmartBandGuide />}
+
+        {/* Pengingat umum selalu disertakan langsung di tiap modul agar mudah ditemukan */}
+        <section className="rounded-xl bg-slate-900 p-3 text-white">
+          <div className="flex items-center gap-1.5 font-bold text-sky-300">
+            <HardDrive className="h-4 w-4" />
+            <span>Catatan Data & Backup</span>
+          </div>
+          <p className="mt-1 text-slate-200">
+            Data tersimpan <strong>100% lokal di HP Anda</strong> (offline).
+            Gunakan tombol <strong>Export / Import Data (JSON)</strong> di Beranda
+            Aplikasi secara berkala agar data tidak hilang saat ganti HP/browser.
+          </p>
+        </section>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 text-xs font-bold text-white active:bg-indigo-700"
+        >
+          <HelpCircle className="h-4 w-4" />
+          <span>Mengerti, Tutup Panduan</span>
+        </button>
+      </div>
+    </BottomSheet>
+  );
+}
+
+function HubGuide() {
+  return (
+    <section className="space-y-2 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+        <Menu className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+        <span>Navigasi, Tema, & Install ke HP</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          Ketuk salah satu kartu aplikasi di <strong>Beranda Aplikasi</strong> untuk
+          membukanya secara fokus. Untuk kembali ke Beranda, ketuk tombol{' '}
+          <strong>←</strong> di kiri atas (atau tombol <em>Back</em> HP Anda).
+        </li>
+        <li>
+          Pengaturan <strong>Light / Dark Mode</strong> dan{' '}
+          <strong>Export / Import Data (JSON)</strong> tersedia langsung di Beranda.
+        </li>
+        <li>
+          <strong>Install di Android:</strong> Buka di Chrome HP → ketuk titik tiga
+          (<strong>⋮</strong>) → pilih <em>Tambahkan ke layar utama / Install app</em>{' '}
+          agar berjalan offline seperti aplikasi biasa.
+        </li>
+        <li>
+          Setiap modul memiliki tombol panduan (<strong>?</strong>) masing-masing
+          di pojok kanan atas.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function LessonLearntGuide() {
+  return (
+    <section className="space-y-2 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-1.5 font-bold text-indigo-700 dark:text-indigo-400">
+        <BookOpen className="h-4 w-4" />
+        <span>Cara Pakai Lesson Learnt</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          Ketuk tombol <strong>+ Add</strong> di kanan bawah untuk mencatat poin
+          pembelajaran hari ini (tanggal terisi otomatis).
+        </li>
+        <li>
+          Pilih kategori yang ada atau pilih <strong>+ Kategori Baru...</strong>{' '}
+          langsung saat menulis.
+        </li>
+        <li>
+          Gunakan filter <strong>1 Hari / 1 Minggu / 1 Bulan</strong> atau kotak
+          pencarian untuk mencari catatan lama lintas tanggal.
+        </li>
+        <li>
+          Anda bisa <strong>Edit</strong>, <strong>Pindah</strong> kategori, atau{' '}
+          <strong>Duplikasi</strong> poin lama ke hari ini.
+        </li>
+        <li>
+          Di menu <strong>Kategori</strong>, kategori hanya bisa dihapus jika sudah
+          kosong (pindahkan atau hapus isinya terlebih dahulu).
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function FinanceGuide() {
+  return (
+    <section className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+      <div className="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300">
+        <Wallet className="h-4 w-4" />
+        <span>Cara Pakai &amp; Rumus Keuangan</span>
+      </div>
+
+      <div>
+        <p className="font-bold text-slate-900 dark:text-white">
+          1. Cara Memilih Arus Kas (Ilmu Manajemen):
+        </p>
+        <ul className="mt-1 list-disc space-y-1 pl-4">
+          <li>
+            <strong>Operasi:</strong> Pemasukan/pengeluaran rutin harian &amp; kerja
+            (Gaji, Bonus, Makan, Transportasi, Kesehatan, Hiburan).
+          </li>
+          <li>
+            <strong>Investasi:</strong> Pembelian/penjualan aset produktif atau
+            instrumen investasi (Saham, Reksadana, Deposito, Properti, Dividen/Hasil).
+          </li>
+          <li>
+            <strong>Pendanaan:</strong> Arus kas pinjaman/modal (Terima Hutang, Bayar
+            Cicilan Hutang, Beri Pinjaman/Piutang, Terima Pelunasan).
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <p className="font-bold text-slate-900 dark:text-white">
+          2. Rumus Perhitungan (Untuk Validasi):
+        </p>
+        <ul className="mt-1 list-disc space-y-1 pl-4">
+          <li>
+            <strong>Arus Kas Bersih (Net Cash Flow):</strong>{' '}
+            <code>Total Pemasukan - Total Pengeluaran</code> (dihitung total maupun
+            per pos Operasi, Investasi, Pendanaan).
+          </li>
+          <li>
+            <strong>Alokasi Kategori (%):</strong>{' '}
+            <code>(Total Kategori / Total Pengeluaran atau Pemasukan) × 100%</code>.
+          </li>
+          <li>
+            <strong>Expected Benefit &amp; Opportunity Cost:</strong>{' '}
+            <code>Expected = Skor × (Keyakinan% / 100)</code> (default keyakinan{' '}
+            <code>100%</code>);{' '}
+            <code>Opportunity Cost = max(Expected Dilepas) - Total Expected Diambil</code>.
+            Dilengkapi penilaian <strong>Kemudahan Exit ke Cash (Likuiditas)</strong>.
+          </li>
+          <li>
+            <strong>Hutang &amp; Piutang (Bunga Default 0%):</strong>{' '}
+            <code>Bunga = Pokok × (Bunga% / 100)</code>;{' '}
+            <code>Total Kewajiban = Pokok + Bunga</code>;{' '}
+            <code>Sisa = max(0, Total Kewajiban - Total Cicilan)</code>. Status
+            otomatis <em>Lunas</em> saat <code>Sisa = 0</code>.
+          </li>
+        </ul>
+      </div>
+
+      <p className="text-[11px] text-slate-600 dark:text-slate-300">
+        Filter tanggal, jenis arus kas, tipe, kategori, dan pencarian di tab{' '}
+        <strong>Dashboard</strong> &amp; <strong>Transaksi</strong> langsung
+        memperbarui grafik dan daftar transaksi secara bersamaan.
+      </p>
+    </section>
+  );
+}
+
+function BibleGuide() {
+  return (
+    <section className="space-y-2 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-400">
+        <BookHeart className="h-4 w-4" />
+        <span>Cara Pakai Baca Alkitab</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          <strong>Tab Catatan:</strong> Ketuk <strong>+ Catat</strong> untuk
+          mengisi kitab, pasal/ayat, judul perikop, terjemahan (opsional), ringkasan,
+          serta link sumber (IG/YouTube). Info penulis, tahun, konteks sejarah,
+          geografis, dan tautan <em>Buka di Alkitab SABDA</em> otomatis tampil.
+        </li>
+        <li>
+          <strong>Tab Progres:</strong> Lihat persentase baca Perjanjian Lama,
+          Perjanjian Baru, Total 66 kitab, dan <em>streak</em> harian Anda.
+        </li>
+        <li>
+          <strong>Tab Panduan:</strong> Jika baru mulai membaca Alkitab, isi form
+          singkat untuk mendapat rekomendasi urutan kitab yang sesuai.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function PlannerGuide() {
+  return (
+    <section className="space-y-2 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-1.5 font-bold text-sky-700 dark:text-sky-400">
+        <CalendarClock className="h-4 w-4" />
+        <span>Cara Pakai Jadwal & Todo</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          <strong>Tab Jadwal:</strong> Untuk agenda dengan jam spesifik (sekali,
+          harian, atau mingguan dengan tanggal mulai–akhir). Kegiatan selanjutnya
+          dipisah dari daftar selesai/batal.
+        </li>
+        <li>
+          <strong>Validasi Lewat Waktu &amp; Geser Otomatis:</strong> Jadwal aktif yang
+          jamnya sudah lewat ditandai kuning agar Anda konfirmasi. Untuk{' '}
+          <strong>Jadwal Wajib Isi Data Aplikasi</strong>, yang harian otomatis bergeser ke{' '}
+          <strong>jam berikutnya (+1 jam)</strong> dan yang bulanan bergeser ke{' '}
+          <strong>hari berikutnya (+1 hari)</strong>.
+        </li>
+        <li>
+          <strong>Resolusi Bentrok Jadwal:</strong> Jika jadwal baru bertumpukan dengan jadwal
+          lain, daftar jadwal yang bentrok ditampilkan. Anda bisa memilih{' '}
+          <em>Tetap Simpan (Paralel)</em>, <em>Geser Jadwal Baru</em>, atau{' '}
+          <em>Geser +1 Jam</em> pada jadwal yang sudah ada.
+        </li>
+        <li>
+          <strong>Tab Todo:</strong> Untuk tugas tanpa tanggal kaku (dilengkapi
+          prioritas &amp; sub-checklist). Ketuk <strong>Jadwalkan</strong> kapan
+          pun siap dikerjakan.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function StudyGuide() {
+  return (
+    <section className="space-y-2.5 rounded-2xl border border-violet-200 bg-violet-50/40 p-3.5 dark:border-violet-900/60 dark:bg-violet-950/20">
+      <div className="flex items-center gap-1.5 font-bold text-violet-700 dark:text-violet-300">
+        <GraduationCap className="h-4 w-4" />
+        <span>Cara Pakai Modul Belajar</span>
+      </div>
+      <ul className="list-disc space-y-1 pl-4">
+        <li>
+          <strong>Tab Pomodoro:</strong> Atur durasi fokus/istirahat (default 25/5
+          menit) dan catat sesi fokus harian Anda.
+        </li>
+        <li>
+          <strong>Tab Todo:</strong> Simpan tugas belajar (bisa dikirim ke{' '}
+          <em>Jadwal &amp; Todo</em>) dan <em>List Materi Menarik</em>.
+        </li>
+      </ul>
+      <p className="font-bold text-violet-800 dark:text-violet-300">
+        Alur 3 Tahap Belajar Mandiri dengan AI Web:
+      </p>
+      <ol className="list-decimal space-y-1.5 pl-4">
+        <li>
+          <strong>Tahap 1 (Tab Prompt AI → Tahap 1):</strong> Isi topik apa saja,
+          pilih kedalaman (SMP/SMA/S1/S2/Praktisi), lalu klik{' '}
+          <em>Buat Starter Prompt 1</em> → <strong>Salin</strong> → kirim ke AI web
+          (ChatGPT / Gemini / Claude).
+        </li>
+        <li>
+          <strong>Tahap 2 (Tab Prompt AI → Tahap 2):</strong> <em>Copy</em> seluruh
+          balasan JSON dari AI → <em>Paste</em> ke kotak <em>Import Form</em> di
+          Tahap 2 → klik <strong>Bentuk Form</strong>. Anda dapat mengisi sebagian,
+          menambah opsi sendiri, atau melewatinya karena <strong>semua kolom bersifat
+          opsional</strong>:
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
+            <li>
+              <strong>Banyak opsional tidak diisi:</strong> AI lebih bebas mencari
+              sudut pandang baru (<em>mengincar novelty</em>).
+            </li>
+            <li>
+              <strong>Semua opsional diisi lengkap:</strong> hasil lebih{' '}
+              <em>terfokus</em>, tetapi lebih mungkin ada hal di luar fokus tersebut
+              yang terlewatkan.
+            </li>
+          </ul>
+          Setelah itu klik <em>Buat Starter Prompt 2</em> → <strong>Salin</strong> dan
+          kirim ke AI web untuk mendapat <strong>Daftar Modul (25 mnt/modul)</strong>.
+        </li>
+        <li>
+          <strong>Tahap 3 (Tab Modul — Prompt Bertahap &amp; Reader):</strong>{' '}
+          <em>Paste</em> Daftar Modul dari AI di Tab <strong>Modul</strong>. Ketuk{' '}
+          <strong>Prompt Sesi 1</strong> (otomatis tersalin ke clipboard), kirim ke
+          AI web, lalu tempel hasilnya di kotak upload untuk dibaca (mendukung{' '}
+          <strong>LaTeX</strong> &amp; <strong>blok kode + salin</strong>). Ketuk{' '}
+          <strong>Next</strong> untuk langsung menyalin prompt Sesi 2, 3, dst.
+        </li>
+      </ol>
+    </section>
+  );
+}
+
+function WorkoutGuide() {
+  return (
+    <section className="space-y-2 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+        <Dumbbell className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+        <span>Cara Pakai Modul Olahraga</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          <strong>Isi Profil Kesehatan (Tab AI &amp; Cek):</strong> Lengkapi usia, berat/tinggi
+          badan, target, dan riwayat cedera terlebih dahulu agar paket bawaan, panduan otot,
+          dan estimasi nutrisi menyesuaikan kondisi tubuh Anda.
+        </li>
+        <li>
+          <strong>Alur Prompt AI + Import JSON:</strong> Isi form{' '}
+          <em>Cek Kondisi Sebelum Mulai</em> (jeda makan, tidur, pegal, cedera, data opsional{' '}
+          <em>smart band</em>, &amp; target sesi), lalu ketuk{' '}
+          <strong>Simpan Cek &amp; Salin Prompt AI</strong>. Kirim ke AI web, lalu{' '}
+          <em>paste</em> balasan JSON-nya untuk langsung dijadikan paket latihan di Tab{' '}
+          <strong>Sesi</strong>.
+        </li>
+        <li>
+          <strong>Timer Sesi &amp; Rest:</strong> Pilih paket (Sistem / Custom / AI), tekan{' '}
+          <strong>Start Sesi</strong>, pantau daftar gerakan sebelumnya, sedang berjalan, dan
+          berikutnya. Hanya sesi yang memiliki set selesai dan disimpan yang masuk ke{' '}
+          <strong>Riwayat Sesi</strong> (serta mudah dihapus jika salah tekan).
+        </li>
+        <li>
+          <strong>Statistik, Todo, Foto Progres &amp; Panduan:</strong> Lihat rekap total sesi,
+          menit aktif, dan set di atas Riwayat. Tersedia juga upload <strong>Foto Progres
+          Bulanan</strong> (maks 1 foto/bulan, dengan pengingat Todo yang bisa ditunda ke besok),
+          log keluhan/cedera, serta panduan otot &amp; jeda makan deterministik.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function ProfileGuide() {
+  return (
+    <section className="space-y-2 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+        <UserCheck className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+        <span>Cara Pakai Data Diri Terpusat</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          <strong>Data Diri Terpusat:</strong> Isi tanggal lahir (umur dihitung otomatis),
+          berat/tinggi badan, target, riwayat cedera, &amp; kondisi gizi (maag, hipertensi, gula
+          darah) sekali di sini agar dipakai bersama oleh modul <strong>Olahraga</strong> dan{' '}
+          <strong>Makanan &amp; Minuman</strong>.
+        </li>
+        <li>
+          <strong>Pemisahan Harian, Bulanan &amp; Foto Progres:</strong> Catat berat/tidur/energi
+          di <strong>Data Harian</strong> dan evaluasi lingkar/target + <strong>Foto Progres
+          Bulanan</strong> (maks 1 foto/bulan) di <strong>Data Bulanan</strong>. Nilai awal
+          otomatis mengikuti pengisian sebelumnya, tanggal pengisian default hari ini, dan riwayat
+          bisa diedit kapan pun.
+        </li>
+        <li>
+          <strong>Preferensi Jadwal Wajib &amp; Auto-Selesai:</strong> Atur jam pengisian data
+          harian &amp; tanggal evaluasi bulanan lalu ketuk <strong>Sinkronkan ke Jadwal</strong>.
+          Di Jadwal, ketuk <strong>Selesaikan</strong> untuk membuka form Data Diri — jadwal
+          otomatis selesai begitu form disimpan.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function NutritionGuide() {
+  return (
+    <section className="space-y-2 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+        <Utensils className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+        <span>Cara Pakai Makanan &amp; Minuman</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          <strong>Catat Asupan &amp; Air:</strong> Ketuk <strong>Catat Makan/Minum</strong>{' '}
+          (pilih katalog lokal atau tambah menu custom, tanggal default hari ini bisa diubah ke
+          tanggal lampau) serta catat air minum per gelas (<strong>+½ Gelas / +1 Gelas</strong>{' '}
+          atau kelipatan ml kecil). Baik makanan maupun air minum masuk ke histori dan bisa
+          dihapus, lengkap dengan <strong>Rekap Harian, Mingguan, &amp; Bulanan</strong> di Tab{' '}
+          <strong>Tren &amp; Todo</strong>.
+        </li>
+        <li>
+          <strong>Dampak Makanan Kurang Sehat &amp; Kepatuhan Saran:</strong> Tab{' '}
+          <strong>Dampak</strong> menampilkan persentase konsumsi gula, natrium, kafein, &amp;
+          gorengan dibanding batas aman harian beserta perkiraan dampaknya, serta{' '}
+          <strong>skor kepatuhan saran</strong> hari ini.
+        </li>
+        <li>
+          <strong>Rekomendasi &amp; Prompt AI:</strong> Tab <strong>Saran &amp; AI</strong>{' '}
+          otomatis membawa Data Diri, kondisi kesehatan, histori olahraga hari ini, &amp; asupan
+          Anda ke prompt AI yang bisa di-import kembali dalam format JSON.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function SmartBandGuide() {
+  return (
+    <section className="space-y-2.5 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+        <Watch className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+        <span>Panduan, Template CSV &amp; Rumus Smart Band</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          <strong>100% Manual &amp; Opsional:</strong> Jika tidak memiliki smart band/smartwatch,
+          Anda boleh mengosongkannya — modul lain tetap berjalan normal dan menuliskan{' '}
+          <em>&ldquo;Tidak ada data smart band&rdquo;</em>.
+        </li>
+        <li>
+          <strong>Rumus Skor Kesiapan (0–100):</strong> Dasar <strong>75</strong>; selisih
+          durasi tidur terhadap target menambah/mengurangi hingga ±15 poin{' '}
+          <code>round((tidur - target) × 8)</code>; Resting HR naik ≥5 bpm dari rata-rata 7 hari
+          dikurangi <strong>10 poin</strong>; SpO2 &lt;95% dikurangi <strong>15 poin</strong>;
+          skor stres &gt;60 dikurangi 10 poin (&lt;30 ditambah 5 poin).
+        </li>
+        <li>
+          <strong>Sleep Debt (7 Hari):</strong>{' '}
+          <code>Σ max(0, TargetTidur - TidurAktual)</code>.
+        </li>
+      </ul>
+      <div className="space-y-1.5 pt-1">
+        <p className="font-semibold text-slate-800 dark:text-slate-200">
+          Contoh Format CSV (selain <code>date</code> opsional):
+        </p>
+        <pre className="overflow-x-auto rounded-xl bg-slate-900 p-2 font-mono text-[10px] text-slate-100">
+          {SMART_BAND_CSV_TEMPLATE}
+        </pre>
+        <button
+          type="button"
+          onClick={downloadSmartBandCsvTemplate}
+          className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-bold text-white"
+        >
+          <Download className="h-3.5 w-3.5" />
+          <span>Download Template CSV</span>
+        </button>
+      </div>
+    </section>
+  );
+}

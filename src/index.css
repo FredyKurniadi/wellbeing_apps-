@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html.dark body {
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+
+  html.dark input,
+  html.dark select,
+  html.dark textarea {
+    background-color: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+  }
+
+  html.dark select option,
+  html.dark select optgroup {
+    background-color: #0f172a;
+    color: #f1f5f9;
+  }
+
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #64748b;
+  }
+}
+
+/* Global dark-mode surface & text fallbacks (higher priority than single .bg-* utility,
+   while still allowing explicit .dark\:bg-* utilities to override when needed) */
+html.dark :where(.bg-white) {
+  background-color: #0f172a;
+}
+html.dark :where(.bg-slate-50) {
+  background-color: #0f172a;
+}
+html.dark :where(.bg-slate-100) {
+  background-color: #1e293b;
+}
+html.dark :where(.border-slate-200),
+html.dark :where(.border-slate-100) {
+  border-color: #1e293b;
+}
+html.dark :where(.text-slate-900) {
+  color: #f8fafc;
+}
+html.dark :where(.text-slate-800) {
+  color: #e2e8f0;
+}
+html.dark :where(.text-slate-700) {
+  color: #cbd5e1;
+}
+html.dark :where(.text-slate-600),
+html.dark :where(.text-slate-500) {
+  color: #94a3b8;
+}
+
+/* Safe area padding for mobile bottom spacing */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
