@@ -8,6 +8,7 @@ import {
   HardDrive,
   HelpCircle,
   Menu,
+  Sparkles,
   UserCheck,
   Utensils,
   Wallet,
@@ -33,7 +34,8 @@ const GUIDE_TITLES: Record<string, string> = {
   workout: 'Panduan Modul Olahraga',
   nutrition: 'Panduan Makanan & Minuman',
   profile: 'Panduan Data Diri & Jadwal Wajib',
-  smart_band: 'Panduan Laporan Smart Band'
+  smart_band: 'Panduan Laporan Smart Band',
+  prompt_builder: 'Panduan Prompt Studio'
 };
 
 export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
@@ -52,6 +54,7 @@ export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
         {activeModuleId === 'nutrition' && <NutritionGuide />}
         {activeModuleId === 'profile' && <ProfileGuide />}
         {activeModuleId === 'smart_band' && <SmartBandGuide />}
+        {activeModuleId === 'prompt_builder' && <PromptBuilderGuide />}
 
         {/* Pengingat umum selalu disertakan langsung di tiap modul agar mudah ditemukan */}
         <section className="rounded-xl bg-slate-900 p-3 text-white">
@@ -497,6 +500,41 @@ function SmartBandGuide() {
           <span>Download Template CSV</span>
         </button>
       </div>
+    </section>
+  );
+}
+
+function PromptBuilderGuide() {
+  return (
+    <section className="space-y-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-3.5 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+      <div className="flex items-center gap-1.5 font-bold text-indigo-700 dark:text-indigo-300">
+        <Sparkles className="h-4 w-4" />
+        <span>Cara Pakai Prompt Studio</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          <strong>Tab Rakit Prompt:</strong> Isi Tugas Utama, catat <em>Lampiran File</em> beserta
+          kegunaannya (file langsung dilampirkan saat kirim ke AI web), lalu pilih{' '}
+          <strong>0, 1, atau banyak</strong> preset dari berbagai kategori (<em>Framework</em>,{' '}
+          <em>Rules</em>, <em>Pipelines</em>, <em>Skills</em>, <em>Format Output</em>,{' '}
+          <em>Contoh Baik/Buruk</em>).
+        </li>
+        <li>
+          <strong>Isian Form Dinamis:</strong> Jika Rule/Pipeline yang dipilih meminta detail
+          tambahan (mis. format laporan, format sitasi, atau audiens CG), kolom pengisiannya
+          otomatis muncul sebelum prompt dirakit.
+        </li>
+        <li>
+          <strong>Tab Pustaka &amp; Bagikan:</strong> Gunakan <strong>Salin Paket</strong> atau{' '}
+          <strong>Salin Bagikan</strong> untuk mengirim preset/template ke teman, dan{' '}
+          <strong>Import dari Teman</strong> untuk menempelkan preset dari orang lain.
+        </li>
+        <li>
+          <strong>Tab Buat Komponen:</strong> Buat komponen baru lewat Form Terstruktur (termasuk
+          menambahkan pertanyaan form dinamis <code>{'{{key}}'}</code>) atau lewat{' '}
+          <strong>Generate via AI Web</strong>.
+        </li>
+      </ul>
     </section>
   );
 }

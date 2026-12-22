@@ -53,16 +53,20 @@ describe('storageAdapter', () => {
     expect(shared.core?.weightKg).toBe(68);
   });
 
-  it('memigrasikan backup v2 ke v3 secara berantai (menjamin array tracks di study_v1)', () => {
+  it('memigrasikan backup v2 ke v3 dan v4 secara berantai (menjamin study_v1.tracks & prompt_builder_v1)', () => {
     const v2Backup = JSON.stringify({
       version: 2,
       data: {
-        study_v1: { categories: [], sessions: [], todos: [], materials: [] }
+        study_v1: { categories: [], sessions: [], todos: [], materials: [] },
+        prompt_builder_v1: { components: [] }
       }
     });
     const storage = new MemoryStorageAdapter();
     importAllAppData(v2Backup, storage);
     const study = storage.getItem<{ tracks?: unknown[] }>('study_v1', {});
     expect(Array.isArray(study.tracks)).toBe(true);
+    const pb = storage.getItem<{ templates?: unknown[]; history?: unknown[] }>('prompt_builder_v1', {});
+    expect(Array.isArray(pb.templates)).toBe(true);
+    expect(Array.isArray(pb.history)).toBe(true);
   });
 });

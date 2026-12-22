@@ -148,6 +148,16 @@ export const TUTORIAL_STEPS_BY_MODULE: Record<string, TutorialStep[]> = {
         'Catat manual atau import CSV metrik langkah, tidur, RHR, SpO2 untuk menghitung Skor Kesiapan & Sleep Debt.',
       notes: 'Semua data bersifat opsional. Template CSV siap download tersedia di Tab Panduan atau tombol (?).'
     }
+  ],
+  prompt_builder: [
+    {
+      id: 'pb_main',
+      targetSelector: '[data-tutorial="module-content"]',
+      title: 'Prompt Studio (Rakit, Pustaka, & Buat)',
+      description:
+        'Rakit prompt dengan multi-pilih Framework, Rules, Pipelines, Skills, lampiran file, dan format Markdown/XML. Bagikan atau import preset lewat Tab Pustaka.',
+      notes: 'Preset bawaan untuk Laporan/Sitasi, Matematika LaTeX, Ibadah/CG, & Ask-First sudah siap dipakai.'
+    }
   ]
 };
 

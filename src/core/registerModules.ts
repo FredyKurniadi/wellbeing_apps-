@@ -8,6 +8,7 @@ import { workoutModule } from '@modules/workout';
 import { nutritionModule } from '@modules/nutrition';
 import { profileModule } from '@modules/profile';
 import { smartBandModule } from '@modules/smart_band';
+import { promptBuilderModule } from '@modules/prompt_builder';
 
 export function registerAllModules(registry: ModuleRegistry): void {
   registry.register(profileModule);
@@ -19,4 +20,5 @@ export function registerAllModules(registry: ModuleRegistry): void {
   registry.register(workoutModule);
   registry.register(nutritionModule);
   registry.register(smartBandModule);
+  registry.register(promptBuilderModule);
 }

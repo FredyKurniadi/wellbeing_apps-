@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.4.0',
+    date: '2026-12-22',
+    title: 'Modul Baru Prompt Studio & Pemisahan Halaman Modul Belajar',
+    changes: [
+      'Menambahkan modul Prompt Studio untuk merakit prompt terstruktur (Framework, Skills, Rules, Pipelines, Format Output, Contoh Baik/Buruk) dengan multi-pilih & kategori kasus.',
+      'Menyertakan preset bawaan (Laporan & Sitasi, Matematika LaTeX, Ibadah/CG Teks Asli, Ask-First Klarifikasi Konteks), isian form dinamis, catatan file lampiran, serta Salin/Import preset antar pengguna.',
+      'Menambahkan Form Terstruktur & Generator AI untuk membuat komponen prompt baru, serta migrasi skema backup v3 → v4.',
+      'Memperbarui modul Belajar dengan halaman Reader sesi khusus, tombol Baca & Tandai Selesai, pemisahan sub-halaman Todo/Materi/Cari Modul, status Todo terjadwal, dan tombol Back bertingkat.'
+    ]
+  },
   {
     version: '1.3.0',
     date: '2026-12-22',

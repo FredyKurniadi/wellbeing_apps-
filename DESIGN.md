@@ -306,3 +306,13 @@ Status rancangan modul ini **`[ACCEPTED]`** dan telah diimplementasikan.
 
 ### E. Tab 4 — Panduan, Template Download, & Rumus Transparan (`[ACCEPTED]`)
 - **Wajib untuk Semua Modul:** Seluruh perhitungan/rumus (*Readiness Score*, *Sleep Debt*, rata-rata tren, serta ambang batas *SpO2*, *Resting HR*, & durasi tidur) **wajib tertulis jelas** di panduan modul & `GuideModal.tsx`, disertai **contoh & tombol download template CSV**.
+
+---
+
+## 11. Modul 9 (Selesai & Terverifikasi): Prompt Studio (`prompt_builder`)
+
+Status rancangan modul ini **`[ACCEPTED]`** dan telah diimplementasikan.
+
+- **Tab 1 — Rakit Prompt (`[ACCEPTED]`):** Form tugas utama & konteks, daftar **Lampiran File** (*nama file* + *digunakan untuk apa*, tanpa ekstraktor PDF karena file dilampirkan langsung ke AI), **multi-pilih (0, 1, atau banyak)** komponen (*Framework, Skills, Rules, Pipelines, Yang Selalu Dikerjakan, Yang Perlu Dihindari, Format Output, Contoh Baik/Buruk*) dengan filter **Kategori/Kasus**, kolom form dinamis `{{key}}`, opsi format **Markdown / XML Tags**, serta **Riwayat 15 Prompt Terakhir**.
+- **Tab 2 — Pustaka & Bagikan (`[ACCEPTED]`):** Berisi **Preset Bawaan** siap pakai (termasuk *Ask-First Klarifikasi Konteks*, *Preferensi Format Laporan & Sitasi Penelitian*, *LaTeX Matematika Valid*, dan *Analisis Ibadah/CG Teks Asli & Perikop*), **Template Utuh**, serta tombol **Salin Bagikan / Salin Paket** & **Import dari Teman**.
+- **Tab 3 — Buat / Generate Komponen (`[ACCEPTED]`):** Form Terstruktur (dengan kategori & variabel form dinamis `{{key}}`) serta **Form Generate via AI Web** untuk meminta AI membuatkan komponen baru siap import.
