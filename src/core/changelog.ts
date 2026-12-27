@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.5.2';
+export const APP_VERSION = '1.5.3';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.5.3',
+    date: '2026-12-28',
+    title: 'Nama Pemberi Kritik di Lesson Learnt',
+    changes: [
+      'Menambahkan kolom opsional "Dari Siapa? (Pemberi Kritik)" pada Lesson Learnt saat sumber berasal dari orang lain, tampil di daftar serta ikut tercari di pencarian kata kunci.'
+    ]
+  },
   {
     version: '1.5.2',
     date: '2026-12-28',

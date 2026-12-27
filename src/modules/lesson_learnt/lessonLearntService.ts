@@ -99,6 +99,7 @@ export function addLessonLearntItem(
     newCategoryName?: string;
     source?: string;
     newSourceName?: string;
+    sourcePerson?: string;
     date?: string;
   },
   now: Date = new Date()
@@ -136,11 +137,16 @@ export function addLessonLearntItem(
   const isoNow = now.toISOString();
   const entryDate = params.date?.trim() || getTodayIsoDate(now);
   const srcRes = resolveLessonSource(state.sources, params.source, params.newSourceName);
+  const cleanPerson =
+    srcRes.selectedSource === DEFAULT_LESSON_SOURCES[0]
+      ? undefined
+      : params.sourcePerson?.trim() || undefined;
   const newItem: LessonLearntItem = {
     id: generateId('ll'),
     content: trimmedContent,
     categoryId: targetCategoryId,
     source: srcRes.selectedSource,
+    sourcePerson: cleanPerson,
     date: entryDate,
     createdAt: isoNow,
     updatedAt: isoNow
@@ -168,6 +174,7 @@ export function updateLessonLearntItem(
     categoryId?: string;
     source?: string;
     newSourceName?: string;
+    sourcePerson?: string;
     date?: string;
   },
   now: Date = new Date()
@@ -197,11 +204,19 @@ export function updateLessonLearntItem(
           selectedSource: target.source ?? DEFAULT_LESSON_SOURCES[0]
         };
 
+  const nextPerson =
+    srcRes.selectedSource === DEFAULT_LESSON_SOURCES[0]
+      ? undefined
+      : updates.sourcePerson !== undefined
+        ? updates.sourcePerson.trim() || undefined
+        : target.sourcePerson;
+
   const updatedItem: LessonLearntItem = {
     ...target,
     content: nextContent,
     categoryId: nextCategoryId,
     source: srcRes.selectedSource,
+    sourcePerson: nextPerson,
     date: nextDate,
     updatedAt: now.toISOString()
   };
@@ -347,7 +362,10 @@ export function queryLessonLearntGroups(
       return false;
     }
     if (trimmedSearch) {
-      return item.content.toLowerCase().includes(trimmedSearch);
+      return (
+        item.content.toLowerCase().includes(trimmedSearch) ||
+        (item.sourcePerson?.toLowerCase().includes(trimmedSearch) ?? false)
+      );
     }
     return isIsoDateWithinFilter(item.date, options.timeFilter, now);
   });

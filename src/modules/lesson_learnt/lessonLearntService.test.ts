@@ -142,7 +142,8 @@ describe('lessonLearntService', () => {
       {
         content: 'Nada bicara terlalu keras',
         categoryId: 'cat_family',
-        source: 'Kritik dari Orang Lain'
+        source: 'Kritik dari Orang Lain',
+        sourcePerson: 'Ibu'
       },
       day17
     ).state;
@@ -164,5 +165,14 @@ describe('lessonLearntService', () => {
     });
     expect(byCritique).toHaveLength(1);
     expect(byCritique[0].items[0].content).toBe('Nada bicara terlalu keras');
+    expect(byCritique[0].items[0].sourcePerson).toBe('Ibu');
+
+    // Pencarian juga menemukan berdasarkan nama pemberi kritik
+    const byPerson = queryLessonLearntGroups(state, {
+      timeFilter: '1d',
+      searchQuery: 'ibu',
+      now: day17
+    });
+    expect(byPerson).toHaveLength(1);
   });
 });

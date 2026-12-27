@@ -62,6 +62,7 @@ export function LessonLearntScreen() {
   const [newCategoryName, setNewCategoryName] = useState('');
   const [selectedSource, setSelectedSource] = useState<string>(DEFAULT_LESSON_SOURCES[0]);
   const [newSourceName, setNewSourceName] = useState('');
+  const [draftSourcePerson, setDraftSourcePerson] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
   // Move Category Sheet state
@@ -127,6 +128,7 @@ export function LessonLearntScreen() {
     setNewCategoryName('');
     setSelectedSource(availableSources[0] ?? DEFAULT_LESSON_SOURCES[0]);
     setNewSourceName('');
+    setDraftSourcePerson('');
     setFormError(null);
     setEditorOpen(true);
   };
@@ -139,6 +141,7 @@ export function LessonLearntScreen() {
     setNewCategoryName('');
     setSelectedSource(item.source ?? DEFAULT_LESSON_SOURCES[0]);
     setNewSourceName('');
+    setDraftSourcePerson(item.sourcePerson ?? '');
     setFormError(null);
     setEditorOpen(true);
   };
@@ -170,6 +173,7 @@ export function LessonLearntScreen() {
         source: selectedSource === NEW_SOURCE_OPTION ? undefined : selectedSource,
         newSourceName:
           selectedSource === NEW_SOURCE_OPTION ? newSourceName : undefined,
+        sourcePerson: draftSourcePerson,
         date: draftDate
       });
       if (!res.ok) {
@@ -190,7 +194,8 @@ export function LessonLearntScreen() {
         selectedCatId === NEW_CATEGORY_OPTION ? newCategoryName : undefined,
       source: selectedSource === NEW_SOURCE_OPTION ? undefined : selectedSource,
       newSourceName:
-        selectedSource === NEW_SOURCE_OPTION ? newSourceName : undefined
+        selectedSource === NEW_SOURCE_OPTION ? newSourceName : undefined,
+      sourcePerson: draftSourcePerson
     });
 
     if (!res.ok) {
@@ -430,6 +435,7 @@ export function LessonLearntScreen() {
                           {item.source && (
                             <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                               {item.source}
+                              {item.sourcePerson ? ` (${item.sourcePerson})` : ''}
                             </span>
                           )}
                           <p className="truncate text-xs font-medium text-slate-900">
@@ -553,6 +559,21 @@ export function LessonLearntScreen() {
                 value={newSourceName}
                 onChange={(e) => setNewSourceName(e.target.value)}
                 placeholder="Mis. Mentor / Buku / Khotbah..."
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          )}
+
+          {selectedSource !== DEFAULT_LESSON_SOURCES[0] && (
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Dari Siapa? (Pemberi Kritik / Sumber, Opsional)
+              </label>
+              <input
+                type="text"
+                value={draftSourcePerson}
+                onChange={(e) => setDraftSourcePerson(e.target.value)}
+                placeholder="Mis. Ibu / Pak Budi / Rekan Kerja"
                 className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
               />
             </div>

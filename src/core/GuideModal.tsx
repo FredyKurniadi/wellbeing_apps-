@@ -138,7 +138,8 @@ function LessonLearntGuide() {
         <li>
           Pilih kategori (<em>Relasi Teman</em>, <em>Keluarga</em>, <em>Tempat Kerja</em>,{' '}
           <em>Dosa</em>, dll.) dan <strong>Sumber</strong> (<em>Kesadaran Sendiri</em>,{' '}
-          <em>Kritik dari Orang Lain</em>, atau tambah sumber baru).
+          <em>Kritik dari Orang Lain</em> beserta <strong>nama pemberi kritik</strong>, atau
+          tambah sumber baru).
         </li>
         <li>
           Gunakan filter <strong>1 Hari / 1 Minggu / 1 Bulan</strong>, filter{' '}
