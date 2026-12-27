@@ -454,6 +454,13 @@ export function LessonLearntScreen() {
         </div>
       )}
 
+      {/* Catatan Tujuan (Abu-abu Miring) */}
+      <p className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-[11px] italic leading-relaxed text-slate-500 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400">
+        Tujuan: sebagai sarana evaluasi diri dan refleksi harian (baik dari kesadaran pribadi
+        maupun masukan orang lain) agar hikmat yang dipelajari dapat diterapkan dan kesalahan
+        serupa tidak terulang.
+      </p>
+
       {/* Floating Add Button (Thumb-Friendly) */}
       <button
         type="button"

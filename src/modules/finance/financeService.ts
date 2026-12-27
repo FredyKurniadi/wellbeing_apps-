@@ -287,6 +287,8 @@ export interface DashboardMetrics {
   totalIncome: number;
   totalExpense: number;
   netCashFlow: number;
+  /** Persentase pengeluaran terhadap pemasukan (null jika pemasukan 0) */
+  expenseToIncomePercent: number | null;
   byClass: Record<CashFlowClass, { income: number; expense: number; net: number }>;
   trend: DailyTrendPoint[];
   expenseByCategory: CategoryAllocationItem[];
@@ -362,6 +364,10 @@ export function computeDashboardMetrics(
     totalIncome,
     totalExpense,
     netCashFlow: totalIncome - totalExpense,
+    expenseToIncomePercent:
+      totalIncome > 0
+        ? Math.round((totalExpense / totalIncome) * 1000) / 10
+        : null,
     byClass,
     trend,
     expenseByCategory: buildAllocation(expenseCatMap, totalExpense),

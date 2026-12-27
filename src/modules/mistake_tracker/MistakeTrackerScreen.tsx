@@ -4,20 +4,26 @@ import {
   Bell,
   CalendarPlus,
   CheckCircle2,
+  Copy,
+  HeartHandshake,
   Minus,
   Pencil,
   Plus,
   ShieldAlert,
+  Sun,
   Trash2
 } from 'lucide-react';
 import { getTodayIsoDate } from '@shared/date/dateUtils';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
+import { copyTextToClipboard } from '@shared/ui/clipboard';
 import {
   addMistakeDefinition,
   computeMistakeStats,
   deleteMistakeDefinition,
+  DEVOTION_SOURCE_OPTIONS,
+  generateConfessionAndThanksPrayer,
   incrementMistakeCount,
   isEveningReminderDue,
   loadMistakeTrackerState,
@@ -47,9 +53,11 @@ export function MistakeTrackerScreen() {
   const [defNote, setDefNote] = useState('');
   const [defError, setDefError] = useState<string | null>(null);
 
-  // Optional note per log
+  // Optional note per log & Prayer Sheet
   const [noteTargetId, setNoteTargetId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
+  const [prayerOpen, setPrayerOpen] = useState(false);
+  const [prayerText, setPrayerText] = useState('');
 
   const [deleteTarget, setDeleteTarget] = useState<MistakeDefinition | null>(null);
 
@@ -67,9 +75,10 @@ export function MistakeTrackerScreen() {
     activeTab,
     defSheetOpen,
     noteTargetId,
+    prayerOpen,
     deleteTarget
   });
-  backRef.current = { activeTab, defSheetOpen, noteTargetId, deleteTarget };
+  backRef.current = { activeTab, defSheetOpen, noteTargetId, prayerOpen, deleteTarget };
 
   useEffect(() => {
     const onBack = (ev: Event) => {
@@ -77,6 +86,11 @@ export function MistakeTrackerScreen() {
       if (cur.deleteTarget) {
         ev.preventDefault();
         setDeleteTarget(null);
+        return;
+      }
+      if (cur.prayerOpen) {
+        ev.preventDefault();
+        setPrayerOpen(false);
         return;
       }
       if (cur.defSheetOpen) {
@@ -352,6 +366,26 @@ export function MistakeTrackerScreen() {
               })}
             </div>
           )}
+
+          {/* Tombol Generate Doa Pengakuan Dosa & Ucapan Syukur */}
+          <button
+            type="button"
+            onClick={() => {
+              setPrayerText(generateConfessionAndThanksPrayer(state, selectedDate));
+              setPrayerOpen(true);
+            }}
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 text-xs font-bold text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200"
+          >
+            <HeartHandshake className="h-4 w-4" />
+            <span>Buat Doa Pengakuan Dosa &amp; Ucapan Syukur</span>
+          </button>
+
+          {/* Catatan Tujuan (Abu-abu Miring seperti di Todo) */}
+          <p className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-[11px] italic leading-relaxed text-slate-500 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400">
+            Tujuan: sebagai sarana evaluasi diri, pengingat agar kesalahan tidak terulang kembali,
+            serta ruang pengakuan dosa, memohon pengampunan, dan mengucap syukur atas penebusan
+            Kristus.
+          </p>
         </div>
       )}
 
@@ -432,7 +466,7 @@ export function MistakeTrackerScreen() {
 
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                Jam Pengingat Malam (Custom)
+                Jam Doa Malam &amp; Pengakuan Dosa (Custom)
               </label>
               <input
                 type="time"
@@ -446,20 +480,90 @@ export function MistakeTrackerScreen() {
               />
             </div>
 
+            <div className="space-y-2.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Sun className="h-4 w-4 text-amber-500" />
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">
+                    Jadwal Doa &amp; Renungan Pagi
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={state.reminder.morningEnabled !== false}
+                  onChange={(e) =>
+                    setState((prev) =>
+                      updateReminderSettings(prev, { morningEnabled: e.target.checked })
+                    )
+                  }
+                  className="h-4 w-4 accent-amber-500"
+                />
+              </div>
+              <p className="text-[11px] italic text-slate-500 dark:text-slate-400">
+                Alur kegiatan pagi: Doa Pagi → Baca Renungan → Baca evaluasi Lesson Learnt &amp;
+                kesalahan (agar tidak diulangi) → Doa Penutup.
+              </p>
+              <input
+                type="time"
+                value={state.reminder.morningTime ?? '06:00'}
+                onChange={(e) =>
+                  setState((prev) =>
+                    updateReminderSettings(prev, { morningTime: e.target.value })
+                  )
+                }
+                className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+              />
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  Pilihan Sumber Renungan Pagi
+                </label>
+                <select
+                  value={state.reminder.devotionSource ?? DEVOTION_SOURCE_OPTIONS[0]}
+                  onChange={(e) =>
+                    setState((prev) =>
+                      updateReminderSettings(prev, { devotionSource: e.target.value })
+                    )
+                  }
+                  className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-slate-800"
+                >
+                  {DEVOTION_SOURCE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {state.reminder.devotionSource === 'Lainnya (Kustom)' && (
+                <input
+                  type="text"
+                  value={state.reminder.customDevotionSource ?? ''}
+                  onChange={(e) =>
+                    setState((prev) =>
+                      updateReminderSettings(prev, {
+                        customDevotionSource: e.target.value
+                      })
+                    )
+                  }
+                  placeholder="Tulis sumber renungan Anda..."
+                  className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-slate-800"
+                />
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => {
                 const res = syncMistakeReminderToPlanner(state);
                 setToast(
                   res.ok
-                    ? `Pengingat harian pukul ${state.reminder.reminderTime} ditambahkan ke Jadwal & Todo!`
+                    ? `Jadwal Doa Pagi (${state.reminder.morningTime ?? '06:00'}) & Malam (${state.reminder.reminderTime}) disinkronkan ke Jadwal & Todo!`
                     : (res.error ?? 'Gagal menyinkronkan jadwal.')
                 );
               }}
               className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 text-xs font-bold text-white dark:bg-rose-600"
             >
               <CalendarPlus className="h-4 w-4" />
-              <span>Tambahkan ke Jadwal Harian (30 Hari)</span>
+              <span>Sinkronkan Doa Pagi &amp; Malam ke Jadwal (30 Hari)</span>
             </button>
           </section>
 
@@ -572,6 +676,37 @@ export function MistakeTrackerScreen() {
             className="min-h-[44px] w-full rounded-xl bg-rose-600 text-xs font-bold text-white"
           >
             Simpan Catatan
+          </button>
+        </div>
+      </BottomSheet>
+
+      {/* PRAYER SHEET (STRUKTUR DOA BAPA KAMI) */}
+      <BottomSheet
+        open={prayerOpen}
+        onClose={() => setPrayerOpen(false)}
+        title="Doa Pengakuan Dosa & Ucapan Syukur"
+      >
+        <div className="space-y-3">
+          <p className="text-[11px] italic text-slate-500 dark:text-slate-400">
+            Disusun mengikuti struktur Doa Bapa Kami (Pengagungan → Penyerahan Kehendak →
+            Pengakuan Dosa → Syukur Penebusan → Kekuatan &amp; Perlindungan → Doksologi).
+          </p>
+          <textarea
+            readOnly
+            rows={12}
+            value={prayerText}
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed dark:border-slate-700 dark:bg-slate-800"
+          />
+          <button
+            type="button"
+            onClick={async () => {
+              const ok = await copyTextToClipboard(prayerText);
+              setToast(ok ? 'Doa tersalin ke clipboard.' : 'Gagal menyalin otomatis.');
+            }}
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 text-xs font-bold text-white"
+          >
+            <Copy className="h-4 w-4" />
+            <span>Salin Doa</span>
           </button>
         </div>
       </BottomSheet>

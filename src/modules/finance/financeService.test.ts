@@ -75,6 +75,7 @@ describe('financeService', () => {
     expect(metrics.totalIncome).toBe(10000000);
     expect(metrics.totalExpense).toBe(2050000);
     expect(metrics.netCashFlow).toBe(7950000);
+    expect(metrics.expenseToIncomePercent).toBe(20.5);
     expect(metrics.byClass.operating.net).toBe(9950000);
     expect(metrics.byClass.investing.net).toBe(-2000000);
     expect(metrics.trend).toHaveLength(2); // 17 Des dan 18 Des

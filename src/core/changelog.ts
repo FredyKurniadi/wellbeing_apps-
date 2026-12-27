@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.5.1';
+export const APP_VERSION = '1.5.2';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.5.2',
+    date: '2026-12-28',
+    title: 'Doa Pengakuan Dosa, Jadwal Renungan Pagi/Malam, & Rasio Keuangan',
+    changes: [
+      'Menambahkan catatan tujuan evaluasi diri di bagian bawah Tracker Kesalahan dan Lesson Learnt.',
+      'Menambahkan generator Doa Pengakuan Dosa & Ucapan Syukur (struktur Doa Bapa Kami) serta sinkronisasi jadwal Doa & Renungan Pagi/Malam ke Jadwal & Todo dengan pilihan sumber renungan.',
+      'Menampilkan Selisih Pemasukan–Pengeluaran, Persentase Pengeluaran terhadap Pemasukan, dan indikator Perpuluhan (Coming Soon) di Dashboard Keuangan.'
+    ]
+  },
   {
     version: '1.5.1',
     date: '2026-12-28',

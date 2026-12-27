@@ -512,13 +512,29 @@ export function FinanceScreen() {
             <p className="text-xs text-slate-400">
               Arus Kas Bersih (Net Cash Flow • {filteredTransactions.length} transaksi)
             </p>
-            <p
-              className={`mt-1 text-2xl font-extrabold ${
-                metrics.netCashFlow >= 0 ? 'text-emerald-400' : 'text-rose-400'
-              }`}
-            >
-              {formatIdr(metrics.netCashFlow)}
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Selisih (Pemasukan − Pengeluaran)
+                </span>
+                <p
+                  className={`mt-1 text-2xl font-extrabold ${
+                    metrics.netCashFlow >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                  }`}
+                >
+                  {metrics.netCashFlow > 0 ? '+' : ''}
+                  {formatIdr(metrics.netCashFlow)}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-800 px-2.5 py-1.5 text-right">
+                <span className="block text-[10px] text-slate-400">Rasio Pengeluaran</span>
+                <span className="text-xs font-extrabold text-amber-300">
+                  {metrics.expenseToIncomePercent !== null
+                    ? `${metrics.expenseToIncomePercent}%`
+                    : '—'}
+                </span>
+              </div>
+            </div>
             <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-800 pt-3 text-xs">
               <div>
                 <span className="text-slate-400">Total Pemasukan</span>
@@ -532,6 +548,12 @@ export function FinanceScreen() {
                   {formatIdr(metrics.totalExpense)}
                 </p>
               </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-slate-800/80 px-3 py-2 text-[11px]">
+              <span className="font-semibold text-slate-300">Perhitungan Perpuluhan (10%)</span>
+              <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                Coming Soon (Belum Dihitung)
+              </span>
             </div>
           </div>
 

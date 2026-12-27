@@ -16,6 +16,13 @@ import type {
 export const MISTAKE_TRACKER_STORAGE_KEY = 'mistake_tracker_v1';
 const BUILTIN_DATE = '2026-12-28T00:00:00.000Z';
 
+export const DEVOTION_SOURCE_OPTIONS: string[] = [
+  'Aplikasi Baca Alkitab (di Wellbeing Hub)',
+  'Rencana Baca Alkitab 3 Tahun Selesai (mis. Leksionari / Tema GKI)',
+  'Buku Renungan Pribadi / Komunitas / Care Group',
+  'Lainnya (Kustom)'
+];
+
 export const DEFAULT_MISTAKE_DEFINITIONS: MistakeDefinition[] = [
   {
     id: 'mdef_lie',
@@ -61,7 +68,10 @@ export function createInitialMistakeTrackerState(): MistakeTrackerState {
     logs: [],
     reminder: {
       enabled: true,
-      reminderTime: '21:00'
+      reminderTime: '21:00',
+      morningEnabled: true,
+      morningTime: '06:00',
+      devotionSource: DEVOTION_SOURCE_OPTIONS[0]
     }
   };
 }
@@ -81,7 +91,15 @@ export function loadMistakeTrackerState(
   return {
     definitions: saved.definitions,
     logs: Array.isArray(saved.logs) ? saved.logs : [],
-    reminder: saved.reminder ?? { enabled: true, reminderTime: '21:00' }
+    reminder: {
+      enabled: saved.reminder?.enabled ?? true,
+      reminderTime: saved.reminder?.reminderTime ?? '21:00',
+      morningEnabled: saved.reminder?.morningEnabled ?? true,
+      morningTime: saved.reminder?.morningTime ?? '06:00',
+      devotionSource: saved.reminder?.devotionSource ?? DEVOTION_SOURCE_OPTIONS[0],
+      customDevotionSource: saved.reminder?.customDevotionSource,
+      lastReviewedDate: saved.reminder?.lastReviewedDate
+    }
   };
 }
 
@@ -213,14 +231,29 @@ export function incrementMistakeCount(
 
 export function updateReminderSettings(
   state: MistakeTrackerState,
-  updates: { enabled?: boolean; reminderTime?: string }
+  updates: {
+    enabled?: boolean;
+    reminderTime?: string;
+    morningEnabled?: boolean;
+    morningTime?: string;
+    devotionSource?: string;
+    customDevotionSource?: string;
+  }
 ): MistakeTrackerState {
   return {
     ...state,
     reminder: {
       ...state.reminder,
       enabled: updates.enabled ?? state.reminder.enabled,
-      reminderTime: updates.reminderTime ?? state.reminder.reminderTime
+      reminderTime: updates.reminderTime ?? state.reminder.reminderTime,
+      morningEnabled: updates.morningEnabled ?? state.reminder.morningEnabled ?? true,
+      morningTime: updates.morningTime ?? state.reminder.morningTime ?? '06:00',
+      devotionSource:
+        updates.devotionSource ?? state.reminder.devotionSource ?? DEVOTION_SOURCE_OPTIONS[0],
+      customDevotionSource:
+        updates.customDevotionSource !== undefined
+          ? updates.customDevotionSource
+          : state.reminder.customDevotionSource
     }
   };
 }
@@ -252,40 +285,117 @@ export function isEveningReminderDue(
   return currentHm >= state.reminder.reminderTime;
 }
 
+function computeEndTimeHHmm(startTime: string, durationMinutes: number): string {
+  const [h, m] = startTime.split(':').map(Number);
+  const endMinutes =
+    (Number.isNaN(h) ? 21 : h) * 60 + (Number.isNaN(m) ? 0 : m) + durationMinutes;
+  const endH = String(Math.floor(endMinutes / 60) % 24).padStart(2, '0');
+  const endM = String(endMinutes % 60).padStart(2, '0');
+  return `${endH}:${endM}`;
+}
+
 export function syncMistakeReminderToPlanner(
   state: MistakeTrackerState,
   storage: StorageAdapter = defaultStorage,
   now: Date = new Date()
-): { ok: boolean; error?: string } {
-  const startTime = state.reminder.reminderTime || '21:00';
-  const [h, m] = startTime.split(':').map(Number);
-  const endMinutes = (Number.isNaN(h) ? 21 : h) * 60 + (Number.isNaN(m) ? 0 : m) + 15;
-  const endH = String(Math.floor(endMinutes / 60) % 24).padStart(2, '0');
-  const endM = String(endMinutes % 60).padStart(2, '0');
-
-  const planner = loadPlannerState(storage);
+): { ok: boolean; createdCount?: number; error?: string } {
+  let planner = loadPlannerState(storage);
   const today = getTodayIsoDate(now);
-  const endYear = new Date(now);
-  endYear.setDate(endYear.getDate() + 30);
-  const endDate = getTodayIsoDate(endYear);
+  const endRange = new Date(now);
+  endRange.setDate(endRange.getDate() + 30);
+  const endDate = getTodayIsoDate(endRange);
+  let createdCount = 0;
 
-  const res = createScheduleItems(
-    planner,
-    {
-      title: '[Evaluasi Malam] Catat & Hitung Kesalahan Harian',
-      newCategoryName: 'Refleksi',
-      startDate: today,
-      endDate,
-      startTime,
-      endTime: `${endH}:${endM}`,
-      recurrence: 'daily',
-      note: 'Pengingat evaluasi malam dari Tracker Kesalahan/Dosa.'
-    },
-    now
-  );
-  if (!res.ok) return { ok: false, error: res.error };
-  savePlannerState(res.state, storage);
-  return { ok: true };
+  if (state.reminder.enabled) {
+    const nightStart = state.reminder.reminderTime || '21:00';
+    const nightRes = createScheduleItems(
+      planner,
+      {
+        title: '[Doa Malam] Evaluasi Kesalahan, Pengakuan Dosa, & Syukur',
+        newCategoryName: 'Refleksi & Doa',
+        startDate: today,
+        endDate,
+        startTime: nightStart,
+        endTime: computeEndTimeHHmm(nightStart, 15),
+        recurrence: 'daily',
+        note: 'Alur Malam: 1) Evaluasi catatan Tracker Kesalahan & Lesson Learnt → 2) Doa Pengakuan Dosa & Memohon Pengampunan → 3) Mengucap syukur atas penebusan dan penyertaan Tuhan.'
+      },
+      now
+    );
+    if (!nightRes.ok) return { ok: false, error: nightRes.error };
+    planner = nightRes.state;
+    createdCount += nightRes.created.length;
+  }
+
+  if (state.reminder.morningEnabled !== false) {
+    const morningStart = state.reminder.morningTime || '06:00';
+    const sourceLabel =
+      state.reminder.devotionSource === 'Lainnya (Kustom)' &&
+      state.reminder.customDevotionSource?.trim()
+        ? state.reminder.customDevotionSource.trim()
+        : (state.reminder.devotionSource ?? DEVOTION_SOURCE_OPTIONS[0]);
+
+    const morningRes = createScheduleItems(
+      planner,
+      {
+        title: '[Doa & Renungan Pagi] Baca Firman & Refleksi',
+        newCategoryName: 'Refleksi & Doa',
+        startDate: today,
+        endDate,
+        startTime: morningStart,
+        endTime: computeEndTimeHHmm(morningStart, 25),
+        recurrence: 'daily',
+        note: `Alur Pagi: 1) Doa Pagi → 2) Baca Renungan (Sumber: ${sourceLabel}) → 3) Baca ulang evaluasi Lesson Learnt & catatan kesalahan (agar tidak diulangi) → 4) Doa Penutup & Komitmen.`
+      },
+      now
+    );
+    if (!morningRes.ok) return { ok: false, error: morningRes.error };
+    planner = morningRes.state;
+    createdCount += morningRes.created.length;
+  }
+
+  savePlannerState(planner, storage);
+  return { ok: true, createdCount };
+}
+
+/**
+ * Menghasilkan teks Doa Pengakuan Dosa & Ucapan Syukur mengikuti struktur Doa Bapa Kami.
+ */
+export function generateConfessionAndThanksPrayer(
+  state: MistakeTrackerState,
+  date: string = getTodayIsoDate()
+): string {
+  const dayLogs = state.logs.filter((l) => l.date === date && l.count > 0);
+  const defMap = new Map(state.definitions.map((d) => [d.id, d.title]));
+  const mistakeLines = dayLogs.map((l) => {
+    const title = defMap.get(l.mistakeId) ?? 'Kesalahan pribadi';
+    return `- ${title} (${l.count} kali)${l.note ? ` — catatan: ${l.note}` : ''}`;
+  });
+
+  const confessionBlock =
+    mistakeLines.length > 0
+      ? `Tuhan, hari ini (${date}) aku datang merendahkan diri dan mengakui secara jujur kesalahan serta dosa yang masih kulakukan:\n${mistakeLines.join('\n')}\nAmpunilah segala pelanggaranku, baik yang kusadari maupun yang tersembunyi, dan sucikanlah hatiku.`
+      : `Tuhan, hari ini (${date}) aku datang merendahkan diri di hadapan-Mu. Ampunilah segala kelemahan, perkataan, pikiran, maupun perbuatanku yang tidak berkenan di hadapan-Mu, baik yang kusadari maupun yang luput dari ingatanku.`;
+
+  return [
+    '1. Pengagungan & Pengakuan akan Kekudusan Tuhan:',
+    'Bapa kami yang di sorga, dikuduskanlah nama-Mu. Engkau Allah yang kudus, penuh kasih setia, dan mengenal kedalaman hatiku.',
+    '',
+    '2. Penyerahan Kehendak & Kerajaan Tuhan:',
+    'Datanglah Kerajaan-Mu, jadilah kehendak-Mu dalam hidupku, keluargaku, dan pekerjaanku, bukan kehendakku sendiri yang sering egois dan lemah.',
+    '',
+    '3. Pengakuan Dosa & Permohonan Pengampunan:',
+    confessionBlock,
+    '',
+    '4. Ucapan Syukur atas Penebusan:',
+    'Terima kasih ya Bapa, atas kasih karunia dan pengorbanan Tuhan Yesus Kristus di kayu salib yang telah menebus dosaku, membebaskanku dari penghukuman, dan memberikanku kesempatan baru untuk bertumbuh.',
+    '',
+    '5. Permohonan Kekuatan & Perlindungan dari Pencobaan:',
+    'Janganlah membawa aku ke dalam pencobaan, tetapi lepaskanlah aku dari yang jahat. Berilah aku hikmat, pengendalian diri, dan kepekaan terhadap Roh Kudus agar aku tidak mengulangi kesalahan yang sama esok hari.',
+    '',
+    '6. Penutup (Doksologi):',
+    'Karena Engkaulah yang empunya Kerajaan, dan kuasa, dan kemuliaan sampai selama-lamanya. Dalam nama Tuhan Yesus Kristus aku berdoa. Amin.'
+  ].join('\n');
 }
 
 export function computeMistakeStats(

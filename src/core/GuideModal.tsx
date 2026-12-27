@@ -172,6 +172,13 @@ function FinanceGuide() {
         </p>
         <ul className="mt-1 list-disc space-y-1 pl-4">
           <li>
+            <strong>Dashboard Selisih &amp; Rasio:</strong> Menampilkan{' '}
+            <code>Selisih = Total Pemasukan − Total Pengeluaran</code> serta{' '}
+            <code>Rasio Pengeluaran = (Total Pengeluaran ÷ Total Pemasukan) × 100%</code>.
+            Bagian <strong>Perhitungan Perpuluhan (10%)</strong> saat ini berstatus{' '}
+            <em>Coming Soon</em> (belum dihitung otomatis).
+          </li>
+          <li>
             <strong>Diskusi Opsi via WhatsApp:</strong> Di tab <strong>Opsi</strong>, Anda dapat
             menambahkan tanggapan terstruktur (<em>Setuju / Pertanyaan / Alternatif / Catatan</em>)
             dengan nama penulis otomatis dari <strong>Data Diri</strong>, lalu menekan{' '}
@@ -580,8 +587,11 @@ function MistakeTrackerGuide() {
           hari ini, 7 hari, 30 hari, dan total keseluruhan.
         </li>
         <li>
-          <strong>Tab Pengingat &amp; Pilihan:</strong> Atur jam pengingat evaluasi malam (default{' '}
-          <code>21:00</code>, bisa diubah sesuka hati) dan sinkronkan ke Jadwal &amp; Todo harian.
+          <strong>Tab Pengingat &amp; Pilihan:</strong> Atur jam <strong>Doa Malam &amp; Pengakuan Dosa</strong>{' '}
+          (default <code>21:00</code>) serta jadwal <strong>Doa &amp; Renungan Pagi</strong>{' '}
+          (memilih sumber renungan seperti Aplikasi Baca Alkitab, Rencana 3 Tahun/GKI, atau buku
+          pribadi), lalu sinkronkan ke Jadwal &amp; Todo. Tersedia pula tombol{' '}
+          <strong>Buat Doa Pengakuan Dosa &amp; Ucapan Syukur</strong> berstruktur Doa Bapa Kami.
         </li>
       </ul>
     </section>

@@ -3,6 +3,7 @@ import { MemoryStorageAdapter } from '@shared/storage/storageAdapter';
 import {
   addMistakeDefinition,
   computeMistakeStats,
+  generateConfessionAndThanksPrayer,
   incrementMistakeCount,
   isEveningReminderDue,
   loadMistakeTrackerState,
@@ -66,6 +67,19 @@ describe('mistakeTrackerService', () => {
     const syncRes = syncMistakeReminderToPlanner(state, storage, morning);
     expect(syncRes.ok).toBe(true);
     const planner = loadPlannerState(storage);
-    expect(planner.schedules.length).toBeGreaterThan(0);
+    // Sinkronkan jadwal doa malam & doa/renungan pagi
+    expect(planner.schedules.some((s) => s.title.includes('[Doa Malam]'))).toBe(true);
+    expect(planner.schedules.some((s) => s.title.includes('[Doa & Renungan Pagi]'))).toBe(true);
+  });
+
+  it('menghasilkan doa pengakuan dosa & syukur mengikuti struktur Doa Bapa Kami', () => {
+    const storage = new MemoryStorageAdapter();
+    let state = loadMistakeTrackerState(storage);
+    state = incrementMistakeCount(state, state.definitions[0].id, 2, '2026-12-28', '', night);
+    const prayer = generateConfessionAndThanksPrayer(state, '2026-12-28');
+    expect(prayer).toContain('Bapa kami yang di sorga');
+    expect(prayer).toContain('Berbohong / Tidak Jujur (2 kali)');
+    expect(prayer).toContain('Yesus Kristus');
+    expect(prayer).toContain('Amin');
   });
 });
