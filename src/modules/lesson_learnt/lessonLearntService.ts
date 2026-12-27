@@ -28,6 +28,16 @@ export const DEFAULT_CATEGORIES: Category[] = [
   { id: 'cat_health', name: 'Kesehatan', createdAt: '2026-12-17T00:00:00.000Z' }
 ];
 
+export const DEFAULT_LESSON_EMOTIONS: string[] = [
+  'Tenang',
+  'Senang / Bersyukur',
+  'Marah / Kesal',
+  'Cemas / Tertekan',
+  'Lelah',
+  'Sedih',
+  'Tersentuh / Tertegur'
+];
+
 export const DEFAULT_LESSON_SOURCES: string[] = [
   'Kesadaran Sendiri',
   'Kritik dari Orang Lain'
@@ -100,6 +110,11 @@ export function addLessonLearntItem(
     source?: string;
     newSourceName?: string;
     sourcePerson?: string;
+    location?: string;
+    situation?: string;
+    emotion?: string;
+    actionPlan?: string;
+    notes?: string;
     date?: string;
   },
   now: Date = new Date()
@@ -147,6 +162,11 @@ export function addLessonLearntItem(
     categoryId: targetCategoryId,
     source: srcRes.selectedSource,
     sourcePerson: cleanPerson,
+    location: params.location?.trim() || undefined,
+    situation: params.situation?.trim() || undefined,
+    emotion: params.emotion?.trim() || undefined,
+    actionPlan: params.actionPlan?.trim() || undefined,
+    notes: params.notes?.trim() || undefined,
     date: entryDate,
     createdAt: isoNow,
     updatedAt: isoNow
@@ -175,6 +195,11 @@ export function updateLessonLearntItem(
     source?: string;
     newSourceName?: string;
     sourcePerson?: string;
+    location?: string;
+    situation?: string;
+    emotion?: string;
+    actionPlan?: string;
+    notes?: string;
     date?: string;
   },
   now: Date = new Date()
@@ -217,6 +242,16 @@ export function updateLessonLearntItem(
     categoryId: nextCategoryId,
     source: srcRes.selectedSource,
     sourcePerson: nextPerson,
+    location:
+      updates.location !== undefined ? updates.location.trim() || undefined : target.location,
+    situation:
+      updates.situation !== undefined ? updates.situation.trim() || undefined : target.situation,
+    emotion:
+      updates.emotion !== undefined ? updates.emotion.trim() || undefined : target.emotion,
+    actionPlan:
+      updates.actionPlan !== undefined ? updates.actionPlan.trim() || undefined : target.actionPlan,
+    notes:
+      updates.notes !== undefined ? updates.notes.trim() || undefined : target.notes,
     date: nextDate,
     updatedAt: now.toISOString()
   };
@@ -275,6 +310,13 @@ export function duplicateLessonLearntToday(
     id: generateId('ll'),
     content: source.content,
     categoryId: source.categoryId,
+    source: source.source,
+    sourcePerson: source.sourcePerson,
+    location: source.location,
+    situation: source.situation,
+    emotion: source.emotion,
+    actionPlan: source.actionPlan,
+    notes: source.notes,
     date: getTodayIsoDate(now),
     createdAt: isoNow,
     updatedAt: isoNow
@@ -364,7 +406,12 @@ export function queryLessonLearntGroups(
     if (trimmedSearch) {
       return (
         item.content.toLowerCase().includes(trimmedSearch) ||
-        (item.sourcePerson?.toLowerCase().includes(trimmedSearch) ?? false)
+        (item.sourcePerson?.toLowerCase().includes(trimmedSearch) ?? false) ||
+        (item.location?.toLowerCase().includes(trimmedSearch) ?? false) ||
+        (item.situation?.toLowerCase().includes(trimmedSearch) ?? false) ||
+        (item.emotion?.toLowerCase().includes(trimmedSearch) ?? false) ||
+        (item.actionPlan?.toLowerCase().includes(trimmedSearch) ?? false) ||
+        (item.notes?.toLowerCase().includes(trimmedSearch) ?? false)
       );
     }
     return isIsoDateWithinFilter(item.date, options.timeFilter, now);

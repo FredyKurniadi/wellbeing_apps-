@@ -175,4 +175,37 @@ describe('lessonLearntService', () => {
     });
     expect(byPerson).toHaveLength(1);
   });
+
+  it('menyimpan metadata Retrieval Cues (tempat, situasi, emosi, aksi) & notes bebas serta ikut tercari', () => {
+    const res = addLessonLearntItem(
+      emptyState,
+      {
+        content: 'Dengarkan dulu sebelum menyela',
+        categoryId: 'cat_workplace',
+        location: 'Ruang Rapat Lantai 3',
+        situation: 'Saat presentasi proyek Q4',
+        emotion: 'Cemas / Tertekan',
+        actionPlan: 'Catat poin pertanyaan di buku dulu',
+        notes: 'Rekan setim sempat terlihat ragu saat dipotong pembicaraannya.'
+      },
+      day17
+    );
+    expect(res.ok).toBe(true);
+    expect(res.item?.location).toBe('Ruang Rapat Lantai 3');
+    expect(res.item?.notes).toContain('Rekan setim');
+
+    const byCue = queryLessonLearntGroups(res.state, {
+      timeFilter: '1d',
+      searchQuery: 'Lantai 3',
+      now: day17
+    });
+    expect(byCue).toHaveLength(1);
+
+    const byNotes = queryLessonLearntGroups(res.state, {
+      timeFilter: '1d',
+      searchQuery: 'Rekan setim',
+      now: day17
+    });
+    expect(byNotes).toHaveLength(1);
+  });
 });

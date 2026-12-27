@@ -4,6 +4,7 @@ import {
   Copy,
   FolderInput,
   FolderPlus,
+  Info,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -29,6 +30,7 @@ import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterChips } from '@shared/ui/FilterChips';
 import {
   addLessonLearntItem,
+  DEFAULT_LESSON_EMOTIONS,
   DEFAULT_LESSON_SOURCES,
   deleteLessonLearntCategory,
   deleteLessonLearntItem,
@@ -63,6 +65,12 @@ export function LessonLearntScreen() {
   const [selectedSource, setSelectedSource] = useState<string>(DEFAULT_LESSON_SOURCES[0]);
   const [newSourceName, setNewSourceName] = useState('');
   const [draftSourcePerson, setDraftSourcePerson] = useState('');
+  const [draftLocation, setDraftLocation] = useState('');
+  const [draftSituation, setDraftSituation] = useState('');
+  const [draftEmotion, setDraftEmotion] = useState('');
+  const [draftActionPlan, setDraftActionPlan] = useState('');
+  const [draftNotes, setDraftNotes] = useState('');
+  const [cueInfoOpen, setCueInfoOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   // Move Category Sheet state
@@ -129,6 +137,12 @@ export function LessonLearntScreen() {
     setSelectedSource(availableSources[0] ?? DEFAULT_LESSON_SOURCES[0]);
     setNewSourceName('');
     setDraftSourcePerson('');
+    setDraftLocation('');
+    setDraftSituation('');
+    setDraftEmotion('');
+    setDraftActionPlan('');
+    setDraftNotes('');
+    setCueInfoOpen(false);
     setFormError(null);
     setEditorOpen(true);
   };
@@ -142,6 +156,12 @@ export function LessonLearntScreen() {
     setSelectedSource(item.source ?? DEFAULT_LESSON_SOURCES[0]);
     setNewSourceName('');
     setDraftSourcePerson(item.sourcePerson ?? '');
+    setDraftLocation(item.location ?? '');
+    setDraftSituation(item.situation ?? '');
+    setDraftEmotion(item.emotion ?? '');
+    setDraftActionPlan(item.actionPlan ?? '');
+    setDraftNotes(item.notes ?? '');
+    setCueInfoOpen(false);
     setFormError(null);
     setEditorOpen(true);
   };
@@ -174,6 +194,11 @@ export function LessonLearntScreen() {
         newSourceName:
           selectedSource === NEW_SOURCE_OPTION ? newSourceName : undefined,
         sourcePerson: draftSourcePerson,
+        location: draftLocation,
+        situation: draftSituation,
+        emotion: draftEmotion,
+        actionPlan: draftActionPlan,
+        notes: draftNotes,
         date: draftDate
       });
       if (!res.ok) {
@@ -195,7 +220,12 @@ export function LessonLearntScreen() {
       source: selectedSource === NEW_SOURCE_OPTION ? undefined : selectedSource,
       newSourceName:
         selectedSource === NEW_SOURCE_OPTION ? newSourceName : undefined,
-      sourcePerson: draftSourcePerson
+      sourcePerson: draftSourcePerson,
+      location: draftLocation,
+      situation: draftSituation,
+      emotion: draftEmotion,
+      actionPlan: draftActionPlan,
+      notes: draftNotes
     });
 
     if (!res.ok) {
@@ -580,15 +610,94 @@ export function LessonLearntScreen() {
           )}
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-              Apa yang dipelajari?
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+              Isi Lesson Learnt (Pelajaran Utama)
             </label>
             <textarea
-              rows={4}
+              rows={3}
               value={draftContent}
               onChange={(e) => setDraftContent(e.target.value)}
-              placeholder="Tulis poin ringkas lesson learnt Anda..."
-              className="w-full rounded-xl border border-slate-200 p-3.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              placeholder="Tulis inti pelajaran yang Anda dapatkan..."
+              className="w-full rounded-xl border border-slate-200 p-3.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+
+          {/* Bagian 2: Metadata Terstruktur (Retrieval Cues) */}
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                Metadata (Opsional — Retrieval Cues)
+              </span>
+              <button
+                type="button"
+                onClick={() => setCueInfoOpen((v) => !v)}
+                className="flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-1 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                aria-label="Penjelasan Retrieval Cues"
+              >
+                <Info className="h-3.5 w-3.5" />
+                <span>Apa ini?</span>
+              </button>
+            </div>
+
+            {cueInfoOpen && (
+              <p className="rounded-lg bg-white p-2.5 text-[11px] leading-relaxed text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                <strong>Retrieval Cues (Pemicu Ingatan):</strong> Semakin lengkap konteks yang
+                Anda catat (kapan, di mana, situasi, emosi, pemberi kritik), semakin mudah otak
+                mengingat dan memanggil kembali pelajaran ini saat menghadapi situasi serupa di
+                masa depan. Semua kolom metadata bersifat opsional.
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={draftLocation}
+                onChange={(e) => setDraftLocation(e.target.value)}
+                placeholder="Tempat (mis. Kantor, Rumah)"
+                className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+              />
+              <select
+                value={draftEmotion}
+                onChange={(e) => setDraftEmotion(e.target.value)}
+                className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-2 text-xs dark:border-slate-700 dark:bg-slate-900"
+              >
+                <option value="">Emosi Saat Itu (Opsional)</option>
+                {DEFAULT_LESSON_EMOTIONS.map((em) => (
+                  <option key={em} value={em}>
+                    {em}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <input
+              type="text"
+              value={draftSituation}
+              onChange={(e) => setDraftSituation(e.target.value)}
+              placeholder="Situasi / Pemicu (mis. Saat dikejar deadline / diskusi panas)"
+              className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+            />
+
+            <input
+              type="text"
+              value={draftActionPlan}
+              onChange={(e) => setDraftActionPlan(e.target.value)}
+              placeholder="Langkah Perbaikan ke Depan (mis. Tarik napas 5 detik dulu)"
+              className="min-h-[38px] w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+            />
+          </div>
+
+          {/* Bagian 3: Notes Bebas (Tidak Terstruktur) */}
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+              Notes Tambahan (Teks Bebas, Opsional)
+            </label>
+            <textarea
+              rows={2}
+              value={draftNotes}
+              onChange={(e) => setDraftNotes(e.target.value)}
+              placeholder="Catatan bebas / cerita lengkap tidak terstruktur (opsional)..."
+              className="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
 
@@ -701,18 +810,58 @@ export function LessonLearntScreen() {
       >
         {actionItem && (
           <div className="space-y-3 text-xs">
-            <div className="rounded-xl bg-slate-50 p-3 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="rounded bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700">
-                  {categoryMap.get(actionItem.categoryId)?.name ?? 'Tanpa Kategori'}
-                </span>
+            <div className="rounded-xl bg-slate-50 p-3 space-y-2 dark:bg-slate-800/60">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                    {categoryMap.get(actionItem.categoryId)?.name ?? 'Tanpa Kategori'}
+                  </span>
+                  {actionItem.source && (
+                    <span className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      {actionItem.source}
+                      {actionItem.sourcePerson ? ` (${actionItem.sourcePerson})` : ''}
+                    </span>
+                  )}
+                </div>
                 <span className="text-[11px] text-slate-500">
                   {formatDisplayDate(actionItem.date)}
                 </span>
               </div>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-100">
                 {actionItem.content}
               </p>
+              {(actionItem.location ||
+                actionItem.emotion ||
+                actionItem.situation ||
+                actionItem.actionPlan) && (
+                <div className="space-y-1 border-t border-slate-200 pt-2 text-[11px] text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                  {actionItem.location && (
+                    <p>
+                      <strong>Tempat:</strong> {actionItem.location}
+                    </p>
+                  )}
+                  {actionItem.emotion && (
+                    <p>
+                      <strong>Emosi:</strong> {actionItem.emotion}
+                    </p>
+                  )}
+                  {actionItem.situation && (
+                    <p>
+                      <strong>Situasi:</strong> {actionItem.situation}
+                    </p>
+                  )}
+                  {actionItem.actionPlan && (
+                    <p>
+                      <strong>Langkah Perbaikan:</strong> {actionItem.actionPlan}
+                    </p>
+                  )}
+                </div>
+              )}
+              {actionItem.notes && (
+                <div className="border-t border-slate-200 pt-2 text-[11px] italic text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                  <strong>Notes:</strong> {actionItem.notes}
+                </div>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button

@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.5.3';
+export const APP_VERSION = '1.5.4';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.5.4',
+    date: '2026-12-28',
+    title: 'Metadata Retrieval Cues & Notes di Lesson Learnt',
+    changes: [
+      'Memisahkan form Lesson Learnt menjadi Isi Utama, Metadata Terstruktur (Tempat, Emosi, Situasi/Pemicu, Langkah Perbaikan, Sumber & Nama Pengkritik) dengan ikon info (i) penjelasan Retrieval Cues, serta Notes teks bebas.',
+      'Pencarian kata kunci kini juga menelusuri seluruh kolom metadata Retrieval Cues dan Notes.'
+    ]
+  },
   {
     version: '1.5.3',
     date: '2026-12-28',
