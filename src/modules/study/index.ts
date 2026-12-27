@@ -10,5 +10,6 @@ export const studyModule: FeatureModule = {
   accentColor: 'bg-violet-50 text-violet-600',
   icon: GraduationCap,
   Component: StudyScreen,
-  status: 'active'
+  status: 'active',
+  badge: 'RECOMMENDED'
 };

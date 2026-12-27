@@ -21,9 +21,16 @@ import type {
 export const LESSON_LEARNT_STORAGE_KEY = 'lesson_learnt_v1';
 
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'cat_life', name: 'Kehidupan', createdAt: '2026-12-17T00:00:00.000Z' },
-  { id: 'cat_work', name: 'Pekerjaan & Skill', createdAt: '2026-12-17T00:00:00.000Z' },
+  { id: 'cat_friends', name: 'Relasi Teman', createdAt: '2026-12-17T00:00:00.000Z' },
+  { id: 'cat_family', name: 'Keluarga', createdAt: '2026-12-17T00:00:00.000Z' },
+  { id: 'cat_workplace', name: 'Tempat Kerja', createdAt: '2026-12-17T00:00:00.000Z' },
+  { id: 'cat_sin', name: 'Dosa', createdAt: '2026-12-17T00:00:00.000Z' },
   { id: 'cat_health', name: 'Kesehatan', createdAt: '2026-12-17T00:00:00.000Z' }
+];
+
+export const DEFAULT_LESSON_SOURCES: string[] = [
+  'Kesadaran Sendiri',
+  'Kritik dari Orang Lain'
 ];
 
 export function loadLessonLearntState(
@@ -34,9 +41,19 @@ export function loadLessonLearntState(
     null
   );
   if (!saved || !Array.isArray(saved.categories) || !Array.isArray(saved.items)) {
-    return { categories: [...DEFAULT_CATEGORIES], items: [] };
+    return {
+      categories: [...DEFAULT_CATEGORIES],
+      items: [],
+      sources: [...DEFAULT_LESSON_SOURCES]
+    };
   }
-  return saved;
+  return {
+    ...saved,
+    sources:
+      Array.isArray(saved.sources) && saved.sources.length > 0
+        ? saved.sources
+        : [...DEFAULT_LESSON_SOURCES]
+  };
 }
 
 export function saveLessonLearntState(
@@ -57,12 +74,31 @@ export interface AddLessonLearntResult {
  * Menambahkan poin lesson learnt baru (default tanggal hari ini, bisa diubah ke tanggal lampau).
  * Dapat sekaligus membuat kategori baru jika `newCategoryName` diisi.
  */
+function resolveLessonSource(
+  existingSources: string[] | undefined,
+  source?: string,
+  newSourceName?: string
+): { sources: string[]; selectedSource: string } {
+  const base =
+    Array.isArray(existingSources) && existingSources.length > 0
+      ? [...existingSources]
+      : [...DEFAULT_LESSON_SOURCES];
+  const candidate = (newSourceName ?? '').trim() || (source ?? '').trim() || DEFAULT_LESSON_SOURCES[0];
+  const matched = base.find((s) => s.toLowerCase() === candidate.toLowerCase());
+  if (matched) {
+    return { sources: base, selectedSource: matched };
+  }
+  return { sources: [...base, candidate], selectedSource: candidate };
+}
+
 export function addLessonLearntItem(
   state: LessonLearntState,
   params: {
     content: string;
     categoryId?: string;
     newCategoryName?: string;
+    source?: string;
+    newSourceName?: string;
     date?: string;
   },
   now: Date = new Date()
@@ -99,10 +135,12 @@ export function addLessonLearntItem(
 
   const isoNow = now.toISOString();
   const entryDate = params.date?.trim() || getTodayIsoDate(now);
+  const srcRes = resolveLessonSource(state.sources, params.source, params.newSourceName);
   const newItem: LessonLearntItem = {
     id: generateId('ll'),
     content: trimmedContent,
     categoryId: targetCategoryId,
+    source: srcRes.selectedSource,
     date: entryDate,
     createdAt: isoNow,
     updatedAt: isoNow
@@ -113,6 +151,7 @@ export function addLessonLearntItem(
     item: newItem,
     state: {
       categories: nextCategories,
+      sources: srcRes.sources,
       items: [newItem, ...state.items]
     }
   };
@@ -124,7 +163,13 @@ export function addLessonLearntItem(
 export function updateLessonLearntItem(
   state: LessonLearntState,
   itemId: string,
-  updates: { content?: string; categoryId?: string; date?: string },
+  updates: {
+    content?: string;
+    categoryId?: string;
+    source?: string;
+    newSourceName?: string;
+    date?: string;
+  },
   now: Date = new Date()
 ): AddLessonLearntResult {
   const target = state.items.find((i) => i.id === itemId);
@@ -144,10 +189,19 @@ export function updateLessonLearntItem(
   }
 
   const nextDate = updates.date?.trim() || target.date;
+  const srcRes =
+    updates.source !== undefined || updates.newSourceName !== undefined
+      ? resolveLessonSource(state.sources, updates.source, updates.newSourceName)
+      : {
+          sources: state.sources ?? [...DEFAULT_LESSON_SOURCES],
+          selectedSource: target.source ?? DEFAULT_LESSON_SOURCES[0]
+        };
+
   const updatedItem: LessonLearntItem = {
     ...target,
     content: nextContent,
     categoryId: nextCategoryId,
+    source: srcRes.selectedSource,
     date: nextDate,
     updatedAt: now.toISOString()
   };
@@ -157,6 +211,7 @@ export function updateLessonLearntItem(
     item: updatedItem,
     state: {
       ...state,
+      sources: srcRes.sources,
       items: state.items.map((i) => (i.id === itemId ? updatedItem : i))
     }
   };
@@ -272,15 +327,23 @@ export function queryLessonLearntGroups(
     timeFilter: TimeFilter;
     searchQuery?: string;
     categoryFilterId?: string | 'all';
+    sourceFilter?: string | 'all';
     now?: Date;
   }
 ): LessonLearntDateGroup[] {
   const now = options.now ?? new Date();
   const trimmedSearch = (options.searchQuery ?? '').trim().toLowerCase();
   const categoryFilter = options.categoryFilterId ?? 'all';
+  const sourceFilter = options.sourceFilter ?? 'all';
 
   const filtered = state.items.filter((item) => {
     if (categoryFilter !== 'all' && item.categoryId !== categoryFilter) {
+      return false;
+    }
+    if (
+      sourceFilter !== 'all' &&
+      (item.source ?? DEFAULT_LESSON_SOURCES[0]) !== sourceFilter
+    ) {
       return false;
     }
     if (trimmedSearch) {

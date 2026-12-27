@@ -4,6 +4,8 @@ export interface LessonLearntItem {
   id: string;
   content: string;
   categoryId: string;
+  /** Sumber lesson learnt / kritik (mis. Kesadaran Sendiri, Kritik dari Orang Lain) */
+  source?: string;
   /** Tanggal lokal format YYYY-MM-DD */
   date: string;
   createdAt: string;
@@ -13,6 +15,7 @@ export interface LessonLearntItem {
 export interface LessonLearntState {
   categories: Category[];
   items: LessonLearntItem[];
+  sources?: string[];
 }
 
 export interface LessonLearntDateGroup {

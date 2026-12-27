@@ -10,5 +10,6 @@ export const smartBandModule: FeatureModule = {
   accentColor: 'bg-cyan-50 text-cyan-600',
   icon: Watch,
   Component: SmartBandScreen,
-  status: 'active'
+  status: 'active',
+  badge: 'BETA'
 };

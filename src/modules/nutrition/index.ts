@@ -10,5 +10,6 @@ export const nutritionModule: FeatureModule = {
   accentColor: 'bg-amber-50 text-amber-600',
   icon: Utensils,
   Component: NutritionScreen,
-  status: 'active'
+  status: 'active',
+  badge: 'BETA'
 };

@@ -85,6 +85,8 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 - [x] Modul: Laporan Makanan / Minuman (`nutrition` — catat asupan, dampak & batas aman, skor kepatuhan saran, rekomendasi & prompt AI JSON, todo meal prep)
 - [x] Modul: Laporan dari Smart Band (`smart_band` — input manual/CSV opsional, template CSV download di panduan, readiness score & sleep debt deterministik, graceful fallback)
 - [x] Modul: Prompt Studio (`prompt_builder` — multi-pilih Framework/Skills/Rules/Pipelines/Format/Contoh ber-kategori, lampiran file, preset bawaan Laporan/LaTeX/Ibadah/Ask-First, share & import preset, generator komponen AI)
+- [x] Modul: Tracker Kesalahan / Dosa Harian (`mistake_tracker` — counter +1/-1 harian, pilihan custom, rekap frekuensi pengulangan, & pengingat evaluasi malam custom)
+- [ ] Penyederhanaan & pengembangan lanjutan **Prompt Studio** (masih terasa rumit, perlu diringkas/disempurnakan lebih lanjut)
 - [ ] Modul: Evaluasi Pertemanan & Keluarga (insight awal sudah dicatat di `DESIGN.md`)
 - [ ] *Future Enhancement (Keuangan)*: Perhitungan inflasi, *Present Value* (PV), dan *Discounted Cash Flow* (DCF).
 - [ ] *Future Enhancement (Platform)*: Akun berbayar dengan integrasi AI otomatis serta sinkronisasi otomatis ke bank & smartwatch.

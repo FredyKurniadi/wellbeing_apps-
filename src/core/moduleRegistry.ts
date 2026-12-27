@@ -9,6 +9,7 @@ export interface FeatureModule {
   icon: ComponentType<{ className?: string }>;
   Component: ComponentType;
   status: 'active' | 'coming_soon';
+  badge?: 'BETA' | 'RECOMMENDED';
 }
 
 export class ModuleRegistry {

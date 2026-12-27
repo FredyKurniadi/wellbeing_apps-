@@ -158,6 +158,16 @@ export const TUTORIAL_STEPS_BY_MODULE: Record<string, TutorialStep[]> = {
         'Rakit prompt dengan multi-pilih Framework, Rules, Pipelines, Skills, lampiran file, dan format Markdown/XML. Bagikan atau import preset lewat Tab Pustaka.',
       notes: 'Preset bawaan untuk Laporan/Sitasi, Matematika LaTeX, Ibadah/CG, & Ask-First sudah siap dipakai.'
     }
+  ],
+  mistake_tracker: [
+    {
+      id: 'mt_main',
+      targetSelector: '[data-tutorial="module-content"]',
+      title: 'Tracker Kesalahan / Dosa Harian',
+      description:
+        'Hitung berapa kali suatu kesalahan terulang sepanjang hari dengan tombol +1/-1, lihat rekap pengulangan, dan aktifkan pengingat evaluasi malam custom.',
+      notes: 'Anda bisa menambah pilihan kesalahan baru dan mengubah jam pengingat malam di Tab Pengingat & Pilihan.'
+    }
   ]
 };
 

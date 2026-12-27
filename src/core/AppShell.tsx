@@ -426,10 +426,23 @@ function HubView({
                     : 'border-slate-200/60 bg-slate-100/70 opacity-65 dark:border-slate-800/60 dark:bg-slate-900/50'
                 }`}
               >
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${mod.accentColor}`}
-                >
-                  <Icon className="h-6 w-6" />
+                <div className="flex w-full items-start justify-between gap-2">
+                  <div
+                    className={`flex h-11 w-11 items-center justify-center rounded-xl ${mod.accentColor}`}
+                  >
+                    <Icon className="h-6 w-6" />
+                  </div>
+                  {mod.badge && (
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider ${
+                        mod.badge === 'RECOMMENDED'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                      }`}
+                    >
+                      {mod.badge}
+                    </span>
+                  )}
                 </div>
                 <div className="mt-3 w-full">
                   <h3 className="text-sm font-bold leading-snug text-slate-900 dark:text-slate-100">

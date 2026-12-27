@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.4.2';
+export const APP_VERSION = '1.5.0';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.5.0',
+    date: '2026-12-28',
+    title: 'Tracker Kesalahan/Dosa, Sumber Lesson Learnt, & Label BETA/RECOMMENDED',
+    changes: [
+      'Menambahkan aplikasi baru Tracker Kesalahan/Dosa harian dengan counter +1/-1, pilihan custom, rekap pengulangan, & pengingat evaluasi malam (custom jam + sinkron ke Jadwal).',
+      'Memperbarui kategori default Lesson Learnt (Relasi Teman, Keluarga, Tempat Kerja, Dosa) serta menambahkan Sumber (Kesadaran Sendiri, Kritik dari Orang Lain, + sumber baru) dan filternya.',
+      'Menambahkan badge BETA pada Smart Band, Makanan & Minuman, dan Olahraga, serta badge RECOMMENDED pada aplikasi Belajar.',
+      'Menambahkan migrasi skema backup berantai v4 → v5.'
+    ]
+  },
   {
     version: '1.4.2',
     date: '2026-12-22',

@@ -118,7 +118,7 @@ export function isTutorialStorageMode(): boolean {
   return defaultStorage.getPrefix() === TUTORIAL_STORAGE_PREFIX;
 }
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 4;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 5;
 
 /**
  * Mengekspor seluruh data aplikasi ber-prefix wellbeing_apps menjadi JSON string.
@@ -202,6 +202,23 @@ const BACKUP_MIGRATIONS: Record<number, BackupStepMigrator> = {
       if (!Array.isArray(pb.components)) pb.components = [];
       if (!Array.isArray(pb.templates)) pb.templates = [];
       if (!Array.isArray(pb.history)) pb.history = [];
+    }
+    return next;
+  },
+  // v4 -> v5: pastikan lesson_learnt_v1 memiliki sources dan mistake_tracker_v1 (jika ada) lengkap
+  4: (raw) => {
+    const next: Record<string, unknown> = { ...raw };
+    const ll = next['lesson_learnt_v1'] as Record<string, unknown> | undefined;
+    if (ll && typeof ll === 'object' && !Array.isArray(ll.sources)) {
+      ll.sources = ['Kesadaran Sendiri', 'Kritik dari Orang Lain'];
+    }
+    const mt = next['mistake_tracker_v1'] as Record<string, unknown> | undefined;
+    if (mt && typeof mt === 'object') {
+      if (!Array.isArray(mt.definitions)) mt.definitions = [];
+      if (!Array.isArray(mt.logs)) mt.logs = [];
+      if (!mt.reminder || typeof mt.reminder !== 'object') {
+        mt.reminder = { enabled: true, reminderTime: '21:00' };
+      }
     }
     return next;
   }

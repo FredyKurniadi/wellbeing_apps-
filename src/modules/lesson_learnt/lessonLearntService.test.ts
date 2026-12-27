@@ -25,11 +25,12 @@ describe('lessonLearntService', () => {
   it('otomatis mengisi tanggal hari ini saat menambah lesson learnt', () => {
     const res = addLessonLearntItem(
       emptyState,
-      { content: 'Fokus pada 1 hal penting dulu', categoryId: 'cat_life' },
+      { content: 'Fokus pada 1 hal penting dulu', categoryId: 'cat_friends' },
       day17
     );
     expect(res.ok).toBe(true);
     expect(res.item?.date).toBe('2026-12-17');
+    expect(res.item?.source).toBe('Kesadaran Sendiri');
     expect(res.state.items).toHaveLength(1);
   });
 
@@ -49,7 +50,7 @@ describe('lessonLearntService', () => {
   it('memindahkan kategori item tanpa mengubah tanggalnya', () => {
     const added = addLessonLearntItem(
       emptyState,
-      { content: 'Minum air cukup', categoryId: 'cat_life' },
+      { content: 'Minum air cukup', categoryId: 'cat_friends' },
       day12
     );
     const moved = moveLessonLearntToCategory(
@@ -66,7 +67,7 @@ describe('lessonLearntService', () => {
   it('menduplikasi lesson learnt lama ke tanggal hari ini', () => {
     const added = addLessonLearntItem(
       emptyState,
-      { content: 'Review harian malam hari', categoryId: 'cat_life' },
+      { content: 'Review harian malam hari', categoryId: 'cat_friends' },
       day01
     );
     const dup = duplicateLessonLearntToday(added.state, added.item!.id, day17);
@@ -79,25 +80,25 @@ describe('lessonLearntService', () => {
   it('menolak hapus kategori yang masih berisi dan mengizinkan setelah dipindah/dihapus', () => {
     const added = addLessonLearntItem(
       emptyState,
-      { content: 'Poin penting', categoryId: 'cat_work' },
+      { content: 'Poin penting', categoryId: 'cat_workplace' },
       day17
     );
 
-    const blocked = deleteLessonLearntCategory(added.state, 'cat_work');
+    const blocked = deleteLessonLearntCategory(added.state, 'cat_workplace');
     expect(blocked.ok).toBe(false);
     expect(blocked.error).toBe(CATEGORY_NOT_EMPTY_ERROR);
 
     const cleaned = deleteLessonLearntItem(added.state, added.item!.id);
-    const allowed = deleteLessonLearntCategory(cleaned, 'cat_work');
+    const allowed = deleteLessonLearntCategory(cleaned, 'cat_workplace');
     expect(allowed.ok).toBe(true);
-    expect(allowed.state.categories.some((c) => c.id === 'cat_work')).toBe(false);
+    expect(allowed.state.categories.some((c) => c.id === 'cat_workplace')).toBe(false);
   });
 
   it('memfilter 1d / 1w / 1m dan mendukung pencarian lintas tanggal serta edit', () => {
     let state = emptyState;
-    state = addLessonLearntItem(state, { content: 'Hari ini belajar Vite', categoryId: 'cat_work' }, day17).state;
+    state = addLessonLearntItem(state, { content: 'Hari ini belajar Vite', categoryId: 'cat_workplace' }, day17).state;
     state = addLessonLearntItem(state, { content: 'Minggu ini olahraga lari', categoryId: 'cat_health' }, day12).state;
-    state = addLessonLearntItem(state, { content: 'Awal bulan belajar arsitektur', categoryId: 'cat_work' }, day01).state;
+    state = addLessonLearntItem(state, { content: 'Awal bulan belajar arsitektur', categoryId: 'cat_workplace' }, day01).state;
 
     expect(queryLessonLearntGroups(state, { timeFilter: '1d', now: day17 })).toHaveLength(1);
     expect(queryLessonLearntGroups(state, { timeFilter: '1w', now: day17 })).toHaveLength(2);
@@ -127,10 +128,41 @@ describe('lessonLearntService', () => {
     // Tambah dengan tanggal lampau (backfill)
     const backfilled = addLessonLearntItem(
       state,
-      { content: 'Catatan kemarin lupa ditulis', categoryId: 'cat_work', date: '2026-12-15' },
+      { content: 'Catatan kemarin lupa ditulis', categoryId: 'cat_workplace', date: '2026-12-15' },
       day17
     );
     expect(backfilled.ok).toBe(true);
     expect(backfilled.item?.date).toBe('2026-12-15');
+  });
+
+  it('mendukung sumber default, tambah sumber baru, dan filter berdasarkan sumber', () => {
+    let state = emptyState;
+    state = addLessonLearntItem(
+      state,
+      {
+        content: 'Nada bicara terlalu keras',
+        categoryId: 'cat_family',
+        source: 'Kritik dari Orang Lain'
+      },
+      day17
+    ).state;
+    state = addLessonLearntItem(
+      state,
+      {
+        content: 'Jangan menunda tugas',
+        categoryId: 'cat_sin',
+        newSourceName: 'Khotbah Minggu'
+      },
+      day17
+    ).state;
+
+    expect(state.sources).toContain('Khotbah Minggu');
+    const byCritique = queryLessonLearntGroups(state, {
+      timeFilter: '1d',
+      sourceFilter: 'Kritik dari Orang Lain',
+      now: day17
+    });
+    expect(byCritique).toHaveLength(1);
+    expect(byCritique[0].items[0].content).toBe('Nada bicara terlalu keras');
   });
 });

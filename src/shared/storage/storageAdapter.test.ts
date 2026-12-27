@@ -53,12 +53,13 @@ describe('storageAdapter', () => {
     expect(shared.core?.weightKg).toBe(68);
   });
 
-  it('memigrasikan backup v2 ke v3 dan v4 secara berantai (menjamin study_v1.tracks & prompt_builder_v1)', () => {
+  it('memigrasikan backup v2 ke v3, v4, dan v5 secara berantai', () => {
     const v2Backup = JSON.stringify({
       version: 2,
       data: {
         study_v1: { categories: [], sessions: [], todos: [], materials: [] },
-        prompt_builder_v1: { components: [] }
+        prompt_builder_v1: { components: [] },
+        lesson_learnt_v1: { categories: [], items: [] }
       }
     });
     const storage = new MemoryStorageAdapter();
@@ -68,5 +69,7 @@ describe('storageAdapter', () => {
     const pb = storage.getItem<{ templates?: unknown[]; history?: unknown[] }>('prompt_builder_v1', {});
     expect(Array.isArray(pb.templates)).toBe(true);
     expect(Array.isArray(pb.history)).toBe(true);
+    const ll = storage.getItem<{ sources?: string[] }>('lesson_learnt_v1', {});
+    expect(ll.sources).toEqual(['Kesadaran Sendiri', 'Kritik dari Orang Lain']);
   });
 });

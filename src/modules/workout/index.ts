@@ -10,5 +10,6 @@ export const workoutModule: FeatureModule = {
   accentColor: 'bg-emerald-50 text-emerald-600',
   icon: Dumbbell,
   Component: WorkoutScreen,
-  status: 'active'
+  status: 'active',
+  badge: 'BETA'
 };

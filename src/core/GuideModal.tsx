@@ -8,6 +8,7 @@ import {
   HardDrive,
   HelpCircle,
   Menu,
+  ShieldAlert,
   Sparkles,
   UserCheck,
   Utensils,
@@ -35,7 +36,8 @@ const GUIDE_TITLES: Record<string, string> = {
   nutrition: 'Panduan Makanan & Minuman',
   profile: 'Panduan Data Diri & Jadwal Wajib',
   smart_band: 'Panduan Laporan Smart Band',
-  prompt_builder: 'Panduan Prompt Studio'
+  prompt_builder: 'Panduan Prompt Studio',
+  mistake_tracker: 'Panduan Tracker Kesalahan / Dosa'
 };
 
 export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
@@ -55,6 +57,7 @@ export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
         {activeModuleId === 'profile' && <ProfileGuide />}
         {activeModuleId === 'smart_band' && <SmartBandGuide />}
         {activeModuleId === 'prompt_builder' && <PromptBuilderGuide />}
+        {activeModuleId === 'mistake_tracker' && <MistakeTrackerGuide />}
 
         {/* Pengingat umum selalu disertakan langsung di tiap modul agar mudah ditemukan */}
         <section className="rounded-xl bg-slate-900 p-3 text-white">
@@ -133,12 +136,14 @@ function LessonLearntGuide() {
           pembelajaran hari ini (tanggal terisi otomatis).
         </li>
         <li>
-          Pilih kategori yang ada atau pilih <strong>+ Kategori Baru...</strong>{' '}
-          langsung saat menulis.
+          Pilih kategori (<em>Relasi Teman</em>, <em>Keluarga</em>, <em>Tempat Kerja</em>,{' '}
+          <em>Dosa</em>, dll.) dan <strong>Sumber</strong> (<em>Kesadaran Sendiri</em>,{' '}
+          <em>Kritik dari Orang Lain</em>, atau tambah sumber baru).
         </li>
         <li>
-          Gunakan filter <strong>1 Hari / 1 Minggu / 1 Bulan</strong> atau kotak
-          pencarian untuk mencari catatan lama lintas tanggal.
+          Gunakan filter <strong>1 Hari / 1 Minggu / 1 Bulan</strong>, filter{' '}
+          <strong>Kategori</strong>, filter <strong>Sumber</strong>, atau kotak pencarian untuk
+          mencari catatan lama lintas tanggal.
         </li>
         <li>
           Anda bisa <strong>Edit</strong>, <strong>Pindah</strong> kategori, atau{' '}
@@ -549,6 +554,32 @@ function PromptBuilderGuide() {
           AI pertama, salin <strong>Prompt Penilai</strong> untuk dikirim ke <strong>AI lain</strong>{' '}
           yang berbeda, lalu tempel hasilnya untuk mengekstrak <strong>Prompt Baru</strong> siap
           kirim ke AI awal atau sesi baru.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function MistakeTrackerGuide() {
+  return (
+    <section className="space-y-2.5 rounded-2xl border border-rose-200 bg-rose-50/40 p-3.5 dark:border-rose-900/60 dark:bg-rose-950/20">
+      <div className="flex items-center gap-1.5 font-bold text-rose-700 dark:text-rose-300">
+        <ShieldAlert className="h-4 w-4" />
+        <span>Cara Pakai Tracker Kesalahan / Dosa</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          <strong>Tab Catat:</strong> Ketuk <strong>+</strong> / <strong>-</strong> kapan pun
+          dalam sehari untuk menghitung berapa kali suatu kesalahan/dosa terulang. Ketuk{' '}
+          <strong>+ Pilihan Baru</strong> untuk menambah daftar kesalahan sendiri.
+        </li>
+        <li>
+          <strong>Tab Rekap &amp; Ulang:</strong> Pantau frekuensi pengulangan per pilihan untuk
+          hari ini, 7 hari, 30 hari, dan total keseluruhan.
+        </li>
+        <li>
+          <strong>Tab Pengingat &amp; Pilihan:</strong> Atur jam pengingat evaluasi malam (default{' '}
+          <code>21:00</code>, bisa diubah sesuka hati) dan sinkronkan ke Jadwal &amp; Todo harian.
         </li>
       </ul>
     </section>

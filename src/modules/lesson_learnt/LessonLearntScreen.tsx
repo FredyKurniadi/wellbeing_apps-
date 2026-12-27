@@ -29,6 +29,7 @@ import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterChips } from '@shared/ui/FilterChips';
 import {
   addLessonLearntItem,
+  DEFAULT_LESSON_SOURCES,
   deleteLessonLearntCategory,
   deleteLessonLearntItem,
   duplicateLessonLearntToday,
@@ -41,12 +42,14 @@ import {
 import type { LessonLearntItem, LessonLearntState } from './types';
 
 const NEW_CATEGORY_OPTION = '__new__';
+const NEW_SOURCE_OPTION = '__new_src__';
 
 export function LessonLearntScreen() {
   const [state, setState] = useState<LessonLearntState>(() => loadLessonLearntState());
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('1d');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilterId, setCategoryFilterId] = useState<string>('all');
+  const [sourceFilter, setSourceFilter] = useState<string>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [actionItem, setActionItem] = useState<LessonLearntItem | null>(null);
 
@@ -57,6 +60,8 @@ export function LessonLearntScreen() {
   const [draftDate, setDraftDate] = useState(() => getTodayIsoDate());
   const [selectedCatId, setSelectedCatId] = useState<string>('');
   const [newCategoryName, setNewCategoryName] = useState('');
+  const [selectedSource, setSelectedSource] = useState<string>(DEFAULT_LESSON_SOURCES[0]);
+  const [newSourceName, setNewSourceName] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
   // Move Category Sheet state
@@ -95,14 +100,23 @@ export function LessonLearntScreen() {
     return counts;
   }, [state.items]);
 
+  const availableSources = useMemo(
+    () =>
+      state.sources && state.sources.length > 0
+        ? state.sources
+        : DEFAULT_LESSON_SOURCES,
+    [state.sources]
+  );
+
   const groups = useMemo(
     () =>
       queryLessonLearntGroups(state, {
         timeFilter,
         searchQuery,
-        categoryFilterId
+        categoryFilterId,
+        sourceFilter
       }),
-    [state, timeFilter, searchQuery, categoryFilterId]
+    [state, timeFilter, searchQuery, categoryFilterId, sourceFilter]
   );
 
   const openAddSheet = () => {
@@ -111,6 +125,8 @@ export function LessonLearntScreen() {
     setDraftDate(getTodayIsoDate());
     setSelectedCatId(state.categories[0]?.id ?? NEW_CATEGORY_OPTION);
     setNewCategoryName('');
+    setSelectedSource(availableSources[0] ?? DEFAULT_LESSON_SOURCES[0]);
+    setNewSourceName('');
     setFormError(null);
     setEditorOpen(true);
   };
@@ -121,6 +137,8 @@ export function LessonLearntScreen() {
     setDraftDate(item.date);
     setSelectedCatId(item.categoryId);
     setNewCategoryName('');
+    setSelectedSource(item.source ?? DEFAULT_LESSON_SOURCES[0]);
+    setNewSourceName('');
     setFormError(null);
     setEditorOpen(true);
   };
@@ -149,6 +167,9 @@ export function LessonLearntScreen() {
       const res = updateLessonLearntItem(nextState, editingItem.id, {
         content: draftContent,
         categoryId: targetCatId,
+        source: selectedSource === NEW_SOURCE_OPTION ? undefined : selectedSource,
+        newSourceName:
+          selectedSource === NEW_SOURCE_OPTION ? newSourceName : undefined,
         date: draftDate
       });
       if (!res.ok) {
@@ -166,7 +187,10 @@ export function LessonLearntScreen() {
       date: draftDate,
       categoryId: selectedCatId === NEW_CATEGORY_OPTION ? undefined : selectedCatId,
       newCategoryName:
-        selectedCatId === NEW_CATEGORY_OPTION ? newCategoryName : undefined
+        selectedCatId === NEW_CATEGORY_OPTION ? newCategoryName : undefined,
+      source: selectedSource === NEW_SOURCE_OPTION ? undefined : selectedSource,
+      newSourceName:
+        selectedSource === NEW_SOURCE_OPTION ? newSourceName : undefined
     });
 
     if (!res.ok) {
@@ -244,7 +268,10 @@ export function LessonLearntScreen() {
           type="button"
           onClick={() => setFiltersOpen((o) => !o)}
           className={`flex min-h-[38px] flex-1 items-center justify-between rounded-xl border px-3 text-xs font-medium ${
-            filtersOpen || searchQuery || categoryFilterId !== 'all'
+            filtersOpen ||
+            searchQuery ||
+            categoryFilterId !== 'all' ||
+            sourceFilter !== 'all'
               ? 'border-indigo-500 bg-indigo-50/50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300'
               : 'border-slate-200 bg-white text-slate-600'
           }`}
@@ -330,6 +357,34 @@ export function LessonLearntScreen() {
               </button>
             ))}
           </div>
+
+          <div className="flex gap-1 overflow-x-auto pb-0.5 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setSourceFilter('all')}
+              className={`min-h-[28px] shrink-0 rounded-md px-2.5 text-[11px] font-medium ${
+                sourceFilter === 'all'
+                  ? 'bg-emerald-600 text-white'
+                  : 'border border-slate-200 text-slate-600'
+              }`}
+            >
+              Semua Sumber
+            </button>
+            {availableSources.map((src) => (
+              <button
+                key={src}
+                type="button"
+                onClick={() => setSourceFilter(src)}
+                className={`min-h-[28px] shrink-0 rounded-md px-2.5 text-[11px] font-medium ${
+                  sourceFilter === src
+                    ? 'bg-emerald-600 text-white'
+                    : 'border border-slate-200 text-slate-600'
+                }`}
+              >
+                {src}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -372,6 +427,11 @@ export function LessonLearntScreen() {
                           <span className="shrink-0 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
                             {categoryName}
                           </span>
+                          {item.source && (
+                            <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                              {item.source}
+                            </span>
+                          )}
                           <p className="truncate text-xs font-medium text-slate-900">
                             {item.content}
                           </p>
@@ -454,6 +514,39 @@ export function LessonLearntScreen() {
                 placeholder="Mis. Keuangan, Relasi, Iman..."
                 className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
                 autoFocus
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+              Sumber Lesson Learnt / Kritik
+            </label>
+            <select
+              value={selectedSource}
+              onChange={(e) => setSelectedSource(e.target.value)}
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            >
+              {availableSources.map((src) => (
+                <option key={src} value={src}>
+                  {src}
+                </option>
+              ))}
+              <option value={NEW_SOURCE_OPTION}>+ Sumber Baru...</option>
+            </select>
+          </div>
+
+          {selectedSource === NEW_SOURCE_OPTION && (
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Nama Sumber Baru
+              </label>
+              <input
+                type="text"
+                value={newSourceName}
+                onChange={(e) => setNewSourceName(e.target.value)}
+                placeholder="Mis. Mentor / Buku / Khotbah..."
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 px-3.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
               />
             </div>
           )}
