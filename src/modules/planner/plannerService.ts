@@ -8,6 +8,7 @@ import { getTodayIsoDate, parseIsoDateLocal } from '@shared/date/dateUtils';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
 import type { AppDataSchedulePref } from '@shared/profile/profileService';
 import type {
+  PlannerPrinciplePref,
   PlannerState,
   RecurrenceType,
   ScheduleItem,
@@ -28,6 +29,79 @@ export const DEFAULT_PLANNER_CATEGORIES: Category[] = [
   { id: 'pcat_health', name: 'Kesehatan', createdAt: '2026-12-17T00:00:00.000Z' }
 ];
 
+export const DEFAULT_PLANNER_PRINCIPLES: PlannerPrinciplePref[] = [
+  {
+    id: 'pr_capture',
+    title: '1. Tangkap semua, putuskan nanti',
+    summary: 'Otak untuk berpikir, bukan menyimpan. Catat langsung semua tugas/ide agar tidak membebani pikiran.',
+    enabled: true,
+    order: 0
+  },
+  {
+    id: 'pr_one_system',
+    title: '2. Satu sistem terpercaya',
+    summary: 'Simpan seluruh komitmen di satu tempat ini agar tidak tercecer di catatan tempel atau ingatan.',
+    enabled: true,
+    order: 1
+  },
+  {
+    id: 'pr_next_action',
+    title: '3. Tentukan tindakan fisik berikutnya',
+    summary: 'Ubah tugas kabur menjadi aksi nyata pertama (mis. bukan "Rencanakan liburan", tapi "Bandingkan 3 tiket").',
+    enabled: true,
+    order: 2
+  },
+  {
+    id: 'pr_consequence',
+    title: '4. Prioritaskan konsekuensi, bukan sekadar mendesak',
+    summary: 'Dampak besar + tenggat → kerjakan dulu; dampak besar tanpa tenggat → jadwalkan; dampak kecil → delegasikan/hapus.',
+    enabled: true,
+    order: 3
+  },
+  {
+    id: 'pr_timebox',
+    title: '5. Timebox, jangan hanya daftar',
+    summary: 'Todo hanya bilang "apa", jadwal bilang "kapan". Masukkan 1–3 prioritas utama ke blok waktu.',
+    enabled: true,
+    order: 4
+  },
+  {
+    id: 'pr_wip_limit',
+    title: '6. Batasi pekerjaan aktif (maks ~3)',
+    summary: 'Terlalu banyak tugas berjalan berarti tidak ada yang selesai. Tuntaskan dulu sebelum mulai yang baru.',
+    enabled: true,
+    order: 5
+  },
+  {
+    id: 'pr_deep_work',
+    title: '7. Lindungi waktu fokus mendalam',
+    summary: 'Sisihkan 1–2 blok tanpa gangguan per hari untuk hal terpenting; kumpulkan tugas ringan di slot terpisah.',
+    enabled: true,
+    order: 6
+  },
+  {
+    id: 'pr_review',
+    title: '8. Evaluasi rutin (Harian & Mingguan)',
+    summary: 'Harian 5 menit: pilih top 3 besok. Mingguan 30 menit: bersihkan inbox & cek progres.',
+    enabled: true,
+    order: 7
+  },
+  {
+    id: 'pr_buffer',
+    title: '9. Estimasi jujur, lalu beri jeda',
+    summary: 'Waktu sering meleset. Sisakan ruang jeda (buffer) antar jadwal agar rencana tidak mudah runtuh.',
+    enabled: true,
+    order: 8
+  },
+  {
+    id: 'pr_say_no',
+    title: '10. Berani berkata tidak / hapus tanpa ragu',
+    summary: 'Kapasitas Anda terbatas. Tanyakan: "Jika ini dihentikan, apa yang rusak?"',
+    enabled: true,
+    order: 9
+  }
+];
+
 export function loadPlannerState(
   storage: StorageAdapter = defaultStorage
 ): PlannerState {
@@ -41,10 +115,17 @@ export function loadPlannerState(
     return {
       categories: [...DEFAULT_PLANNER_CATEGORIES],
       schedules: [],
-      todos: []
+      todos: [],
+      principlePrefs: DEFAULT_PLANNER_PRINCIPLES.map((p) => ({ ...p }))
     };
   }
-  return saved;
+  return {
+    ...saved,
+    principlePrefs:
+      Array.isArray(saved.principlePrefs) && saved.principlePrefs.length > 0
+        ? saved.principlePrefs
+        : DEFAULT_PLANNER_PRINCIPLES.map((p) => ({ ...p }))
+  };
 }
 
 export function savePlannerState(
@@ -811,4 +892,53 @@ export function syncMandatoryProfileSchedules(
   }
 
   return nextState;
+}
+
+export function getOrderedPrinciples(state: PlannerState): PlannerPrinciplePref[] {
+  const list =
+    state.principlePrefs && state.principlePrefs.length > 0
+      ? state.principlePrefs
+      : DEFAULT_PLANNER_PRINCIPLES;
+  return [...list].sort((a, b) => a.order - b.order);
+}
+
+export function movePrincipleOrder(
+  state: PlannerState,
+  id: string,
+  direction: 'up' | 'down'
+): PlannerState {
+  const ordered = getOrderedPrinciples(state).map((p) => ({ ...p }));
+  const idx = ordered.findIndex((p) => p.id === id);
+  if (idx === -1) return state;
+  const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+  if (targetIdx < 0 || targetIdx >= ordered.length) return state;
+
+  const temp = ordered[idx];
+  ordered[idx] = ordered[targetIdx];
+  ordered[targetIdx] = temp;
+
+  return {
+    ...state,
+    principlePrefs: ordered.map((p, i) => ({ ...p, order: i }))
+  };
+}
+
+export function togglePrincipleEnabled(
+  state: PlannerState,
+  id: string
+): PlannerState {
+  const ordered = getOrderedPrinciples(state).map((p) =>
+    p.id === id ? { ...p, enabled: !p.enabled } : p
+  );
+  return {
+    ...state,
+    principlePrefs: ordered
+  };
+}
+
+export function resetPrinciplePrefs(state: PlannerState): PlannerState {
+  return {
+    ...state,
+    principlePrefs: DEFAULT_PLANNER_PRINCIPLES.map((p) => ({ ...p }))
+  };
 }

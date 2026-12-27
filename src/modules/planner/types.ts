@@ -46,8 +46,17 @@ export interface TodoItem {
   updatedAt: string;
 }
 
+export interface PlannerPrinciplePref {
+  id: string;
+  title: string;
+  summary: string;
+  enabled: boolean;
+  order: number;
+}
+
 export interface PlannerState {
   categories: Category[];
   schedules: ScheduleItem[];
   todos: TodoItem[];
+  principlePrefs?: PlannerPrinciplePref[];
 }

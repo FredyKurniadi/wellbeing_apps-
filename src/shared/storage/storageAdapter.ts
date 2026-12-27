@@ -118,7 +118,7 @@ export function isTutorialStorageMode(): boolean {
   return defaultStorage.getPrefix() === TUTORIAL_STORAGE_PREFIX;
 }
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 5;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 6;
 
 /**
  * Mengekspor seluruh data aplikasi ber-prefix wellbeing_apps menjadi JSON string.
@@ -219,6 +219,15 @@ const BACKUP_MIGRATIONS: Record<number, BackupStepMigrator> = {
       if (!mt.reminder || typeof mt.reminder !== 'object') {
         mt.reminder = { enabled: true, reminderTime: '21:00' };
       }
+    }
+    return next;
+  },
+  // v5 -> v6: pastikan planner_v1 memiliki principlePrefs jika ada
+  5: (raw) => {
+    const next: Record<string, unknown> = { ...raw };
+    const planner = next['planner_v1'] as Record<string, unknown> | undefined;
+    if (planner && typeof planner === 'object' && !Array.isArray(planner.principlePrefs)) {
+      planner.principlePrefs = [];
     }
     return next;
   }

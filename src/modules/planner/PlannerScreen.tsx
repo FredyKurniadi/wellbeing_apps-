@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowDown,
   ArrowRightLeft,
+  ArrowUp,
   Ban,
   CalendarClock,
   CalendarPlus,
@@ -31,17 +33,21 @@ import {
   deleteScheduleItem,
   deleteTodoItem,
   demoteScheduleToTodo,
+  getOrderedPrinciples,
   isScheduleOverdue,
   loadPlannerState,
+  movePrincipleOrder,
   promoteTodoToSchedule,
   querySchedules,
   queryTodos,
   rescheduleItem,
+  resetPrinciplePrefs,
   savePlannerState,
   setScheduleStatus,
   setTodoStatus,
   shiftScheduleItem,
   syncMandatoryProfileSchedules,
+  togglePrincipleEnabled,
   toggleTodoSubTask
 } from './plannerService';
 import type {
@@ -119,6 +125,7 @@ export function PlannerScreen() {
   const [timeActionError, setTimeActionError] = useState<string | null>(null);
 
   // Todo Add Sheet
+  const [principlesSheetOpen, setPrinciplesSheetOpen] = useState(false);
   const [todoFormOpen, setTodoFormOpen] = useState(false);
   const [todoTitle, setTodoTitle] = useState('');
   const [todoCatId, setTodoCatId] = useState(state.categories[0]?.id ?? NEW_CAT);
@@ -517,6 +524,44 @@ export function PlannerScreen() {
               ))}
             </div>
           )}
+
+          {/* Prinsip Manajemen Waktu & Todo (Abu-abu Miring, Prioritas & Visibilitas Custom) */}
+          {(() => {
+            const ordered = getOrderedPrinciples(state);
+            const activePrinciples = ordered.filter((p) => p.enabled);
+            return (
+              <section className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold italic text-slate-500 dark:text-slate-400">
+                    Prinsip Todo &amp; Waktu ({activePrinciples.length}/{ordered.length} aktif)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPrinciplesSheetOpen(true)}
+                    className="text-[11px] font-semibold text-indigo-600 underline dark:text-indigo-400"
+                  >
+                    Atur Prioritas / Sembunyikan
+                  </button>
+                </div>
+                {activePrinciples.length === 0 ? (
+                  <p className="mt-1.5 text-[11px] italic text-slate-400 dark:text-slate-500">
+                    Semua prinsip disembunyikan. Ketuk Atur Prioritas untuk menampilkan kembali.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5 text-[11px] italic leading-relaxed text-slate-500 dark:text-slate-400">
+                    {activePrinciples.map((p) => (
+                      <li key={p.id}>
+                        <span className="font-semibold not-italic text-slate-600 dark:text-slate-300">
+                          {p.title}:
+                        </span>{' '}
+                        {p.summary}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })()}
         </div>
       )}
 
@@ -705,6 +750,44 @@ export function PlannerScreen() {
               ))}
             </div>
           )}
+
+          {/* Prinsip Manajemen Waktu & Todo (Abu-abu Miring, Prioritas & Visibilitas Custom) */}
+          {(() => {
+            const ordered = getOrderedPrinciples(state);
+            const activePrinciples = ordered.filter((p) => p.enabled);
+            return (
+              <section className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold italic text-slate-500 dark:text-slate-400">
+                    Prinsip Todo &amp; Waktu ({activePrinciples.length}/{ordered.length} aktif)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPrinciplesSheetOpen(true)}
+                    className="text-[11px] font-semibold text-indigo-600 underline dark:text-indigo-400"
+                  >
+                    Atur Prioritas / Sembunyikan
+                  </button>
+                </div>
+                {activePrinciples.length === 0 ? (
+                  <p className="mt-1.5 text-[11px] italic text-slate-400 dark:text-slate-500">
+                    Semua prinsip disembunyikan. Ketuk Atur Prioritas untuk menampilkan kembali.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5 text-[11px] italic leading-relaxed text-slate-500 dark:text-slate-400">
+                    {activePrinciples.map((p) => (
+                      <li key={p.id}>
+                        <span className="font-semibold not-italic text-slate-600 dark:text-slate-300">
+                          {p.title}:
+                        </span>{' '}
+                        {p.summary}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })()}
         </div>
       )}
 
@@ -878,6 +961,44 @@ export function PlannerScreen() {
               ))}
             </div>
           )}
+
+          {/* Prinsip Manajemen Waktu & Todo (Abu-abu Miring, Prioritas & Visibilitas Custom) */}
+          {(() => {
+            const ordered = getOrderedPrinciples(state);
+            const activePrinciples = ordered.filter((p) => p.enabled);
+            return (
+              <section className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold italic text-slate-500 dark:text-slate-400">
+                    Prinsip Todo &amp; Waktu ({activePrinciples.length}/{ordered.length} aktif)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPrinciplesSheetOpen(true)}
+                    className="text-[11px] font-semibold text-indigo-600 underline dark:text-indigo-400"
+                  >
+                    Atur Prioritas / Sembunyikan
+                  </button>
+                </div>
+                {activePrinciples.length === 0 ? (
+                  <p className="mt-1.5 text-[11px] italic text-slate-400 dark:text-slate-500">
+                    Semua prinsip disembunyikan. Ketuk Atur Prioritas untuk menampilkan kembali.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5 text-[11px] italic leading-relaxed text-slate-500 dark:text-slate-400">
+                    {activePrinciples.map((p) => (
+                      <li key={p.id}>
+                        <span className="font-semibold not-italic text-slate-600 dark:text-slate-300">
+                          {p.title}:
+                        </span>{' '}
+                        {p.summary}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })()}
         </div>
       )}
 
@@ -1157,7 +1278,130 @@ export function PlannerScreen() {
           >
             Simpan Todo
           </button>
+
+          {(() => {
+            const topActive = getOrderedPrinciples(state)
+              .filter((p) => p.enabled)
+              .slice(0, 3);
+            if (topActive.length === 0) return null;
+            return (
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-[11px] italic text-slate-500 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400">
+                <div className="mb-1 flex items-center justify-between gap-2 not-italic">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">
+                    Pengingat Prinsip Prioritas:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTodoFormOpen(false);
+                      setPrinciplesSheetOpen(true);
+                    }}
+                    className="font-semibold text-indigo-600 underline dark:text-indigo-400"
+                  >
+                    Atur
+                  </button>
+                </div>
+                <ul className="space-y-1">
+                  {topActive.map((p) => (
+                    <li key={p.id}>
+                      • {p.title} — {p.summary}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })()}
         </form>
+      </BottomSheet>
+
+      {/* CUSTOMIZE PRINCIPLES PRIORITY SHEET */}
+      <BottomSheet
+        open={principlesSheetOpen}
+        onClose={() => setPrinciplesSheetOpen(false)}
+        title="Atur Prioritas Prinsip Todo & Waktu"
+      >
+        <div className="space-y-3">
+          <p className="text-xs italic text-slate-500 dark:text-slate-400">
+            Urutkan kriteria yang paling penting bagi Anda ke atas, dan hilangkan centang pada
+            kriteria yang tidak perlu dibaca/dicek.
+          </p>
+          <div className="space-y-2">
+            {getOrderedPrinciples(state).map((p, idx, arr) => (
+              <div
+                key={p.id}
+                className="flex items-start gap-2 rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700"
+              >
+                <input
+                  type="checkbox"
+                  checked={p.enabled}
+                  onChange={() =>
+                    setState((prev) => togglePrincipleEnabled(prev, p.id))
+                  }
+                  className="mt-0.5 h-4 w-4 accent-indigo-600"
+                />
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={`font-bold ${
+                      p.enabled
+                        ? 'text-slate-900 dark:text-white'
+                        : 'text-slate-400 line-through dark:text-slate-500'
+                    }`}
+                  >
+                    {p.title}
+                  </p>
+                  <p className="mt-0.5 text-[11px] italic text-slate-500 dark:text-slate-400">
+                    {p.summary}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col gap-1">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() =>
+                      setState((prev) => movePrincipleOrder(prev, p.id, 'up'))
+                    }
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 disabled:opacity-30 dark:border-slate-700"
+                    aria-label="Naikkan prioritas"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === arr.length - 1}
+                    onClick={() =>
+                      setState((prev) => movePrincipleOrder(prev, p.id, 'down'))
+                    }
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 disabled:opacity-30 dark:border-slate-700"
+                    aria-label="Turunkan prioritas"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="rounded-xl bg-slate-100 p-3 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <p className="font-bold text-slate-800 dark:text-white">
+              Resep Mulai Minimalis (80% Manfaat):
+            </p>
+            <p className="mt-0.5 italic">
+              1) Satu inbox (tangkap semua) • 2) Harian: pilih top 3 &amp; timebox • 3) Mingguan:
+              evaluasi 30 menit untuk membersihkan &amp; menata ulang prioritas.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setState((prev) => resetPrinciplePrefs(prev));
+              setToast('Urutan & visibilitas prinsip dikembalikan ke default.');
+            }}
+            className="min-h-[40px] w-full rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+          >
+            Reset Urutan Default
+          </button>
+        </div>
       </BottomSheet>
 
       {/* RESCHEDULE OR PROMOTE TODO SHEET */}

@@ -6,14 +6,18 @@ import {
   DEFAULT_PLANNER_CATEGORIES,
   deletePlannerCategory,
   demoteScheduleToTodo,
+  getOrderedPrinciples,
   isScheduleOverdue,
+  movePrincipleOrder,
   promoteTodoToSchedule,
   querySchedules,
   queryTodos,
   rescheduleItem,
+  resetPrinciplePrefs,
   setScheduleStatus,
   setTodoStatus,
-  syncMandatoryProfileSchedules
+  syncMandatoryProfileSchedules,
+  togglePrincipleEnabled
 } from './plannerService';
 import { DEFAULT_SCHEDULE_PREFERENCES } from '@shared/profile/profileService';
 import type { PlannerState } from './types';
@@ -209,5 +213,25 @@ describe('plannerService', () => {
 
     expect(daily?.startTime).toBe('11:00');
     expect(monthly?.date).toBe('2026-12-18');
+  });
+
+  it('mendukung pengurutan prioritas, sembunyikan, dan reset 10 prinsip manajemen waktu/todo', () => {
+    let state = emptyState;
+    const initial = getOrderedPrinciples(state);
+    expect(initial).toHaveLength(10);
+    expect(initial[0].id).toBe('pr_capture');
+
+    // Naikkan prinsip ke-4 (pr_consequence) satu tingkat -> indeks 2
+    state = movePrincipleOrder(state, 'pr_consequence', 'up');
+    expect(getOrderedPrinciples(state)[2].id).toBe('pr_consequence');
+
+    // Sembunyikan pr_one_system
+    state = togglePrincipleEnabled(state, 'pr_one_system');
+    expect(getOrderedPrinciples(state).find((p) => p.id === 'pr_one_system')?.enabled).toBe(false);
+
+    // Reset ke default
+    state = resetPrinciplePrefs(state);
+    expect(getOrderedPrinciples(state)[0].id).toBe('pr_capture');
+    expect(getOrderedPrinciples(state).every((p) => p.enabled)).toBe(true);
   });
 });

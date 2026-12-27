@@ -287,9 +287,11 @@ function PlannerGuide() {
           <em>Geser +1 Jam</em> pada jadwal yang sudah ada.
         </li>
         <li>
-          <strong>Tab Todo:</strong> Untuk tugas tanpa tanggal kaku (dilengkapi
-          prioritas &amp; sub-checklist). Ketuk <strong>Jadwalkan</strong> kapan
-          pun siap dikerjakan.
+          <strong>Tab Todo &amp; Prinsip Waktu:</strong> Untuk tugas tanpa tanggal kaku
+          (dilengkapi prioritas &amp; sub-checklist). Ketuk <strong>Jadwalkan</strong> kapan
+          pun siap dikerjakan. Di bawah daftar Todo tersedia{' '}
+          <strong>10 Prinsip Manajemen Waktu &amp; Todo</strong> yang dapat diurutkan
+          prioritasnya atau disembunyikan sesuai kebutuhan Anda.
         </li>
       </ul>
     </section>

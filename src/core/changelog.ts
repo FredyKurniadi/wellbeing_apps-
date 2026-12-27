@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.5.1';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.5.1',
+    date: '2026-12-28',
+    title: 'Prinsip Manajemen Waktu & Todo yang Bisa Diurutkan',
+    changes: [
+      'Menambahkan 10 Prinsip Manajemen Waktu & Todo berbahasa Indonesia di bawah bagian Todo (warna abu-abu miring adaptif light/dark mode).',
+      'Menambahkan pengatur prioritas urutan (▲/▼) dan toggle sembunyikan per prinsip agar hanya kriteria penting yang tampil.',
+      'Menambahkan migrasi skema backup v5 → v6.'
+    ]
+  },
   {
     version: '1.5.0',
     date: '2026-12-28',
