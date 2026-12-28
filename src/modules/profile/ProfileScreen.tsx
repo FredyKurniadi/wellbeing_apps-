@@ -584,7 +584,9 @@ export function ProfileScreen() {
                   </li>
                   <li>
                     Ketuk menu <strong>Get API key</strong> &rarr; <strong>Create API key</strong>{' '}
-                    (gratis tanpa kartu kredit).
+                    (gratis tanpa kartu kredit). Jika muncul <em>&ldquo;Choose an imported
+                    project&rdquo;</em>, klik <strong>Import projects</strong> (atau buat project
+                    baru gratis) lalu pilih project tersebut.
                   </li>
                   <li>Salin kuncinya (biasanya diawali <code>AIza...</code>) lalu tempel di bawah.</li>
                 </ol>
