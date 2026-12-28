@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORY_NOT_EMPTY_ERROR } from '@shared/categories/categoryService';
 import { BIBLE_BOOKS, buildBiblePassageUrl, getBibleBookById } from './bibleCatalog';
-import { getDeterministicBibleGuide } from './bibleGuide';
+import { generateBiblePassageAiPrompt, getDeterministicBibleGuide } from './bibleGuide';
 import {
   addBibleEntry,
   calculateBibleProgress,
@@ -154,5 +154,18 @@ describe('bibleService', () => {
     );
     expect(backfilled.ok).toBe(true);
     expect(backfilled.entry?.date).toBe('2026-12-14');
+  });
+
+  it('membuat prompt tafsir pasal Alkitab dengan konteks asli, perikop, paralel, & bahasa asli', () => {
+    const lukas = getBibleBookById('lukas')!;
+    const promptNt = generateBiblePassageAiPrompt(lukas, 1);
+    expect(promptNt).toContain('Lukas Pasal 1');
+    expect(promptNt).toContain('Yunani Koine');
+    expect(promptNt).toContain('Konteks Perikop Sebelum & Sesudah');
+    expect(promptNt).toContain('Konteks Paralel');
+
+    const mazmur = getBibleBookById('mazmur')!;
+    const promptOt = generateBiblePassageAiPrompt(mazmur, 23);
+    expect(promptOt).toContain('Ibrani / Aram');
   });
 });

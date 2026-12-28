@@ -268,11 +268,17 @@ function BibleGuide() {
           geografis, dan tautan <em>Buka di Alkitab SABDA</em> otomatis tampil.
         </li>
         <li>
-          <strong>Tab Baca Pasal:</strong> Muat isi pasal Alkitab langsung dari{' '}
-          <em>Alkitab SABDA</em> (tidak disimpan otomatis; tampilkan alert jika offline). Centang
+          <strong>Tab Baca Pasal (Split View SABDA &amp; Tafsir AI):</strong> Muat isi pasal
+          Alkitab langsung dari <em>Alkitab SABDA</em> dan/atau ketuk{' '}
+          <strong>Salin Prompt Tafsir AI</strong> lalu tempel hasilnya lewat{' '}
+          <strong>Paste Hasil AI</strong> (penjelasan makna pasal berdasarkan konteks asli,
+          perikop sebelum/sesudah, paralel PL/PB/Injil, &amp; studi kata bahasa asli Ibrani/Yunani).
+          Jika keduanya aktif, layar terbagi <strong>kiri (SABDA) &amp; kanan (AI)</strong>; jika
+          hanya satu yang aktif, tampil satu halaman penuh. Gunakan tombol{' '}
+          <strong>&lt; / &gt;</strong> untuk menyembunyikan/menampilkan salah satu panel. Centang
           per <strong>ayat</strong>, per <strong>perikop</strong>, atau per <strong>pasal</strong>{' '}
-          untuk langsung mencatat progres 66 kitab. <strong>Tekan lama (hold)</strong> pada teks
-          ayat atau ketuk <em>+ Catat</em> untuk membuat catatan cepat otomatis.
+          untuk mencatat progres 66 kitab, atau <strong>tekan lama (hold)</strong> ayat untuk
+          catatan cepat.
         </li>
         <li>
           <strong>Tab Renungan:</strong> Muat e-Santapan Harian SABDA per tanggal dengan checkbox

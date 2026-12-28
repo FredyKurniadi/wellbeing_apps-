@@ -8,6 +8,7 @@ import {
   CheckSquare,
   ChevronLeft,
   ChevronRight,
+  ClipboardCopy,
   Compass,
   ExternalLink,
   Flame,
@@ -34,15 +35,18 @@ import {
   type TimeFilter
 } from '@shared/date/dateUtils';
 import { BottomSheet } from '@shared/ui/BottomSheet';
+import { copyTextToClipboard } from '@shared/ui/clipboard';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterChips } from '@shared/ui/FilterChips';
+import { SimpleMarkdown } from '@shared/ui/SimpleMarkdown';
 import {
   BIBLE_BOOKS,
   buildBiblePassageUrl,
   getBibleBookById
 } from './bibleCatalog';
 import {
+  generateBiblePassageAiPrompt,
   getDeterministicBibleGuide,
   type ReaderExperience,
   type ReadingGoal
@@ -94,12 +98,24 @@ export function BibleScreen() {
     return 'notes';
   });
 
-  // Reader SABDA state
+  // Reader SABDA & AI Split View state
   const [readerBookId, setReaderBookId] = useState<string>('lukas');
   const [readerChapter, setReaderChapter] = useState<number>(1);
   const [readerData, setReaderData] = useState<ScrapedPassageResult | null>(null);
   const [readerLoading, setReaderLoading] = useState(false);
   const [readerError, setReaderError] = useState<string | null>(null);
+  const [aiInputOpen, setAiInputOpen] = useState(false);
+  const [aiDraftInput, setAiDraftInput] = useState('');
+  const [aiCommentary, setAiCommentary] = useState('');
+  const [showSabdaPane, setShowSabdaPane] = useState(true);
+  const [showAiPane, setShowAiPane] = useState(true);
+  const [readerToast, setReaderToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!readerToast) return;
+    const t = window.setTimeout(() => setReaderToast(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [readerToast]);
 
   // Renungan Harian SABDA state
   const [devotionDate, setDevotionDate] = useState<string>(() => getTodayIsoDate());
@@ -137,6 +153,7 @@ export function BibleScreen() {
     try {
       const res = await fetchSabdaPassage(book.name, targetChapter);
       setReaderData(res);
+      setShowSabdaPane(true);
     } catch (err) {
       setReaderData(null);
       setReaderError(
@@ -983,6 +1000,80 @@ export function BibleScreen() {
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
+
+              {/* Tombol Prompt Tafsir AI & Paste Hasil AI */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const prompt = generateBiblePassageAiPrompt(currentBook, readerChapter);
+                    const ok = await copyTextToClipboard(prompt);
+                    setReaderToast(
+                      ok
+                        ? `Prompt tafsir ${currentBook.name} ${readerChapter} tersalin!`
+                        : 'Salin manual jika clipboard diblokir.'
+                    );
+                  }}
+                  className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-2 text-[11px] font-bold text-white active:bg-violet-700"
+                >
+                  <ClipboardCopy className="h-3.5 w-3.5 shrink-0" />
+                  <span>Salin Prompt Tafsir AI</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiInputOpen((v) => !v)}
+                  className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-violet-300 bg-violet-50 px-2 text-[11px] font-bold text-violet-800 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span>{aiInputOpen ? 'Tutup Form AI' : 'Paste Hasil AI'}</span>
+                </button>
+              </div>
+
+              {readerToast && (
+                <p className="rounded-lg bg-slate-900 px-3 py-1.5 text-center text-[11px] font-semibold text-white">
+                  {readerToast}
+                </p>
+              )}
+
+              {aiInputOpen && (
+                <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/40 p-2.5 dark:border-violet-900/50 dark:bg-violet-950/20">
+                  <textarea
+                    rows={5}
+                    value={aiDraftInput}
+                    onChange={(e) => setAiDraftInput(e.target.value)}
+                    placeholder={`Tempelkan penjelasan AI untuk ${currentBook.name} ${readerChapter} (Markdown/teks)...`}
+                    className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!aiDraftInput.trim()) return;
+                        setAiCommentary(aiDraftInput.trim());
+                        setShowAiPane(true);
+                        setAiInputOpen(false);
+                      }}
+                      className="flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl bg-violet-600 text-xs font-bold text-white"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Tampilkan Penjelasan AI</span>
+                    </button>
+                    {aiCommentary && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAiCommentary('');
+                          setAiDraftInput('');
+                          setAiInputOpen(false);
+                        }}
+                        className="min-h-[38px] rounded-xl border border-rose-200 px-3 text-xs font-semibold text-rose-600 dark:border-rose-900/50 dark:text-rose-300"
+                      >
+                        Hapus AI
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {readerError && (
@@ -1000,8 +1091,92 @@ export function BibleScreen() {
               </div>
             )}
 
-            {readerData ? (
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            {/* Bar Kontrol Split View (< dan >) jika SABDA atau AI sudah dimuat */}
+            {(Boolean(readerData) || Boolean(aiCommentary.trim())) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900">
+                {readerData ? (
+                  showSabdaPane ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowSabdaPane(false);
+                        if (aiCommentary.trim()) setShowAiPane(true);
+                      }}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 px-2 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <span>Tutup SABDA</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowSabdaPane(true)}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-amber-100 px-2 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
+                    >
+                      <span>Tampilkan SABDA</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  )
+                ) : (
+                  <span className="text-[11px] text-slate-400">SABDA belum dimuat</span>
+                )}
+
+                {aiCommentary.trim() ? (
+                  showAiPane ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAiPane(false);
+                        if (readerData) setShowSabdaPane(true);
+                      }}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-violet-200 px-2 text-[11px] font-bold text-violet-700 dark:border-violet-800 dark:text-violet-300"
+                    >
+                      <span>Tutup AI</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowAiPane(true)}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-violet-100 px-2 text-[11px] font-bold text-violet-800 dark:bg-violet-950/60 dark:text-violet-200"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <span>Tampilkan AI</span>
+                    </button>
+                  )
+                ) : (
+                  <span className="text-[11px] text-slate-400">Penjelasan AI belum diisi</span>
+                )}
+              </div>
+            )}
+
+            {/* Container Dinamis: Full jika 1 panel, Split Kiri/Kanan jika 2 panel */}
+            {(() => {
+              const sabdaVisible = Boolean(readerData) && showSabdaPane;
+              const aiVisible = Boolean(aiCommentary.trim()) && showAiPane;
+              const isSplit = sabdaVisible && aiVisible;
+
+              if (!sabdaVisible && !aiVisible) {
+                return (
+                  !readerLoading &&
+                  !readerError && (
+                    <EmptyState
+                      icon={<BookOpen className="h-6 w-6" />}
+                      title="Baca Alkitab & Tafsir AI"
+                      description="Ketuk 'Muat Ayat dari SABDA' atau 'Salin Prompt Tafsir AI' lalu tempel hasilnya untuk membaca berdampingan."
+                    />
+                  )
+                );
+              }
+
+              return (
+                <div className={isSplit ? 'grid grid-cols-2 items-start gap-2' : 'space-y-3'}>
+                  {sabdaVisible && readerData && (
+                    <div
+                      className={`space-y-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 ${
+                        isSplit ? 'max-h-[68vh] overflow-y-auto' : 'p-4'
+                      }`}
+                    >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
                   <div>
                     <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -1159,16 +1334,35 @@ export function BibleScreen() {
                   })}
                 </div>
               </div>
-            ) : (
-              !readerLoading &&
-              !readerError && (
-                <EmptyState
-                  icon={<BookOpen className="h-6 w-6" />}
-                  title="Baca Alkitab Langsung di Aplikasi"
-                  description="Ketuk 'Muat Ayat dari SABDA' untuk menampilkan teks pasal dengan checkbox per ayat."
-                />
-              )
-            )}
+                  )}
+
+                  {aiVisible && (
+                    <div
+                      className={`space-y-2.5 rounded-2xl border border-violet-200 bg-white p-3 dark:border-violet-900/50 dark:bg-slate-900 ${
+                        isSplit ? 'max-h-[68vh] overflow-y-auto' : 'p-4'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 border-b border-violet-100 pb-2 dark:border-violet-900/40">
+                        <h3 className="flex items-center gap-1.5 text-xs font-bold text-violet-900 dark:text-violet-200">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>Penjelasan AI: {currentBook.name} {readerChapter}</span>
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setAiInputOpen(true)}
+                          className="text-[10px] font-semibold text-violet-600 underline dark:text-violet-300"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                      <div className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                        <SimpleMarkdown content={aiCommentary} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         );
       })()}

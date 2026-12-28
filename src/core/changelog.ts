@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.4';
+export const APP_VERSION = '1.6.5';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.5',
+    date: '2026-12-29',
+    title: 'Split View Baca Alkitab SABDA & Tafsir Konteks Asli AI (< / >)',
+    changes: [
+      'Menambahkan tombol Salin Prompt Tafsir AI dan Paste Hasil AI di Tab Baca Pasal (Alkitab) dengan prompt yang membahas konteks asli, perikop sebelum & sesudah, paralel PL/PB, dan studi kata bahasa asli (Ibrani/Aram/Yunani).',
+      'Menambahkan tata letak dinamis: tampil penuh jika hanya SABDA atau hanya AI, dan terbagi kiri-kanan (split view) jika keduanya aktif, lengkap dengan tombol < dan > untuk menutup/membuka masing-masing panel.'
+    ]
+  },
   {
     version: '1.6.4',
     date: '2026-12-29',
