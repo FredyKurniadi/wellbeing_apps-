@@ -35,7 +35,12 @@ import {
   generateContextualRecommendationsAndAdherence,
   INDONESIAN_FOOD_CATALOG
 } from './nutritionCatalog';
-import { generateNutritionAiPrompt, parseNutritionAiJson } from './nutritionPrompt';
+import {
+  generateNutritionAiPrompt,
+  generateUnknownFoodEstimationPrompt,
+  parseNutritionAiJson,
+  parseUnknownFoodEstimationJson
+} from './nutritionPrompt';
 import {
   addAiNutritionAdvices,
   addCustomFoodPreset,
@@ -176,8 +181,19 @@ export function NutritionScreen() {
   const [localFilter, setLocalFilter] = useState('');
   const [selectedLocalIds, setSelectedLocalIds] = useState<Record<string, number>>({});
 
-  // Manual Custom Food sheet
+  // Manual Custom Food sheet & AI Food Estimation sheet
   const [customSheetOpen, setCustomSheetOpen] = useState(false);
+  const [allNutrientsOpen, setAllNutrientsOpen] = useState(false);
+  const [aiEstimateSheetOpen, setAiEstimateSheetOpen] = useState(false);
+  const [estFoodName, setEstFoodName] = useState('');
+  const [estPortion, setEstPortion] = useState('');
+  const [estCooking, setEstCooking] = useState('');
+  const [estIngredients, setEstIngredients] = useState('');
+  const [estNotes, setEstNotes] = useState('');
+  const [estJsonInput, setEstJsonInput] = useState('');
+  const [estError, setEstError] = useState<string | null>(null);
+  const [estParsedItems, setEstParsedItems] = useState<FoodCatalogItem[]>([]);
+  const [estSelectedIds, setEstSelectedIds] = useState<Record<string, boolean>>({});
   const [cfName, setCfName] = useState('');
   const [cfCal, setCfCal] = useState(250);
   const [cfPro, setCfPro] = useState(10);
@@ -515,53 +531,78 @@ export function NutritionScreen() {
               </select>
             </div>
 
-            {/* Minum cepat */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setState((prev) => addWaterIntake(prev, 100, todayIso));
-                  setToast('+½ gelas (100 ml) air dicatat.');
-                }}
-                className="flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 text-[11px] font-bold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
-              >
-                <Droplets className="h-3 w-3" />
-                <span>+½ Gelas</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setState((prev) => addWaterIntake(prev, 200, todayIso));
-                  setToast('+1 gelas (200 ml) air dicatat.');
-                }}
-                className="flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 text-[11px] font-bold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
-              >
-                <Droplets className="h-3 w-3" />
-                <span>+1 Gelas</span>
-              </button>
+            {/* Input Air Minum (Stepper kelipatan 100ml agar tidak salah tekan) */}
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-200/80 bg-sky-50/50 p-2 dark:border-sky-900/50 dark:bg-sky-950/20">
               <div className="flex items-center gap-1">
-                <input
-                  type="number"
-                  step="50"
-                  min="50"
-                  max="1000"
-                  value={customWaterMl}
-                  onChange={(e) => setCustomWaterMl(Number(e.target.value))}
-                  className="min-h-[36px] w-14 rounded-xl border border-slate-200 bg-slate-50 px-1.5 text-center text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
                 <button
                   type="button"
-                  onClick={() => {
-                    if (customWaterMl <= 0) return;
-                    setState((prev) => addWaterIntake(prev, customWaterMl, todayIso));
-                    setToast(`+${customWaterMl} ml air dicatat.`);
-                  }}
-                  className="min-h-[36px] rounded-xl bg-sky-600 px-2.5 text-[11px] font-bold text-white"
+                  onClick={() => setCustomWaterMl((v) => Math.max(100, (Number(v) || 100) - 100))}
+                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-sky-200 bg-white text-sm font-bold text-sky-700 active:bg-sky-100 dark:border-sky-800 dark:bg-slate-800 dark:text-sky-300"
+                  aria-label="Kurangi 100 ml"
                 >
-                  +ml
+                  −
+                </button>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    step="100"
+                    min="100"
+                    max="3000"
+                    value={customWaterMl}
+                    onChange={(e) => setCustomWaterMl(Math.max(0, Number(e.target.value)))}
+                    className="min-h-[38px] w-16 rounded-xl border border-sky-200 bg-white px-1.5 text-center text-xs font-bold dark:border-sky-800 dark:bg-slate-800 dark:text-white"
+                  />
+                  <span className="text-[11px] font-semibold text-sky-800 dark:text-sky-200">ml</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCustomWaterMl((v) => Math.min(3000, (Number(v) || 0) + 100))}
+                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-sky-200 bg-white text-sm font-bold text-sky-700 active:bg-sky-100 dark:border-sky-800 dark:bg-slate-800 dark:text-sky-300"
+                  aria-label="Tambah 100 ml"
+                >
+                  +
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const ml = Number(customWaterMl);
+                  if (ml <= 0) return;
+                  setState((prev) => addWaterIntake(prev, ml, mealDate, new Date(), mealTime));
+                  setToast(`+${ml} ml air dicatat (${mealTime}).`);
+                }}
+                className="flex min-h-[38px] items-center gap-1 rounded-xl bg-sky-600 px-3 text-[11px] font-bold text-white active:bg-sky-700"
+              >
+                <Droplets className="h-3.5 w-3.5" />
+                <span>Catat Air</span>
+              </button>
             </div>
+
+            {/* Detail Semua Kandungan Nutrisi Hari Ini */}
+            <button
+              type="button"
+              onClick={() => setAllNutrientsOpen((v) => !v)}
+              className="flex w-full items-center justify-between rounded-xl bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800/60 dark:text-slate-300"
+            >
+              <span>Lihat Semua Kandungan Nutrisi Hari Ini (14 Nutrisi)</span>
+              <span>{allNutrientsOpen ? 'Tutup' : 'Buka'}</span>
+            </button>
+            {allNutrientsOpen && (
+              <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-50 p-2 text-[10px] dark:bg-slate-800/60">
+                <div><strong>Karbo:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.carbsGrams, 0))}g</div>
+                <div><strong>Lemak:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.fatGrams, 0))}g</div>
+                <div><strong>L. Jenuh:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.saturatedFatGrams ?? 0), 0) * 10) / 10}g</div>
+                <div><strong>Serat:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.fiberGrams, 0))}g</div>
+                <div><strong>Gula:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.sugarGrams, 0))}g</div>
+                <div><strong>Natrium:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.sodiumMg, 0))}mg</div>
+                <div><strong>Kalium:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.potassiumMg ?? 0), 0))}mg</div>
+                <div><strong>Kalsium:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.calciumMg ?? 0), 0))}mg</div>
+                <div><strong>Zat Besi:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.ironMg ?? 0), 0) * 10) / 10}mg</div>
+                <div><strong>Vit C:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.vitaminCMg ?? 0), 0) * 10) / 10}mg</div>
+                <div><strong>Kolesterol:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.cholesterolMg ?? 0), 0))}mg</div>
+                <div><strong>Kafein:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.caffeineMg, 0))}mg</div>
+              </div>
+            )}
           </section>
 
           {/* 1. CARI VIA OPEN FOOD FACTS API (PALING ATAS) */}
@@ -724,13 +765,22 @@ export function NutritionScreen() {
                   Data lokal offline (estimasi TKPI) — centang beberapa makanan sekaligus.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setCustomSheetOpen(true)}
-                className="min-h-[34px] shrink-0 rounded-xl border border-slate-200 px-2.5 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200"
-              >
-                + Input Manual
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setAiEstimateSheetOpen(true)}
+                  className="min-h-[34px] rounded-xl bg-violet-600 px-2.5 text-[11px] font-bold text-white"
+                >
+                  + Estimasi AI
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomSheetOpen(true)}
+                  className="min-h-[34px] rounded-xl border border-slate-200 px-2.5 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                >
+                  + Manual
+                </button>
+              </div>
             </div>
 
             <input
@@ -1168,6 +1218,16 @@ export function NutritionScreen() {
       {/* TAB 3: FORM GENERATOR PROMPT AI & RUMUS */}
       {activeTab === 'ai_formula' && (
         <div className="space-y-3">
+          <div className="rounded-2xl border border-violet-200 bg-violet-50/70 p-3 text-[11px] leading-relaxed text-violet-950 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-violet-200">
+            <p className="font-bold">Tujuan Tab AI &amp; Rumus Ini:</p>
+            <p className="mt-0.5">
+              1) Meminta <strong>rekomendasi menu makan/minum berikutnya</strong> dari AI sesuai berat
+              badan, kondisi kesehatan, olahraga, &amp; sisa target harian Anda; 2) Mengimpor saran
+              AI agar bisa dicentang di Tab <strong>Dampak &amp; Saran</strong>; 3) Melihat rumus
+              deterministik target &amp; jeda makan-olahraga. (Untuk memperkirakan gizi makanan tak
+              bermerek, gunakan tombol <strong>+ Estimasi AI</strong> di Tab Catat).
+            </p>
+          </div>
           <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
             <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
               <Sparkles className="h-4 w-4 text-violet-600" />
@@ -1372,6 +1432,11 @@ export function NutritionScreen() {
             <p>
               <strong>Serat:</strong> {actionLog.fiberGrams}g · <strong>Gula:</strong> {actionLog.sugarGrams}g · <strong>Natrium:</strong> {actionLog.sodiumMg}mg
             </p>
+            {(actionLog.saturatedFatGrams || actionLog.potassiumMg || actionLog.calciumMg || actionLog.ironMg || actionLog.vitaminCMg || actionLog.cholesterolMg) && (
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                L. Jenuh: {actionLog.saturatedFatGrams ?? 0}g · Kalium: {actionLog.potassiumMg ?? 0}mg · Kalsium: {actionLog.calciumMg ?? 0}mg · Besi: {actionLog.ironMg ?? 0}mg · Vit C: {actionLog.vitaminCMg ?? 0}mg · Kolesterol: {actionLog.cholesterolMg ?? 0}mg
+              </p>
+            )}
             {actionLog.cautionImpact && (
               <p className="rounded-xl bg-amber-50 p-2 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                 {actionLog.cautionImpact}
@@ -1390,6 +1455,166 @@ export function NutritionScreen() {
             </button>
           </div>
         )}
+      </BottomSheet>
+
+      {/* SHEET ESTIMASI NUTRISI MAKANAN TIDAK DIKETAHUI VIA AI */}
+      <BottomSheet
+        open={aiEstimateSheetOpen}
+        onClose={() => setAiEstimateSheetOpen(false)}
+        title="Estimasi Nutrisi Makanan via AI (Opsional)"
+      >
+        <div className="space-y-3 text-xs">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Cocok untuk makanan tidak bermerek (warteg, sate, jajanan). Semua kolom opsional —
+            salin prompt ke AI lalu tempelkan balasan JSON-nya di bawah.
+          </p>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <input
+              type="text"
+              value={estFoodName}
+              onChange={(e) => setEstFoodName(e.target.value)}
+              placeholder="Nama makanan (opsional, mis. Sate Padang)"
+              className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+            <input
+              type="text"
+              value={estPortion}
+              onChange={(e) => setEstPortion(e.target.value)}
+              placeholder="Porsi/ukuran (opsional, mis. 10 tusuk + ketupat)"
+              className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+            <input
+              type="text"
+              value={estCooking}
+              onChange={(e) => setEstCooking(e.target.value)}
+              placeholder="Cara masak (opsional, mis. Dibakar/Digoreng)"
+              className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+            <input
+              type="text"
+              value={estIngredients}
+              onChange={(e) => setEstIngredients(e.target.value)}
+              placeholder="Komponen terlihat (opsional, mis. daging, kuah)"
+              className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          <input
+            type="text"
+            value={estNotes}
+            onChange={(e) => setEstNotes(e.target.value)}
+            placeholder="Catatan lain (opsional)"
+            className="min-h-[38px] w-full rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          />
+
+          <button
+            type="button"
+            onClick={async () => {
+              const p = generateUnknownFoodEstimationPrompt({
+                foodName: estFoodName,
+                portionDesc: estPortion,
+                cookingMethod: estCooking,
+                ingredients: estIngredients,
+                notes: estNotes
+              });
+              const ok = await copyTextToClipboard(p);
+              setToast(ok ? 'Prompt estimasi nutrisi tersalin!' : 'Salin manual jika clipboard diblokir.');
+            }}
+            className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 font-bold text-white"
+          >
+            <ClipboardCopy className="h-4 w-4" />
+            <span>Salin Prompt Estimasi Nutrisi</span>
+          </button>
+
+          <textarea
+            rows={4}
+            value={estJsonInput}
+            onChange={(e) => setEstJsonInput(e.target.value)}
+            placeholder="Tempelkan JSON balasan AI di sini..."
+            className="w-full rounded-xl border border-slate-200 p-2 font-mono text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          />
+          {estError && (
+            <p className="rounded-lg bg-rose-50 p-2 text-[11px] text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+              {estError}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setEstError(null);
+              const res = parseUnknownFoodEstimationJson(estJsonInput);
+              if (!res.ok || !res.items) {
+                setEstError(res.error ?? 'Gagal memproses JSON.');
+                return;
+              }
+              setEstParsedItems(res.items);
+              const sel: Record<string, boolean> = {};
+              res.items.forEach((it) => {
+                sel[it.id] = true;
+              });
+              setEstSelectedIds(sel);
+            }}
+            className="min-h-[38px] w-full rounded-xl bg-slate-900 font-bold text-white dark:bg-slate-700"
+          >
+            Pratinjau Daftar Nutrisi AI
+          </button>
+
+          {estParsedItems.length > 0 && (
+            <div className="space-y-2 rounded-xl border border-emerald-200 p-2 dark:border-emerald-900/50">
+              <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-200">
+                Pilih hasil yang ingin disimpan &amp; dicatat:
+              </p>
+              {estParsedItems.map((it) => (
+                <label
+                  key={it.id}
+                  className="flex items-start gap-2 rounded-lg bg-slate-50 p-2 dark:bg-slate-800"
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(estSelectedIds[it.id])}
+                    onChange={(e) =>
+                      setEstSelectedIds((prev) => ({ ...prev, [it.id]: e.target.checked }))
+                    }
+                    className="mt-0.5"
+                  />
+                  <div className="min-w-0 flex-1 text-[11px]">
+                    <p className="font-bold text-slate-900 dark:text-white">{it.name}</p>
+                    <p className="text-slate-500">
+                      {it.calories} kcal · P:{it.proteinGrams}g · K:{it.carbsGrams}g · L:{it.fatGrams}g · Gula:{it.sugarGrams}g · Na:{it.sodiumMg}mg
+                    </p>
+                  </div>
+                </label>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  const chosen = estParsedItems.filter((it) => estSelectedIds[it.id]);
+                  if (chosen.length === 0) return;
+                  let nextState = state;
+                  for (const it of chosen) {
+                    const addRes = addCustomFoodPreset(nextState, it);
+                    if (addRes.ok) nextState = addRes.state;
+                  }
+                  const logRes = logMultipleFoodsFromCatalog(nextState, {
+                    date: mealDate,
+                    time: mealTime,
+                    slot: mealSlot,
+                    selections: chosen.map((item) => ({ item, portionMultiplier: 1 }))
+                  });
+                  if (logRes.ok) nextState = logRes.state;
+                  setState(nextState);
+                  setEstParsedItems([]);
+                  setEstJsonInput('');
+                  setAiEstimateSheetOpen(false);
+                  setToast(`${chosen.length} makanan estimasi AI disimpan & dicatat!`);
+                }}
+                className="min-h-[42px] w-full rounded-xl bg-emerald-600 font-bold text-white"
+              >
+                Simpan ke Katalog &amp; Catat Asupan
+              </button>
+            </div>
+          )}
+        </div>
       </BottomSheet>
     </div>
   );

@@ -8,7 +8,12 @@ import {
   generateContextualRecommendationsAndAdherence,
   INDONESIAN_FOOD_CATALOG
 } from './nutritionCatalog';
-import { generateNutritionAiPrompt, parseNutritionAiJson } from './nutritionPrompt';
+import {
+  generateNutritionAiPrompt,
+  generateUnknownFoodEstimationPrompt,
+  parseNutritionAiJson,
+  parseUnknownFoodEstimationJson
+} from './nutritionPrompt';
 import {
   addAiNutritionAdvices,
   addNutritionTodo,
@@ -185,5 +190,14 @@ describe('nutritionService & deterministic analyzer', () => {
     );
     state = toggleAiNutritionAdvice(state, state.aiAdviceItems[0].id, now13);
     expect(state.foodLogs.length).toBe(beforeCount + 1);
+
+    // Estimasi nutrisi makanan tidak dikenal via prompt & JSON AI
+    const estPrompt = generateUnknownFoodEstimationPrompt({ foodName: 'Sate Padang' });
+    expect(estPrompt).toContain('Sate Padang');
+    const estParsed = parseUnknownFoodEstimationJson(
+      '{"items":[{"name":"Sate Padang (10 tusuk)","calories":410,"proteinGrams":26,"carbsGrams":30,"fatGrams":20,"potassiumMg":350,"quality":"moderate"}]}'
+    );
+    expect(estParsed.ok).toBe(true);
+    expect(estParsed.items?.[0].potassiumMg).toBe(350);
   });
 });

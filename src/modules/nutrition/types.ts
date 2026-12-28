@@ -15,6 +15,12 @@ export interface FoodCatalogItem {
   sugarGrams: number;
   sodiumMg: number;
   caffeineMg: number;
+  saturatedFatGrams?: number;
+  cholesterolMg?: number;
+  potassiumMg?: number;
+  calciumMg?: number;
+  ironMg?: number;
+  vitaminCMg?: number;
   isFriedOrHighSatFat?: boolean;
   quality: FoodQualityTag;
   cautionImpact?: string;
@@ -35,6 +41,12 @@ export interface FoodLogEntry {
   sugarGrams: number;
   sodiumMg: number;
   caffeineMg: number;
+  saturatedFatGrams?: number;
+  cholesterolMg?: number;
+  potassiumMg?: number;
+  calciumMg?: number;
+  ironMg?: number;
+  vitaminCMg?: number;
   isFriedOrHighSatFat?: boolean;
   quality: FoodQualityTag;
   cautionImpact?: string;

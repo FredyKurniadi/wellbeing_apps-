@@ -540,23 +540,52 @@ export function WorkoutScreen() {
     );
   };
 
-  const handleImportAiPackage = () => {
+  const [previewAiPkg, setPreviewAiPkg] = useState<
+    NonNullable<ReturnType<typeof parseWorkoutAiJson>['pkg']> | null
+  >(null);
+  const [previewAiSelectedIdx, setPreviewAiSelectedIdx] = useState<Record<number, boolean>>({});
+  const [guideEquipmentFilter, setGuideEquipmentFilter] = useState<
+    'all' | 'bodyweight' | 'equipment'
+  >('all');
+
+  const handlePreviewAiPackage = () => {
     setAiImportError(null);
     const parsed = parseWorkoutAiJson(aiJsonInput);
     if (!parsed.ok || !parsed.pkg) {
       setAiImportError(parsed.error ?? 'Gagal membaca JSON.');
       return;
     }
-    const res = addWorkoutPackage(state, parsed.pkg);
+    setPreviewAiPkg(parsed.pkg);
+    const sel: Record<number, boolean> = {};
+    parsed.pkg.exercises.forEach((_, idx) => {
+      sel[idx] = true;
+    });
+    setPreviewAiSelectedIdx(sel);
+  };
+
+  const handleConfirmImportAiPackage = () => {
+    if (!previewAiPkg) return;
+    const chosenExercises = previewAiPkg.exercises.filter(
+      (_, idx) => previewAiSelectedIdx[idx]
+    );
+    if (chosenExercises.length === 0) {
+      setAiImportError('Pilih minimal 1 gerakan untuk di-import.');
+      return;
+    }
+    const res = addWorkoutPackage(state, {
+      ...previewAiPkg,
+      exercises: chosenExercises
+    });
     if (!res.ok || !res.pkg) {
       setAiImportError(res.error ?? 'Gagal menyimpan paket.');
       return;
     }
     setState(res.state);
     setSelectedPackageId(res.pkg.id);
+    setPreviewAiPkg(null);
     setAiJsonInput('');
     setActiveTab('session');
-    setToast(`Paket AI "${res.pkg.title}" siap dijalankan!`);
+    setToast(`Paket AI "${res.pkg.title}" (${chosenExercises.length} gerakan) siap dijalankan!`);
   };
 
   // ==========================
@@ -1098,6 +1127,17 @@ export function WorkoutScreen() {
             </button>
           </section>
 
+          {/* Tujuan Tab AI Olahraga */}
+          <div className="rounded-2xl border border-violet-200 bg-violet-50/70 p-3 text-[11px] leading-relaxed text-violet-950 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-violet-200">
+            <p className="font-bold">Tujuan Tab Cek &amp; Generator AI Olahraga:</p>
+            <p className="mt-0.5">
+              Membantu merancang <strong>paket latihan personal yang aman</strong> sesuai kondisi
+              tubuh, jam makan terakhir, kualitas tidur, cedera, &amp; data Smart Band Anda. Hasil
+              JSON dari AI dapat dipratinjau sebagai <strong>daftar checklist</strong> sebelum
+              dimasukkan ke Timer Sesi.
+            </p>
+          </div>
+
           {/* Form Pre-Workout Check-in */}
           <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
             <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
@@ -1289,12 +1329,65 @@ export function WorkoutScreen() {
             )}
             <button
               type="button"
-              onClick={handleImportAiPackage}
-              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 text-xs font-bold text-white dark:bg-emerald-600"
+              onClick={handlePreviewAiPackage}
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 text-xs font-bold text-white dark:bg-slate-700"
             >
               <Plus className="h-4 w-4" />
-              <span>Import Paket ke Timer Sesi</span>
+              <span>Pratinjau Daftar Gerakan AI</span>
             </button>
+
+            {previewAiPkg && (
+              <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2.5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    {previewAiPkg.title}
+                  </p>
+                  <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    {Object.values(previewAiSelectedIdx).filter(Boolean).length}/
+                    {previewAiPkg.exercises.length} dipilih
+                  </span>
+                </div>
+                {previewAiPkg.safetyAlternativeNote && (
+                  <p className="rounded-lg bg-amber-50 p-2 text-[10px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                    {previewAiPkg.safetyAlternativeNote}
+                  </p>
+                )}
+                <div className="space-y-1.5">
+                  {previewAiPkg.exercises.map((ex, idx) => (
+                    <label
+                      key={idx}
+                      className="flex items-start gap-2 rounded-lg bg-white p-2 text-[11px] dark:bg-slate-900"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={Boolean(previewAiSelectedIdx[idx])}
+                        onChange={(e) =>
+                          setPreviewAiSelectedIdx((prev) => ({
+                            ...prev,
+                            [idx]: e.target.checked
+                          }))
+                        }
+                        className="mt-0.5"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-slate-900 dark:text-white">{ex.name}</p>
+                        <p className="text-[10px] text-slate-500">
+                          {ex.sets} set · {ex.repsOrDuration} · {ex.restSeconds} dtk istirahat
+                        </p>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleConfirmImportAiPackage}
+                  className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-bold text-white"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Import Paket Terpilih ke Timer Sesi</span>
+                </button>
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -1699,8 +1792,38 @@ export function WorkoutScreen() {
               </p>
             </div>
 
+            {/* Filter Pakai Alat vs Tanpa Alat */}
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'Semua' },
+                  { id: 'bodyweight', label: 'Tanpa Alat' },
+                  { id: 'equipment', label: 'Pakai Alat' }
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setGuideEquipmentFilter(f.id)}
+                  className={`min-h-[34px] rounded-xl text-[11px] font-bold ${
+                    guideEquipmentFilter === f.id
+                      ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                      : 'border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
             <div className="divide-y divide-slate-100 rounded-xl border border-slate-100 dark:divide-slate-800 dark:border-slate-800">
-              {activeMuscleGuide.exercises.map((ex) => {
+              {activeMuscleGuide.exercises
+                .filter((ex) => {
+                  if (guideEquipmentFilter === 'bodyweight') return ex.equipment === 'Tanpa Alat';
+                  if (guideEquipmentFilter === 'equipment') return ex.equipment !== 'Tanpa Alat';
+                  return true;
+                })
+                .map((ex) => {
                 const matchedInjuries = (ex.cautionFor ?? []).filter((inj) =>
                   state.profile?.injuries.includes(inj)
                 );

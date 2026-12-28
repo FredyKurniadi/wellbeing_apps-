@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
+  ChevronDown,
+  ChevronUp,
   Clock,
   ExternalLink,
   HardDrive,
@@ -401,6 +403,7 @@ function HubView({
   const [routineState, setRoutineState] = useState<DailyRoutineState>(() =>
     loadDailyRoutineState()
   );
+  const [routineExpanded, setRoutineExpanded] = useState(false);
   const [routineSettingsOpen, setRoutineSettingsOpen] = useState(false);
   const [routineViewTab, setRoutineViewTab] = useState<'morning' | 'evening'>(() =>
     new Date().getHours() < 15 ? 'morning' : 'evening'
@@ -481,28 +484,51 @@ function HubView({
         </p>
       </div>
 
-      {/* Todo Pagi, Baca Alkitab & Todo Malam (Terpusat di Beranda) */}
+      {/* Todo Pagi, Baca Alkitab & Todo Malam (Terpusat di Beranda, default diperkecil) */}
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-              Rutinitas & Pengisian Aplikasi Hari Ini
-            </h2>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Centang selesai di sini otomatis menandai jadwal di Todo & Jadwal.
-            </p>
-          </div>
           <button
             type="button"
-            onClick={() => setRoutineSettingsOpen((v) => !v)}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            onClick={() => setRoutineExpanded((v) => !v)}
+            className="min-w-0 flex-1 text-left"
           >
-            <Settings2 className="h-3.5 w-3.5" />
-            <span>Atur Jam</span>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              Rutinitas Hari Ini
+            </h2>
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+              Pagi {morningDoneCount}/{MORNING_ROUTINE_STEPS.length} · Malam {eveningDoneCount}/
+              {EVENING_ROUTINE_STEPS.length} · Alkitab {bibleDone ? '✓' : '○'}
+            </p>
           </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {routineExpanded && (
+              <button
+                type="button"
+                onClick={() => setRoutineSettingsOpen((v) => !v)}
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <Settings2 className="h-3.5 w-3.5" />
+                <span>Atur Jam</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setRoutineExpanded((v) => !v)}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 active:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <span>{routineExpanded ? 'Tutup' : 'Buka'}</span>
+              {routineExpanded ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
         </div>
 
-        {routineSettingsOpen && (
+        {routineExpanded && (
+          <>
+            {routineSettingsOpen && (
           <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900/60 dark:bg-sky-950/30">
             <p className="text-[11px] font-bold text-sky-900 dark:text-sky-200">
               Pengaturan Jam Terpusat (otomatis masuk Jadwal & Pengingat Aplikasi)
@@ -747,6 +773,8 @@ function HubView({
             );
           })}
         </div>
+          </>
+        )}
       </section>
 
       {/* App Launcher Grid (2 Kolom Mobile-First) */}

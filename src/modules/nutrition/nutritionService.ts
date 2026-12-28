@@ -109,6 +109,30 @@ export function logFoodFromCatalog(
     sugarGrams: Math.round(input.item.sugarGrams * mult * 10) / 10,
     sodiumMg: Math.round(input.item.sodiumMg * mult),
     caffeineMg: Math.round(input.item.caffeineMg * mult),
+    saturatedFatGrams:
+      input.item.saturatedFatGrams !== undefined
+        ? Math.round(input.item.saturatedFatGrams * mult * 10) / 10
+        : undefined,
+    cholesterolMg:
+      input.item.cholesterolMg !== undefined
+        ? Math.round(input.item.cholesterolMg * mult * 10) / 10
+        : undefined,
+    potassiumMg:
+      input.item.potassiumMg !== undefined
+        ? Math.round(input.item.potassiumMg * mult)
+        : undefined,
+    calciumMg:
+      input.item.calciumMg !== undefined
+        ? Math.round(input.item.calciumMg * mult)
+        : undefined,
+    ironMg:
+      input.item.ironMg !== undefined
+        ? Math.round(input.item.ironMg * mult * 10) / 10
+        : undefined,
+    vitaminCMg:
+      input.item.vitaminCMg !== undefined
+        ? Math.round(input.item.vitaminCMg * mult * 10) / 10
+        : undefined,
     isFriedOrHighSatFat: input.item.isFriedOrHighSatFat,
     quality: input.item.quality,
     cautionImpact: input.item.cautionImpact,

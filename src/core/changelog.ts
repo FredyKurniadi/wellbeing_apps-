@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.3';
+export const APP_VERSION = '1.6.4';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.4',
+    date: '2026-12-29',
+    title: 'Rutinitas Beranda Lipat, 14 Nutrisi + Estimasi AI Makanan, Stepper Air 100ml & Filter Alat Olahraga',
+    changes: [
+      'Menjadikan kartu Rutinitas Hari Ini di Beranda dapat dibuka/tutup (default diperkecil) agar daftar aplikasi langsung terjangkau tanpa scroll panjang.',
+      'Menyimpan & menampilkan 14 kandungan nutrisi lengkap dari Open Food Facts API (lemak jenuh, kalium, kalsium, zat besi, vit C, kolesterol, dll.), menambahkan form Estimasi Nutrisi via AI (opsional) untuk makanan tidak bermerek, mengganti tombol air minum menjadi stepper kelipatan 100ml + tombol Catat Air, serta menambahkan penjelasan tujuan di Tab AI & Rumus.',
+      'Menambahkan penjelasan tujuan di Tab AI Olahraga, pratinjau checklist gerakan sebelum meng-import paket AI ke Timer Sesi, serta filter Semua / Tanpa Alat / Pakai Alat di Panduan Otot.'
+    ]
+  },
   {
     version: '1.6.3',
     date: '2026-12-29',

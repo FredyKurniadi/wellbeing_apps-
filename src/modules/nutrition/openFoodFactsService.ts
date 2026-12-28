@@ -77,14 +77,28 @@ export function parseOpenFoodFactsProduct(
   const fatGrams = Math.round(safeNum(nutriments[`fat${suffix}`]) * 10) / 10;
   const fiberGrams = Math.round(safeNum(nutriments[`fiber${suffix}`]) * 10) / 10;
   const sugarGrams = Math.round(safeNum(nutriments[`sugars${suffix}`]) * 10) / 10;
-  const satFatGrams = safeNum(nutriments[`saturated-fat${suffix}`]);
+  const satFatGrams = Math.round(safeNum(nutriments[`saturated-fat${suffix}`]) * 10) / 10;
 
-  // Open Food Facts menyimpan sodium dalam gram (atau salt dalam gram -> sodium = salt / 2.5)
+  // Open Food Facts menyimpan mineral/vitamin dalam gram -> konversi ke mg
+  const toMg = (key: string): number | undefined => {
+    const val = safeNum(nutriments[`${key}${suffix}`]);
+    if (val <= 0) return undefined;
+    // Jika unit eksplisit sudah mg (atau nilai >= 10, kemungkinan besar sudah mg), gunakan apa adanya; jika < 10 anggap gram
+    const unit = nutriments[`${key}_unit`];
+    if (unit === 'mg') return Math.round(val * 10) / 10;
+    return Math.round(val * 1000 * 10) / 10;
+  };
+
   const sodiumGrams = safeNum(nutriments[`sodium${suffix}`]);
   const saltGrams = safeNum(nutriments[`salt${suffix}`]);
   const sodiumMg = Math.round(
     sodiumGrams > 0 ? sodiumGrams * 1000 : saltGrams > 0 ? (saltGrams / 2.5) * 1000 : 0
   );
+  const cholesterolMg = toMg('cholesterol');
+  const potassiumMg = toMg('potassium');
+  const calciumMg = toMg('calcium');
+  const ironMg = toMg('iron');
+  const vitaminCMg = toMg('vitamin-c');
 
   const { quality, cautionImpact } = classifyOffQuality(
     sugarGrams,
@@ -111,6 +125,12 @@ export function parseOpenFoodFactsProduct(
       sugarGrams,
       sodiumMg,
       caffeineMg: 0,
+      saturatedFatGrams: satFatGrams > 0 ? satFatGrams : undefined,
+      cholesterolMg,
+      potassiumMg,
+      calciumMg,
+      ironMg,
+      vitaminCMg,
       isFriedOrHighSatFat: satFatGrams >= 8,
       quality,
       cautionImpact

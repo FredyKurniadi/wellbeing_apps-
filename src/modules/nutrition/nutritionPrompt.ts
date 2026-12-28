@@ -1,6 +1,7 @@
+import { generateId } from '@shared/categories/categoryService';
 import type { SharedProfileCore } from '@shared/profile/profileService';
 import type { DailyNutritionTargets } from './nutritionCatalog';
-import type { FoodLogEntry } from './types';
+import type { FoodCatalogItem, FoodLogEntry, FoodQualityTag } from './types';
 
 export function generateNutritionAiPrompt(params: {
   date: string;
@@ -145,6 +146,111 @@ export function parseNutritionAiJson(rawInput: string): ParsedNutritionAiAdvice 
 
     if (items.length === 0) {
       return { ok: false, error: 'Daftar rekomendasi di dalam JSON kosong.' };
+    }
+    return { ok: true, items };
+  } catch {
+    return { ok: false, error: 'Format JSON tidak valid.' };
+  }
+}
+
+export function generateUnknownFoodEstimationPrompt(input: {
+  foodName?: string;
+  portionDesc?: string;
+  cookingMethod?: string;
+  ingredients?: string;
+  notes?: string;
+}): string {
+  return `Anda adalah ahli gizi & database TKPI Indonesia.
+Perkirakan kandungan nutrisi realistis untuk makanan/minuman tidak bermerek berikut ini:
+- Nama Makanan/Minuman: ${input.foodName?.trim() || '(Tidak disebutkan, perkirakan dari bahan)'}
+- Ukuran Porsi: ${input.portionDesc?.trim() || '1 porsi standar'}
+- Cara Masak: ${input.cookingMethod?.trim() || 'Standar'}
+- Komponen / Bahan Terlihat: ${input.ingredients?.trim() || 'Umum sesuai nama makanan'}
+- Catatan Tambahan: ${input.notes?.trim() || '-'}
+
+[FORMAT BALASAN WAJIB — HANYA 1 BLOK JSON]
+Balas HANYA dengan 1 blok JSON berikut agar dapat langsung di-import sebagai daftar nutrisi ke aplikasi:
+{
+  "items": [
+    {
+      "name": "Nama Makanan (1 porsi)",
+      "defaultUnit": "1 porsi",
+      "calories": 350,
+      "proteinGrams": 20,
+      "carbsGrams": 35,
+      "fatGrams": 14,
+      "saturatedFatGrams": 4.5,
+      "fiberGrams": 3,
+      "sugarGrams": 5,
+      "sodiumMg": 600,
+      "potassiumMg": 320,
+      "calciumMg": 45,
+      "ironMg": 2.1,
+      "vitaminCMg": 8,
+      "quality": "moderate",
+      "cautionImpact": "Opsional: catatan dampak jika ada gula/garam/minyak tinggi"
+    }
+  ]
+}`;
+}
+
+export function parseUnknownFoodEstimationJson(rawInput: string): {
+  ok: boolean;
+  items?: FoodCatalogItem[];
+  error?: string;
+} {
+  if (!rawInput.trim()) {
+    return { ok: false, error: 'Tempelkan balasan JSON estimasi nutrisi dari AI terlebih dahulu.' };
+  }
+  let cleaned = rawInput.trim();
+  const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenceMatch && fenceMatch[1]) cleaned = fenceMatch[1].trim();
+  else {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) cleaned = cleaned.slice(start, end + 1);
+  }
+
+  try {
+    const parsed = JSON.parse(cleaned) as { items?: unknown };
+    if (!parsed || !Array.isArray(parsed.items)) {
+      return { ok: false, error: 'JSON tidak memiliki array "items".' };
+    }
+    const items: FoodCatalogItem[] = parsed.items
+      .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object'))
+      .map((r) => {
+        const q = r.quality === 'healthy' || r.quality === 'limit' ? r.quality : 'moderate';
+        const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+        const optNum = (v: unknown) =>
+          typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined;
+        return {
+          id: generateId('aifood'),
+          name: typeof r.name === 'string' && r.name.trim() ? r.name.trim() : 'Makanan Estimasi AI',
+          defaultUnit: typeof r.defaultUnit === 'string' && r.defaultUnit.trim() ? r.defaultUnit.trim() : '1 porsi',
+          calories: Math.round(num(r.calories)),
+          proteinGrams: Math.round(num(r.proteinGrams) * 10) / 10,
+          carbsGrams: Math.round(num(r.carbsGrams) * 10) / 10,
+          fatGrams: Math.round(num(r.fatGrams) * 10) / 10,
+          fiberGrams: Math.round(num(r.fiberGrams) * 10) / 10,
+          sugarGrams: Math.round(num(r.sugarGrams) * 10) / 10,
+          sodiumMg: Math.round(num(r.sodiumMg)),
+          caffeineMg: Math.round(num(r.caffeineMg)),
+          saturatedFatGrams: optNum(r.saturatedFatGrams),
+          cholesterolMg: optNum(r.cholesterolMg),
+          potassiumMg: optNum(r.potassiumMg),
+          calciumMg: optNum(r.calciumMg),
+          ironMg: optNum(r.ironMg),
+          vitaminCMg: optNum(r.vitaminCMg),
+          quality: q as FoodQualityTag,
+          cautionImpact:
+            typeof r.cautionImpact === 'string' && r.cautionImpact.trim()
+              ? r.cautionImpact.trim()
+              : undefined
+        };
+      });
+
+    if (items.length === 0) {
+      return { ok: false, error: 'Daftar "items" di JSON kosong.' };
     }
     return { ok: true, items };
   } catch {

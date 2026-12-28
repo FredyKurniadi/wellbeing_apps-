@@ -423,9 +423,9 @@ function WorkoutGuide() {
           <strong>Alur Prompt AI + Import JSON:</strong> Isi form{' '}
           <em>Cek Kondisi Sebelum Mulai</em> (jeda makan, tidur, pegal, cedera, data opsional{' '}
           <em>smart band</em>, &amp; target sesi), lalu ketuk{' '}
-          <strong>Simpan Cek &amp; Salin Prompt AI</strong>. Kirim ke AI web, lalu{' '}
-          <em>paste</em> balasan JSON-nya untuk langsung dijadikan paket latihan di Tab{' '}
-          <strong>Sesi</strong>.
+          <strong>Simpan Cek &amp; Salin Prompt AI</strong>. Kirim ke AI web, tempel balasan
+          JSON-nya, tekan <strong>Pratinjau Daftar Gerakan AI</strong> untuk memilih gerakan via
+          checkbox, lalu import ke Tab <strong>Sesi</strong>.
         </li>
         <li>
           <strong>Timer Sesi &amp; Rest:</strong> Pilih paket (Sistem / Custom / AI), tekan{' '}
@@ -434,10 +434,9 @@ function WorkoutGuide() {
           <strong>Riwayat Sesi</strong> (serta mudah dihapus jika salah tekan).
         </li>
         <li>
-          <strong>Statistik, Todo, Foto Progres &amp; Panduan:</strong> Lihat rekap total sesi,
-          menit aktif, dan set di atas Riwayat. Tersedia juga upload <strong>Foto Progres
-          Bulanan</strong> (maks 1 foto/bulan, dengan pengingat Todo yang bisa ditunda ke besok),
-          log keluhan/cedera, serta panduan otot &amp; jeda makan deterministik.
+          <strong>Statistik, Todo, Foto Progres &amp; Panduan (Filter Alat):</strong> Lihat rekap
+          total sesi, menit aktif, dan set di atas Riwayat. Tersedia panduan otot dengan filter{' '}
+          <strong>Semua / Tanpa Alat / Pakai Alat</strong> serta jeda makan deterministik.
         </li>
       </ul>
     </section>
@@ -493,9 +492,12 @@ function NutritionGuide() {
           bersama jam makannya.
         </li>
         <li>
-          <strong>Makanan Tanpa Merk (Sate, Warteg) &amp; Input Manual:</strong> Di bawah bagian
-          API tersedia Katalog Lokal Indonesia offline (estimasi TKPI) yang juga mendukung
-          checklist multi-pilih, serta tombol <strong>+ Input Manual</strong> untuk makanan custom.
+          <strong>Makanan Tanpa Merk (Sate, Warteg), Estimasi AI, &amp; Air 100ml:</strong> Di
+          bawah bagian API tersedia Katalog Lokal Indonesia offline, tombol{' '}
+          <strong>+ Estimasi AI</strong> (form opsional untuk memperkirakan nutrisi makanan tak
+          bermerek via prompt AI &rarr; daftar checkbox), dan tombol <strong>+ Manual</strong>.
+          Untuk air minum, gunakan tombol <strong>&minus; / +</strong> kelipatan <strong>100ml</strong>{' '}
+          lalu tekan <strong>Catat Air</strong> agar tidak salah pencatatan.
         </li>
         <li>
           <strong>Tracker Selisih, Dampak Kurang/Lebih, &amp; Jeda Olahraga:</strong> Tab{' '}
