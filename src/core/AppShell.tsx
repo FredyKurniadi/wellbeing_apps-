@@ -586,64 +586,68 @@ function HubView({
           </div>
         )}
 
-        {/* Switch Todo Pagi / Todo Malam */}
+        {/* Switch Todo Pagi / Todo Malam (2 baris agar lega di layar HP) */}
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => setRoutineViewTab('morning')}
-            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+            className={`flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-colors ${
               routineViewTab === 'morning'
                 ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200'
                 : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
             }`}
           >
-            <Sunrise className="h-4 w-4" />
-            <span>Todo Pagi ({morningDoneCount}/{MORNING_ROUTINE_STEPS.length})</span>
-            <span className="inline-flex items-center gap-0.5 text-[10px] opacity-75">
+            <span className="inline-flex items-center gap-1.5">
+              <Sunrise className="h-4 w-4 shrink-0" />
+              <span>Todo Pagi ({morningDoneCount}/{MORNING_ROUTINE_STEPS.length})</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium opacity-80">
               <Clock className="h-3 w-3" />
-              {routineState.morningTime}
+              <span>Jadwal {routineState.morningTime}</span>
             </span>
           </button>
 
           <button
             type="button"
             onClick={() => setRoutineViewTab('evening')}
-            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+            className={`flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-xl border px-2.5 py-2 text-xs font-bold transition-colors ${
               routineViewTab === 'evening'
                 ? 'border-indigo-400 bg-indigo-50 text-indigo-900 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200'
                 : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
             }`}
           >
-            <Sunset className="h-4 w-4" />
-            <span>Todo Malam ({eveningDoneCount}/{EVENING_ROUTINE_STEPS.length})</span>
-            <span className="inline-flex items-center gap-0.5 text-[10px] opacity-75">
+            <span className="inline-flex items-center gap-1.5">
+              <Sunset className="h-4 w-4 shrink-0" />
+              <span>Todo Malam ({eveningDoneCount}/{EVENING_ROUTINE_STEPS.length})</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[10px] font-medium opacity-80">
               <Clock className="h-3 w-3" />
-              {routineState.eveningTime}
+              <span>Jadwal {routineState.eveningTime}</span>
             </span>
           </button>
         </div>
 
         {/* Daftar Langkah Todo Pagi / Malam */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {(routineViewTab === 'morning' ? MORNING_ROUTINE_STEPS : EVENING_ROUTINE_STEPS).map(
             (step) => {
               const checked = completedSteps.has(step.id);
               return (
                 <div
                   key={step.id}
-                  className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 ${
+                  className={`flex flex-col gap-2 rounded-xl border p-3 ${
                     checked
                       ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/50 dark:bg-emerald-950/20'
-                      : 'border-slate-100 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/40'
+                      : 'border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/40'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => handleToggleRoutineStep(step.id)}
-                    className="flex min-h-[40px] flex-1 items-center gap-2.5 text-left"
+                    className="flex min-h-[40px] w-full items-start gap-2.5 text-left"
                   >
                     <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                      className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                         checked
                           ? 'border-emerald-600 bg-emerald-600 text-white'
                           : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
@@ -651,9 +655,9 @@ function HubView({
                     >
                       {checked && <Check className="h-3.5 w-3.5" />}
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p
-                        className={`text-xs font-semibold ${
+                        className={`text-xs font-bold leading-snug ${
                           checked
                             ? 'text-emerald-800 line-through dark:text-emerald-300'
                             : 'text-slate-800 dark:text-slate-100'
@@ -661,21 +665,23 @@ function HubView({
                       >
                         {step.label}
                       </p>
-                      <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                         {step.hint}
                       </p>
                     </div>
                   </button>
 
                   {step.targetModuleId && step.actionLabel && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenRoutineTarget(step)}
-                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white active:bg-sky-700"
-                    >
-                      <span>{step.actionLabel}</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </button>
+                    <div className="flex justify-end pl-7">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenRoutineTarget(step)}
+                        className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 px-3 py-1.5 text-xs font-bold text-white active:bg-sky-700 sm:w-auto"
+                      >
+                        <span>Buka {step.actionLabel}</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   )}
                 </div>
               );
@@ -688,19 +694,19 @@ function HubView({
             return (
               <div
                 key={step.id}
-                className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 ${
+                className={`flex flex-col gap-2 rounded-xl border p-3 ${
                   bibleDone
                     ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/50 dark:bg-emerald-950/20'
-                    : 'border-amber-200/70 bg-amber-50/40 dark:border-amber-900/40 dark:bg-amber-950/15'
+                    : 'border-amber-200/80 bg-amber-50/50 dark:border-amber-900/40 dark:bg-amber-950/15'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => handleToggleRoutineStep(step.id)}
-                  className="flex min-h-[40px] flex-1 items-center gap-2.5 text-left"
+                  className="flex min-h-[40px] w-full items-start gap-2.5 text-left"
                 >
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                       checked
                         ? 'border-emerald-600 bg-emerald-600 text-white'
                         : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
@@ -708,9 +714,9 @@ function HubView({
                   >
                     {checked && <Check className="h-3.5 w-3.5" />}
                   </span>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p
-                      className={`flex items-center gap-1 text-xs font-semibold ${
+                      className={`flex flex-wrap items-center gap-1.5 text-xs font-bold leading-snug ${
                         checked
                           ? 'text-emerald-800 line-through dark:text-emerald-300'
                           : 'text-slate-800 dark:text-slate-100'
@@ -718,23 +724,25 @@ function HubView({
                     >
                       <BookOpen className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                       <span>{step.label}</span>
-                      <span className="text-[10px] font-normal text-slate-500">
+                      <span className="text-[11px] font-medium text-slate-500">
                         ({routineState.bibleTime})
                       </span>
                     </p>
-                    <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                       {step.hint}
                     </p>
                   </div>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleOpenRoutineTarget(step)}
-                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white active:bg-amber-700"
-                >
-                  <span>{step.actionLabel}</span>
-                  <ExternalLink className="h-3 w-3" />
-                </button>
+                <div className="flex justify-end pl-7">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenRoutineTarget(step)}
+                    className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white active:bg-amber-700 sm:w-auto"
+                  >
+                    <span>Buka {step.actionLabel}</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             );
           })}
