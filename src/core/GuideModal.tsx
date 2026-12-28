@@ -258,16 +258,21 @@ function BibleGuide() {
         </li>
         <li>
           <strong>Tab Baca Pasal:</strong> Muat isi pasal Alkitab langsung dari{' '}
-          <em>Alkitab SABDA</em> (di APK Android berjalan langsung tanpa CORS) lengkap dengan{' '}
-          <strong>checkbox di setiap ayat</strong> untuk menandai ayat yang sudah dibaca.
+          <em>Alkitab SABDA</em> (tidak disimpan otomatis; tampilkan alert jika offline). Centang
+          per <strong>ayat</strong>, per <strong>perikop</strong>, atau per <strong>pasal</strong>{' '}
+          untuk langsung mencatat progres 66 kitab. <strong>Tekan lama (hold)</strong> pada teks
+          ayat atau ketuk <em>+ Catat</em> untuk membuat catatan cepat otomatis.
         </li>
         <li>
-          <strong>Tab Renungan:</strong> Muat renungan harian dari{' '}
-          <em>e-Santapan Harian SABDA</em> per tanggal, lengkap dengan{' '}
-          <strong>checkbox per paragraf</strong> serta kolom <strong>Refleksi &amp; Doa Pribadi</strong>.
+          <strong>Tab Renungan:</strong> Muat e-Santapan Harian SABDA per tanggal dengan checkbox
+          per paragraf. Isi renungan tidak disimpan otomatis kecuali Anda menekan{' '}
+          <strong>Simpan Renungan</strong>.
         </li>
         <li>
-          <strong>Tab Progres:</strong> Lihat persentase baca Perjanjian Lama,
+          <strong>Tab Progres (Target, Hutang, &amp; Point):</strong> Atur jam baca harian dan
+          target (pasal/perikop). Kekurangan harian tercatat sebagai <strong>Hutang</strong>;
+          membaca melebihi target tidak mengurangi hutang, melainkan menjadi <strong>Point</strong>{' '}
+          setelah seluruh hutang lunas. Lihat pula persentase baca Perjanjian Lama,
           Perjanjian Baru, Total 66 kitab, dan <em>streak</em> harian Anda.
         </li>
         <li>

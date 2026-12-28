@@ -46,15 +46,40 @@ export interface DevotionReadRecord {
   readParagraphs: number[];
   completed: boolean;
   personalReflection?: string;
+  /** Diisi hanya jika pengguna menekan tombol Simpan Renungan */
+  savedParagraphs?: string[];
   updatedAt: string;
+}
+
+export interface BibleReadUnitLog {
+  id: string;
+  bookId: string;
+  chapter: number;
+  pericopeLabel?: string;
+  /** Tanggal lokal YYYY-MM-DD */
+  date: string;
+}
+
+export interface BibleReadingPlanSettings {
+  enabled: boolean;
+  /** Format HH:mm, default 07:00 */
+  dailyTime: string;
+  unit: 'chapter' | 'pericope';
+  dailyTargetCount: number;
+  /** Tanggal mulai perhitungan target & hutang (YYYY-MM-DD) */
+  startDate: string;
 }
 
 export interface BibleStudyState {
   categories: Category[];
   entries: BibleStudyEntry[];
-  /** Daftar nomor ayat yang sudah dicentang per "<bookId>:<chapter>" */
+  /** Daftar nomor ayat yang sudah dicentang per "<bookId>:<chapter>" (tanpa menyimpan teks ayat) */
   readVersesByChapter?: Record<string, number[]>;
-  /** Riwayat & checkbox baca renungan harian */
+  /** Log baca per pasal/perikop dari checklist untuk progres & hutang/point */
+  readUnitLogs?: BibleReadUnitLog[];
+  /** Pengaturan jadwal & target baca Alkitab harian */
+  readingPlan?: BibleReadingPlanSettings;
+  /** Riwayat & checkbox baca renungan harian (teks hanya disimpan jika user klik Simpan) */
   devotionLogs?: DevotionReadRecord[];
 }
 

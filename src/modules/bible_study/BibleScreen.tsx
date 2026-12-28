@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bell,
   BookHeart,
   BookOpen,
+  CalendarPlus,
+  Check,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
@@ -12,8 +15,10 @@ import {
   Info,
   Link2,
   MapPin,
+  Pencil,
   Plus,
   RefreshCw,
+  Save,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -45,16 +50,22 @@ import {
 import {
   addBibleEntry,
   calculateBibleProgress,
+  computeBibleDebtAndPoints,
   deleteBibleCategory,
   deleteBibleEntry,
+  deleteSavedDevotion,
   getVerseChapterKey,
   loadBibleState,
+  markChapterOrPericopeRead,
   queryBibleEntryGroups,
   saveBibleState,
+  saveDevotionOffline,
   saveDevotionReflection,
-  setChapterAllVersesRead,
+  syncBibleReadingPlanToPlanner,
   toggleDevotionParagraphRead,
-  toggleVerseRead
+  toggleVerseRead,
+  updateBibleEntry,
+  updateBibleReadingPlan
 } from './bibleService';
 import {
   buildSabdaDevotionUrl,
@@ -85,6 +96,24 @@ export function BibleScreen() {
   const [devotionLoading, setDevotionLoading] = useState(false);
   const [devotionError, setDevotionError] = useState<string | null>(null);
   const [devotionReflection, setDevotionReflection] = useState('');
+
+  // Quick Note via Hold / Tap on Verse
+  const [quickNoteTarget, setQuickNoteTarget] = useState<{
+    bookId: string;
+    chapter: number;
+    verse: number;
+    heading?: string;
+    text: string;
+  } | null>(null);
+  const [quickNoteText, setQuickNoteText] = useState('');
+  const [quickNoteCatId, setQuickNoteCatId] = useState(
+    state.categories[0]?.id ?? ''
+  );
+  const holdTimerRef = useRef<number | null>(null);
+
+  // Edit entry + Point Info toggle
+  const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
+  const [pointInfoOpen, setPointInfoOpen] = useState(false);
 
   const handleLoadSabdaPassage = async (
     targetBookId: string = readerBookId,
@@ -212,9 +241,17 @@ export function BibleScreen() {
   );
 
   const progress = useMemo(
-    () => calculateBibleProgress(state.entries),
-    [state.entries]
+    () =>
+      calculateBibleProgress(
+        state.entries,
+        new Date(),
+        state.readUnitLogs ?? [],
+        state.readVersesByChapter ?? {}
+      ),
+    [state.entries, state.readUnitLogs, state.readVersesByChapter]
   );
+
+  const debtAndPoints = useMemo(() => computeBibleDebtAndPoints(state), [state]);
 
   const guide = useMemo(
     () => getDeterministicBibleGuide({ experience, goal }),
@@ -222,6 +259,7 @@ export function BibleScreen() {
   );
 
   const openAddForm = (presetBookId?: string, presetChapter?: number) => {
+    setEditingEntryId(null);
     const targetBook = getBibleBookById(presetBookId ?? 'lukas') ?? BIBLE_BOOKS[0];
     setBookId(targetBook.id);
     const ch = presetChapter && presetChapter <= targetBook.chapters ? presetChapter : 1;
@@ -238,6 +276,26 @@ export function BibleScreen() {
     setLinkLabelInput('');
     setLinkUrlInput('');
     setEntryDate(getTodayIsoDate());
+    setFormError(null);
+    setFormOpen(true);
+  };
+
+  const openEditForm = (entry: BibleStudyEntry) => {
+    setEditingEntryId(entry.id);
+    setBookId(entry.bookId);
+    setChapterStart(entry.chapterStart);
+    setChapterEnd(entry.chapterEnd);
+    setVerseRange(entry.verseRange);
+    setPericopeTitle(entry.pericopeTitle);
+    setVerseText(entry.verseText);
+    setSummary(entry.summary);
+    setTranslation(entry.translation);
+    setSelectedCatId(entry.categoryId);
+    setNewCatName('');
+    setLinks(entry.externalLinks.map((l) => ({ label: l.label, url: l.url })));
+    setLinkLabelInput('');
+    setLinkUrlInput('');
+    setEntryDate(entry.date);
     setFormError(null);
     setFormOpen(true);
   };
@@ -269,6 +327,31 @@ export function BibleScreen() {
         label: linkLabelInput.trim() || 'Link Sumber',
         url: linkUrlInput.trim()
       });
+    }
+
+    if (editingEntryId) {
+      const res = updateBibleEntry(state, editingEntryId, {
+        bookId,
+        chapterStart,
+        chapterEnd,
+        verseRange,
+        pericopeTitle,
+        verseText,
+        summary,
+        translation,
+        categoryId: selectedCatId === NEW_CATEGORY_OPTION ? undefined : selectedCatId,
+        date: entryDate
+      });
+      if (!res.ok) {
+        setFormError(res.error ?? 'Gagal memperbarui catatan.');
+        return;
+      }
+      setState(res.state);
+      setEditingEntryId(null);
+      setFormOpen(false);
+      setActiveTab('notes');
+      setToast('Catatan baca Alkitab diperbarui.');
+      return;
     }
 
     const res = addBibleEntry(state, {
@@ -561,9 +644,165 @@ export function BibleScreen() {
         </div>
       )}
 
-      {/* TAB 2: PROGRES 66 KITAB */}
+      {/* TAB 2: PROGRES 66 KITAB, TARGET HARIAN, HUTANG & POINT */}
       {activeTab === 'progress' && (
         <div className="space-y-4">
+          {/* Target Harian, Hutang Bacaan, & Point */}
+          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Bell className="h-4 w-4 text-amber-600" />
+                <h2 className="text-xs font-bold text-slate-900 dark:text-white">
+                  Target Baca Harian, Hutang &amp; Point
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPointInfoOpen((v) => !v)}
+                  className="flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-1 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                >
+                  <Info className="h-3.5 w-3.5" />
+                  <span>Arti Point</span>
+                </button>
+                <input
+                  type="checkbox"
+                  checked={debtAndPoints.plan.enabled}
+                  onChange={(e) =>
+                    setState((prev) =>
+                      updateBibleReadingPlan(prev, { enabled: e.target.checked })
+                    )
+                  }
+                  className="h-4 w-4 accent-amber-600"
+                />
+              </div>
+            </div>
+
+            {pointInfoOpen && (
+              <p className="rounded-xl bg-indigo-50/70 p-2.5 text-[11px] leading-relaxed text-indigo-950 dark:bg-indigo-950/40 dark:text-indigo-200">
+                <strong>Aturan Hutang &amp; Point:</strong> Setiap hari sejak tanggal mulai target,
+                kekurangan bacaan dihitung sebagai <strong>Hutang</strong>. Membaca melebihi target
+                harian <strong>tidak mengurangi hutang</strong>, tetapi menjadi{' '}
+                <strong>Point</strong> (kelebihan pasal/perikop di atas target{' '}
+                <em>sesudah seluruh hutang lunas</em>). Bacaan bersifat bebas (tidak harus urut;
+                rekomendasi urutan ada di Tab Panduan).
+              </p>
+            )}
+
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/60">
+                <p className="text-[10px] font-semibold text-slate-500">Hari Ini</p>
+                <p className="text-base font-extrabold text-slate-900 dark:text-white">
+                  {debtAndPoints.todayReadCount}/{debtAndPoints.plan.dailyTargetCount}
+                </p>
+              </div>
+              <div className="rounded-xl bg-rose-50 p-2.5 dark:bg-rose-950/30">
+                <p className="text-[10px] font-semibold text-rose-700 dark:text-rose-300">
+                  Hutang Baca
+                </p>
+                <p className="text-base font-extrabold text-rose-600 dark:text-rose-400">
+                  {debtAndPoints.debt}
+                </p>
+              </div>
+              <div className="rounded-xl bg-emerald-50 p-2.5 dark:bg-emerald-950/30">
+                <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  Point
+                </p>
+                <p className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
+                  {debtAndPoints.points}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold text-slate-500">
+                  Jam Harian
+                </label>
+                <input
+                  type="time"
+                  value={debtAndPoints.plan.dailyTime}
+                  onChange={(e) =>
+                    setState((prev) =>
+                      updateBibleReadingPlan(prev, { dailyTime: e.target.value })
+                    )
+                  }
+                  className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold text-slate-500">
+                  Satuan Target
+                </label>
+                <select
+                  value={debtAndPoints.plan.unit}
+                  onChange={(e) =>
+                    setState((prev) =>
+                      updateBibleReadingPlan(prev, {
+                        unit: e.target.value as 'chapter' | 'pericope'
+                      })
+                    )
+                  }
+                  className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <option value="chapter">Pasal</option>
+                  <option value="pericope">Perikop</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[10px] font-semibold text-slate-500">
+                  Target / Hari
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={debtAndPoints.plan.dailyTargetCount}
+                  onChange={(e) =>
+                    setState((prev) =>
+                      updateBibleReadingPlan(prev, {
+                        dailyTargetCount: Number(e.target.value) || 1
+                      })
+                    )
+                  }
+                  className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const res = syncBibleReadingPlanToPlanner(state);
+                  setToast(
+                    res.ok
+                      ? `Jadwal baca Alkitab pukul ${debtAndPoints.plan.dailyTime} disinkronkan ke Jadwal & Todo!`
+                      : (res.error ?? 'Gagal sinkron jadwal.')
+                  );
+                }}
+                className="flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-xl bg-slate-900 px-3 text-[11px] font-bold text-white dark:bg-amber-600"
+              >
+                <CalendarPlus className="h-3.5 w-3.5" />
+                <span>Jadwalkan Tiap Hari</span>
+              </button>
+              {debtAndPoints.debt > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setState((prev) =>
+                      updateBibleReadingPlan(prev, { startDate: getTodayIsoDate() })
+                    );
+                    setToast('Hutang direset mulai hari ini.');
+                  }}
+                  className="min-h-[38px] rounded-xl border border-slate-200 px-3 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                >
+                  Lunasi / Reset
+                </button>
+              )}
+            </div>
+          </section>
+
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl bg-slate-900 p-4 text-white">
               <div className="flex items-center gap-1.5 text-xs text-amber-300">
@@ -758,7 +997,8 @@ export function BibleScreen() {
                       {readerData.passageTitle}
                     </h2>
                     <p className="text-[11px] text-slate-500">
-                      {checkedVerses.length}/{readerData.verses.length} ayat dicentang dibaca
+                      {checkedVerses.length}/{readerData.verses.length} ayat dibaca • Tekan lama
+                      ayat untuk catat cepat
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -766,47 +1006,103 @@ export function BibleScreen() {
                       type="button"
                       onClick={() =>
                         setState((prev) =>
-                          setChapterAllVersesRead(
-                            prev,
-                            currentBook.id,
-                            readerChapter,
-                            allVerseNums,
-                            !allChecked
-                          )
+                          markChapterOrPericopeRead(prev, {
+                            bookId: currentBook.id,
+                            chapter: readerChapter,
+                            verses: allVerseNums,
+                            checked: !allChecked
+                          })
                         )
                       }
                       className="flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                     >
                       <CheckSquare className="h-3.5 w-3.5" />
-                      <span>{allChecked ? 'Batal Semua' : 'Tandai Semua'}</span>
+                      <span>{allChecked ? 'Pasal Selesai ✓' : 'Tandai Pasal'}</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setBookId(currentBook.id);
-                        setChapterStart(readerChapter);
-                        setChapterEnd(readerChapter);
-                        setFormOpen(true);
-                      }}
+                      onClick={() => openAddForm(currentBook.id, readerChapter)}
                       className="min-h-[34px] rounded-lg bg-amber-600 px-2.5 text-[11px] font-bold text-white"
                     >
-                      + Catat Jurnal
+                      + Catat Manual
                     </button>
                   </div>
                 </div>
 
                 <div className="space-y-2.5">
-                  {readerData.verses.map((v) => {
+                  {readerData.verses.map((v, vIdx) => {
                     const isRead = checkedVerses.includes(v.verse);
+                    // Hitung semua ayat dalam perikop ini untuk checkbox per perikop
+                    const pericopeVerses: number[] = [];
+                    if (v.heading) {
+                      for (let j = vIdx; j < readerData.verses.length; j++) {
+                        if (j > vIdx && readerData.verses[j].heading) break;
+                        pericopeVerses.push(readerData.verses[j].verse);
+                      }
+                    }
+                    const pericopeAllChecked =
+                      pericopeVerses.length > 0 &&
+                      pericopeVerses.every((pv) => checkedVerses.includes(pv));
+
                     return (
                       <div key={v.verse} className="space-y-1">
                         {v.heading && (
-                          <p className="pt-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
-                            {v.heading}
-                          </p>
+                          <div className="flex items-center justify-between gap-2 pt-2">
+                            <p className="text-xs font-bold text-amber-700 dark:text-amber-400">
+                              {v.heading}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setState((prev) =>
+                                  markChapterOrPericopeRead(prev, {
+                                    bookId: currentBook.id,
+                                    chapter: readerChapter,
+                                    verses: pericopeVerses,
+                                    pericopeLabel: v.heading,
+                                    checked: !pericopeAllChecked
+                                  })
+                                )
+                              }
+                              className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                                pericopeAllChecked
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                              }`}
+                            >
+                              <Check className="h-3 w-3" />
+                              <span>{pericopeAllChecked ? 'Perikop ✓' : 'Tandai Perikop'}</span>
+                            </button>
+                          </div>
                         )}
-                        <label
-                          className={`flex cursor-pointer items-start gap-2.5 rounded-xl p-2 text-xs leading-relaxed transition-colors ${
+                        <div
+                          onPointerDown={() => {
+                            if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
+                            holdTimerRef.current = window.setTimeout(() => {
+                              setQuickNoteTarget({
+                                bookId: currentBook.id,
+                                chapter: readerChapter,
+                                verse: v.verse,
+                                heading: v.heading,
+                                text: v.text
+                              });
+                              setQuickNoteText('');
+                              setQuickNoteCatId(state.categories[0]?.id ?? '');
+                            }, 450);
+                          }}
+                          onPointerUp={() => {
+                            if (holdTimerRef.current) {
+                              window.clearTimeout(holdTimerRef.current);
+                              holdTimerRef.current = null;
+                            }
+                          }}
+                          onPointerCancel={() => {
+                            if (holdTimerRef.current) {
+                              window.clearTimeout(holdTimerRef.current);
+                              holdTimerRef.current = null;
+                            }
+                          }}
+                          className={`flex items-start gap-2 rounded-xl p-2 text-xs leading-relaxed transition-colors ${
                             isRead
                               ? 'bg-emerald-50/70 text-slate-700 dark:bg-emerald-950/30 dark:text-slate-300'
                               : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
@@ -822,13 +1118,31 @@ export function BibleScreen() {
                             }
                             className="mt-1 h-4 w-4 shrink-0 accent-emerald-600"
                           />
-                          <span className="flex-1 text-[13px] leading-relaxed text-slate-800 dark:text-slate-100">
+                          <span className="flex-1 select-none text-[13px] leading-relaxed text-slate-800 dark:text-slate-100">
                             <strong className="mr-1.5 text-amber-700 dark:text-amber-400">
                               {v.verse}
                             </strong>
                             {v.text}
                           </span>
-                        </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setQuickNoteTarget({
+                                bookId: currentBook.id,
+                                chapter: readerChapter,
+                                verse: v.verse,
+                                heading: v.heading,
+                                text: v.text
+                              });
+                              setQuickNoteText('');
+                              setQuickNoteCatId(state.categories[0]?.id ?? '');
+                            }}
+                            className="shrink-0 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                            title="Catatan cepat ayat ini"
+                          >
+                            + Catat
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
@@ -965,21 +1279,41 @@ export function BibleScreen() {
                     placeholder="Apa pesan Tuhan & aplikasi praktis untuk hari ini?"
                     className="w-full rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
                   />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setState((prev) =>
-                        saveDevotionReflection(prev, devotionDate, devotionReflection, {
-                          passageRef: devotionData.passageRef,
-                          title: devotionData.title
-                        })
-                      );
-                      setToast('Refleksi renungan tersimpan!');
-                    }}
-                    className="min-h-[40px] w-full rounded-xl bg-emerald-600 text-xs font-bold text-white"
-                  >
-                    Simpan Refleksi
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setState((prev) =>
+                          saveDevotionReflection(prev, devotionDate, devotionReflection, {
+                            passageRef: devotionData.passageRef,
+                            title: devotionData.title
+                          })
+                        );
+                        setToast('Refleksi renungan tersimpan!');
+                      }}
+                      className="min-h-[40px] flex-1 rounded-xl bg-emerald-600 text-xs font-bold text-white"
+                    >
+                      Simpan Refleksi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setState((prev) =>
+                          saveDevotionOffline(prev, devotionDate, {
+                            passageRef: devotionData.passageRef,
+                            title: devotionData.title,
+                            paragraphs: devotionData.paragraphs,
+                            reflection: devotionReflection
+                          })
+                        );
+                        setToast('Isi renungan disimpan untuk dibaca offline!');
+                      }}
+                      className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-amber-600 px-3 text-xs font-bold text-white"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      <span>Simpan Renungan</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (
@@ -988,9 +1322,60 @@ export function BibleScreen() {
                 <EmptyState
                   icon={<Sparkles className="h-6 w-6" />}
                   title="Renungan Harian (e-Santapan Harian SABDA)"
-                  description="Ketuk 'Muat Renungan' untuk membaca renungan hari ini langsung di aplikasi dengan checkbox per bagian."
+                  description="Ketuk 'Muat Renungan' untuk membaca renungan hari ini (tidak tersimpan otomatis kecuali Anda menekan Simpan Renungan)."
                 />
               )
+            )}
+
+            {/* Daftar Renungan yang Disimpan Offline oleh User */}
+            {(state.devotionLogs ?? []).filter((d) => d.savedParagraphs && d.savedParagraphs.length > 0).length > 0 && (
+              <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Renungan Tersimpan Offline
+                </h3>
+                {(state.devotionLogs ?? [])
+                  .filter((d) => d.savedParagraphs && d.savedParagraphs.length > 0)
+                  .map((savedDev) => (
+                    <div
+                      key={savedDev.date}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 p-2.5 text-xs dark:border-slate-800"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDevotionDate(savedDev.date);
+                          setDevotionData({
+                            dateLabel: formatDisplayDate(savedDev.date),
+                            passageRef: savedDev.passageRef,
+                            title: savedDev.title,
+                            paragraphs: savedDev.savedParagraphs ?? [],
+                            sourceUrl: buildSabdaDevotionUrl(savedDev.date)
+                          });
+                          setDevotionReflection(savedDev.personalReflection ?? '');
+                          setDevotionError(null);
+                        }}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <p className="truncate font-bold text-slate-900 dark:text-white">
+                          {savedDev.title}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {formatDisplayDate(savedDev.date)} • {savedDev.passageRef}
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setState((prev) => deleteSavedDevotion(prev, savedDev.date))
+                        }
+                        className="text-rose-600"
+                        aria-label="Hapus renungan tersimpan"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+              </section>
             )}
           </div>
         );
@@ -1536,21 +1921,33 @@ export function BibleScreen() {
                 </div>
               )}
               <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
-                {book ? (
+                <div className="flex items-center gap-1.5">
+                  {book && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInspectBook(book);
+                        setActionEntry(null);
+                      }}
+                      className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                    >
+                      <Info className="h-3.5 w-3.5 text-amber-600" />
+                      <span>Info Kitab</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
-                      setInspectBook(book);
+                      const target = actionEntry;
                       setActionEntry(null);
+                      openEditForm(target);
                     }}
-                    className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                    className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
                   >
-                    <Info className="h-3.5 w-3.5 text-amber-600" />
-                    <span>Info Kitab</span>
+                    <Pencil className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>Edit</span>
                   </button>
-                ) : (
-                  <span />
-                )}
+                </div>
                 <button
                   type="button"
                   onClick={() => {
@@ -1566,6 +1963,78 @@ export function BibleScreen() {
             </div>
           );
         })()}
+      </BottomSheet>
+
+      {/* QUICK NOTE FROM HOLD/TAP VERSE */}
+      <BottomSheet
+        open={Boolean(quickNoteTarget)}
+        onClose={() => setQuickNoteTarget(null)}
+        title="Catatan Cepat Ayat"
+      >
+        {quickNoteTarget && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!quickNoteText.trim()) {
+                setToast('Tulis catatan Anda terlebih dahulu.');
+                return;
+              }
+              const res = addBibleEntry(state, {
+                bookId: quickNoteTarget.bookId,
+                chapterStart: quickNoteTarget.chapter,
+                chapterEnd: quickNoteTarget.chapter,
+                verseRange: String(quickNoteTarget.verse),
+                pericopeTitle: quickNoteTarget.heading ?? '',
+                verseText: quickNoteTarget.text,
+                summary: quickNoteText,
+                translation: 'TB',
+                categoryId: quickNoteCatId || state.categories[0]?.id
+              });
+              if (res.ok) {
+                setState(res.state);
+                setQuickNoteTarget(null);
+                setToast('Catatan cepat ayat tersimpan!');
+              }
+            }}
+            className="space-y-3"
+          >
+            <div className="rounded-xl bg-amber-50/70 p-2.5 text-xs dark:bg-amber-950/30">
+              <p className="font-bold text-amber-800 dark:text-amber-300">
+                {getBibleBookById(quickNoteTarget.bookId)?.name} {quickNoteTarget.chapter}:
+                {quickNoteTarget.verse}
+                {quickNoteTarget.heading ? ` — ${quickNoteTarget.heading}` : ''}
+              </p>
+              <p className="mt-1 line-clamp-3 text-[11px] italic text-slate-600 dark:text-slate-300">
+                &ldquo;{quickNoteTarget.text}&rdquo;
+              </p>
+            </div>
+            <select
+              value={quickNoteCatId}
+              onChange={(e) => setQuickNoteCatId(e.target.value)}
+              className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-800"
+            >
+              {state.categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <textarea
+              rows={3}
+              value={quickNoteText}
+              onChange={(e) => setQuickNoteText(e.target.value)}
+              placeholder="Tulis catatan / renungan singkat Anda untuk ayat ini..."
+              className="w-full rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-700 dark:bg-slate-800"
+              autoFocus
+            />
+            <button
+              type="submit"
+              className="min-h-[44px] w-full rounded-xl bg-amber-600 text-xs font-bold text-white"
+            >
+              Simpan Catatan Cepat
+            </button>
+          </form>
+        )}
       </BottomSheet>
 
       <ConfirmDialog

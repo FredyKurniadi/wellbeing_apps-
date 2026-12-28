@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeBibleDebtAndPoints,
   DEFAULT_BIBLE_CATEGORIES,
+  markChapterOrPericopeRead,
+  saveDevotionOffline,
   setChapterAllVersesRead,
   toggleDevotionParagraphRead,
-  toggleVerseRead
+  toggleVerseRead,
+  updateBibleReadingPlan
 } from './bibleService';
 import { parseSabdaDevotionHtml, parseSabdaPassageHtml } from './sabdaScraper';
 import type { BibleStudyState } from './types';
@@ -73,5 +77,46 @@ describe('sabdaScraper & checklist', () => {
       title: 'Dapat Diandalkan'
     });
     expect(state.devotionLogs?.[0].completed).toBe(true);
+  });
+
+  it('menghitung hutang baca dan point (kelebihan setelah hutang lunas) serta simpan renungan manual', () => {
+    let state: BibleStudyState = {
+      categories: [...DEFAULT_BIBLE_CATEGORIES],
+      entries: []
+    };
+
+    // Aktifkan target 1 pasal/hari mulai 2026-12-26, cek pada 2026-12-28 (3 hari = 3 pasal)
+    const day26 = new Date(2026, 11, 26, 9, 0, 0);
+    const day28 = new Date(2026, 11, 28, 9, 0, 0);
+    state = updateBibleReadingPlan(
+      state,
+      { enabled: true, dailyTime: '07:00', unit: 'chapter', dailyTargetCount: 1, startDate: '2026-12-26' },
+      day26
+    );
+
+    // 26 Des tidak baca (hutang 1); 28 Des baca 3 pasal (kelebihan 2, tapi hutang tidak berkurang!)
+    state = markChapterOrPericopeRead(state, { bookId: 'lukas', chapter: 1, checked: true, date: '2026-12-28' }, day28);
+    state = markChapterOrPericopeRead(state, { bookId: 'lukas', chapter: 2, checked: true, date: '2026-12-28' }, day28);
+    state = markChapterOrPericopeRead(state, { bookId: 'lukas', chapter: 3, checked: true, date: '2026-12-28' }, day28);
+
+    const res = computeBibleDebtAndPoints(state, day28);
+    expect(res.todayReadCount).toBe(3);
+    expect(res.debt).toBe(2); // 26 Des (1) + 27 Des (1) = 2 hutang
+    expect(res.points).toBe(0); // Point 0 karena masih ada hutang
+
+    // Jika mulai hari ini (28 Des) tanpa hutang -> kelebihan 2 pasal langsung jadi 2 Point
+    state = updateBibleReadingPlan(state, { startDate: '2026-12-28' }, day28);
+    const resNoDebt = computeBibleDebtAndPoints(state, day28);
+    expect(resNoDebt.debt).toBe(0);
+    expect(resNoDebt.points).toBe(2);
+
+    // Simpan renungan offline secara manual
+    state = saveDevotionOffline(state, '2026-12-28', {
+      passageRef: 'Yesaya 10:20-34',
+      title: 'Dapat Diandalkan',
+      paragraphs: ['Paragraf 1', 'Paragraf 2'],
+      reflection: 'Percaya kepada Tuhan.'
+    }, day28);
+    expect(state.devotionLogs?.[0].savedParagraphs).toEqual(['Paragraf 1', 'Paragraf 2']);
   });
 });

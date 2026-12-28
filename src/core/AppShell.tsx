@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -16,6 +16,10 @@ import { APP_VERSION } from '@core/changelog';
 import { ChangelogModal } from '@core/ChangelogModal';
 import { GuideModal } from '@core/GuideModal';
 import { TutorialOverlay } from '@core/TutorialOverlay';
+import { computeBibleDebtAndPoints, loadBibleState } from '@modules/bible_study/bibleService';
+import { isEveningReminderDue, loadMistakeTrackerState } from '@modules/mistake_tracker/mistakeTrackerService';
+import { isScheduleOverdue, loadPlannerState } from '@modules/planner/plannerService';
+import { getTodayIsoDate } from '@shared/date/dateUtils';
 import {
   clearTutorialStorage,
   setTutorialStorageMode
@@ -374,6 +378,24 @@ function HubView({
   onOpenGuide,
   onStartTutorial
 }: HubViewProps) {
+  const notificationCounts = useMemo<Record<string, number>>(() => {
+    const now = new Date();
+    const todayIso = getTodayIsoDate(now);
+    const mistakeDue = isEveningReminderDue(loadMistakeTrackerState(), now) ? 1 : 0;
+    const bibleDue = computeBibleDebtAndPoints(loadBibleState(), now).reminderDueToday ? 1 : 0;
+    const plannerState = loadPlannerState();
+    const plannerDue = plannerState.schedules.filter(
+      (s) =>
+        s.status === 'scheduled' &&
+        (isScheduleOverdue(s, now) || s.date === todayIso)
+    ).length;
+
+    return {
+      mistake_tracker: mistakeDue,
+      bible_study: bibleDue,
+      planner: plannerDue
+    };
+  }, []);
   return (
     <div className="space-y-5">
       {/* Banner Ringkas */}
@@ -413,6 +435,7 @@ function HubView({
           {modules.map((mod) => {
             const Icon = mod.icon;
             const isActive = mod.status === 'active';
+            const notifCount = notificationCounts[mod.id] ?? 0;
             return (
               <button
                 key={mod.id}
@@ -432,17 +455,27 @@ function HubView({
                   >
                     <Icon className="h-6 w-6" />
                   </div>
-                  {mod.badge && (
-                    <span
-                      className={`rounded-md px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider ${
-                        mod.badge === 'RECOMMENDED'
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
-                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
-                      }`}
-                    >
-                      {mod.badge}
-                    </span>
-                  )}
+                  <div className="flex flex-col items-end gap-1">
+                    {notifCount > 0 && (
+                      <span
+                        className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs"
+                        aria-label={`${notifCount} notifikasi`}
+                      >
+                        {notifCount}
+                      </span>
+                    )}
+                    {mod.badge && (
+                      <span
+                        className={`rounded-md px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider ${
+                          mod.badge === 'RECOMMENDED'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                        }`}
+                      >
+                        {mod.badge}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="mt-3 w-full">
                   <h3 className="text-sm font-bold leading-snug text-slate-900 dark:text-slate-100">

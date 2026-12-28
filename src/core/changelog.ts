@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '1.6.1';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.1',
+    date: '2026-12-28',
+    title: 'Hold-to-Note Ayat, Target/Hutang/Point Baca Alkitab, & Badge Notifikasi Hub',
+    changes: [
+      'Menambahkan alert internet offline, tombol manual Simpan Renungan (teks Alkitab & renungan tidak disimpan otomatis), serta Edit pada daftar catatan Alkitab.',
+      'Menambahkan tekan-lama (hold) pada ayat untuk membuat catatan cepat otomatis, serta checklist per ayat, per perikop, & per pasal yang langsung terhitung di Progres.',
+      'Menambahkan Target Baca Harian (Pasal/Perikop), Jadwal Harian, Hutang Baca, & Point (+ info (i)) di modul Baca Alkitab.',
+      'Menambahkan penanda jumlah notifikasi di pojok kanan atas kartu aplikasi di Beranda tanpa bertabrakan dengan label BETA/RECOMMENDED.'
+    ]
+  },
   {
     version: '1.6.0',
     date: '2026-12-28',

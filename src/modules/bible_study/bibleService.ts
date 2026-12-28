@@ -11,10 +11,17 @@ import {
   type TimeFilter
 } from '@shared/date/dateUtils';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
+import {
+  createScheduleItems,
+  loadPlannerState,
+  savePlannerState
+} from '@modules/planner/plannerService';
 import { BIBLE_BOOKS, getBibleBookById } from './bibleCatalog';
 import type {
   BibleEntryDateGroup,
   BibleProgressSummary,
+  BibleReadingPlanSettings,
+  BibleReadUnitLog,
   BibleStudyEntry,
   BibleStudyState,
   DevotionReadRecord,
@@ -178,6 +185,63 @@ export function addBibleEntry(
   };
 }
 
+export function updateBibleEntry(
+  state: BibleStudyState,
+  entryId: string,
+  updates: {
+    bookId?: string;
+    chapterStart?: number;
+    chapterEnd?: number;
+    verseRange?: string;
+    pericopeTitle?: string;
+    verseText?: string;
+    summary?: string;
+    translation?: string;
+    categoryId?: string;
+    date?: string;
+  },
+  now: Date = new Date()
+): { ok: boolean; state: BibleStudyState; error?: string } {
+  const target = state.entries.find((e) => e.id === entryId);
+  if (!target) return { ok: false, state, error: 'Catatan tidak ditemukan.' };
+  const nextSummary =
+    updates.summary !== undefined ? updates.summary.trim() : target.summary;
+  if (!nextSummary) return { ok: false, state, error: 'Ringkasan tidak boleh kosong.' };
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      entries: state.entries.map((e) =>
+        e.id === entryId
+          ? {
+              ...e,
+              bookId: updates.bookId ?? e.bookId,
+              chapterStart: updates.chapterStart ?? e.chapterStart,
+              chapterEnd: updates.chapterEnd ?? e.chapterEnd,
+              verseRange:
+                updates.verseRange !== undefined ? updates.verseRange.trim() : e.verseRange,
+              pericopeTitle:
+                updates.pericopeTitle !== undefined
+                  ? updates.pericopeTitle.trim()
+                  : e.pericopeTitle,
+              verseText:
+                updates.verseText !== undefined ? updates.verseText.trim() : e.verseText,
+              summary: nextSummary,
+              translation:
+                updates.translation !== undefined
+                  ? updates.translation.trim()
+                  : e.translation,
+              categoryId: updates.categoryId ?? e.categoryId,
+              date: updates.date?.trim() || e.date,
+              updatedAt: now.toISOString()
+            }
+          : e
+      )
+    }
+  };
+}
+
 export function deleteBibleEntry(
   state: BibleStudyState,
   entryId: string
@@ -253,19 +317,35 @@ export function queryBibleEntryGroups(
  */
 export function calculateBibleProgress(
   entries: readonly BibleStudyEntry[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  readUnitLogs: readonly BibleReadUnitLog[] = [],
+  readVersesByChapter: Record<string, number[]> = {}
 ): BibleProgressSummary {
   const bookSets = new Map<string, Set<number>>();
-  for (const entry of entries) {
-    const book = getBibleBookById(entry.bookId);
-    if (!book) continue;
+  const addChapter = (bId: string, ch: number) => {
+    const book = getBibleBookById(bId);
+    if (!book || ch < 1 || ch > book.chapters) return;
     let set = bookSets.get(book.id);
     if (!set) {
       set = new Set<number>();
       bookSets.set(book.id, set);
     }
+    set.add(ch);
+  };
+
+  for (const entry of entries) {
     for (let ch = entry.chapterStart; ch <= entry.chapterEnd; ch++) {
-      if (ch >= 1 && ch <= book.chapters) set.add(ch);
+      addChapter(entry.bookId, ch);
+    }
+  }
+  for (const log of readUnitLogs) {
+    addChapter(log.bookId, log.chapter);
+  }
+  for (const [key, verses] of Object.entries(readVersesByChapter)) {
+    if (Array.isArray(verses) && verses.length > 0) {
+      const [bId, chStr] = key.split(':');
+      const ch = Number(chStr);
+      if (bId && !Number.isNaN(ch)) addChapter(bId, ch);
     }
   }
 
@@ -403,6 +483,7 @@ export function toggleDevotionParagraphRead(
   };
 }
 
+
 export function saveDevotionReflection(
   state: BibleStudyState,
   date: string,
@@ -427,4 +508,256 @@ export function saveDevotionReflection(
       ? logs.map((l) => (l.date === date ? updated : l))
       : [updated, ...logs]
   };
+}
+
+export function saveDevotionOffline(
+  state: BibleStudyState,
+  date: string,
+  input: {
+    passageRef: string;
+    title: string;
+    paragraphs: string[];
+    reflection?: string;
+  },
+  now: Date = new Date()
+): BibleStudyState {
+  const logs = state.devotionLogs ?? [];
+  const existing = logs.find((l) => l.date === date);
+  const updated: DevotionReadRecord = {
+    date,
+    passageRef: input.passageRef,
+    title: input.title,
+    readParagraphs: existing?.readParagraphs ?? [],
+    completed: existing?.completed ?? false,
+    personalReflection:
+      input.reflection !== undefined ? input.reflection : existing?.personalReflection,
+    savedParagraphs: [...input.paragraphs],
+    updatedAt: now.toISOString()
+  };
+  return {
+    ...state,
+    devotionLogs: existing
+      ? logs.map((l) => (l.date === date ? updated : l))
+      : [updated, ...logs]
+  };
+}
+
+export function deleteSavedDevotion(
+  state: BibleStudyState,
+  date: string
+): BibleStudyState {
+  return {
+    ...state,
+    devotionLogs: (state.devotionLogs ?? []).filter((l) => l.date !== date)
+  };
+}
+
+export function markChapterOrPericopeRead(
+  state: BibleStudyState,
+  input: {
+    bookId: string;
+    chapter: number;
+    verses?: number[];
+    pericopeLabel?: string;
+    checked: boolean;
+    date?: string;
+  },
+  now: Date = new Date()
+): BibleStudyState {
+  const date = input.date || getTodayIsoDate(now);
+  const key = getVerseChapterKey(input.bookId, input.chapter);
+  const map = state.readVersesByChapter ?? {};
+  const existingVerses = new Set(map[key] ?? []);
+
+  if (input.verses && input.verses.length > 0) {
+    for (const v of input.verses) {
+      if (input.checked) existingVerses.add(v);
+      else existingVerses.delete(v);
+    }
+  }
+
+  const nextLogs = [...(state.readUnitLogs ?? [])];
+  if (input.checked) {
+    const alreadyLogged = nextLogs.some(
+      (l) =>
+        l.bookId === input.bookId &&
+        l.chapter === input.chapter &&
+        (l.pericopeLabel ?? '') === (input.pericopeLabel ?? '') &&
+        l.date === date
+    );
+    if (!alreadyLogged) {
+      nextLogs.unshift({
+        id: generateId('bread'),
+        bookId: input.bookId,
+        chapter: input.chapter,
+        pericopeLabel: input.pericopeLabel,
+        date
+      });
+    }
+  } else {
+    const filtered = nextLogs.filter(
+      (l) =>
+        !(
+          l.bookId === input.bookId &&
+          l.chapter === input.chapter &&
+          (l.pericopeLabel ?? '') === (input.pericopeLabel ?? '')
+        )
+    );
+    nextLogs.length = 0;
+    nextLogs.push(...filtered);
+  }
+
+  return {
+    ...state,
+    readVersesByChapter: {
+      ...map,
+      [key]: Array.from(existingVerses).sort((a, b) => a - b)
+    },
+    readUnitLogs: nextLogs
+  };
+}
+
+export function getDefaultReadingPlan(now: Date = new Date()): BibleReadingPlanSettings {
+  return {
+    enabled: false,
+    dailyTime: '07:00',
+    unit: 'chapter',
+    dailyTargetCount: 1,
+    startDate: getTodayIsoDate(now)
+  };
+}
+
+export function updateBibleReadingPlan(
+  state: BibleStudyState,
+  updates: Partial<BibleReadingPlanSettings>,
+  now: Date = new Date()
+): BibleStudyState {
+  const current = state.readingPlan ?? getDefaultReadingPlan(now);
+  return {
+    ...state,
+    readingPlan: {
+      ...current,
+      ...updates,
+      dailyTargetCount: Math.max(
+        1,
+        Math.round(updates.dailyTargetCount ?? current.dailyTargetCount) || 1
+      )
+    }
+  };
+}
+
+export function computeBibleDebtAndPoints(
+  state: BibleStudyState,
+  now: Date = new Date()
+): {
+  plan: BibleReadingPlanSettings;
+  todayReadCount: number;
+  debt: number;
+  points: number;
+  rawExcess: number;
+  reminderDueToday: boolean;
+} {
+  const plan = state.readingPlan ?? getDefaultReadingPlan(now);
+  const todayIso = getTodayIsoDate(now);
+  const logs = state.readUnitLogs ?? [];
+  const entries = state.entries;
+
+  const countUnitsForDate = (isoDate: string): number => {
+    if (plan.unit === 'pericope') {
+      const logCount = logs.filter((l) => l.date === isoDate).length;
+      const entryCount = entries.filter((e) => e.date === isoDate).length;
+      return logCount + entryCount;
+    }
+    const chaptersSet = new Set<string>();
+    for (const l of logs) {
+      if (l.date === isoDate) chaptersSet.add(`${l.bookId}:${l.chapter}`);
+    }
+    for (const e of entries) {
+      if (e.date === isoDate) {
+        for (let ch = e.chapterStart; ch <= e.chapterEnd; ch++) {
+          chaptersSet.add(`${e.bookId}:${ch}`);
+        }
+      }
+    }
+    return chaptersSet.size;
+  };
+
+  const todayReadCount = countUnitsForDate(todayIso);
+  let debt = 0;
+  let rawExcess = 0;
+
+  if (plan.enabled && plan.startDate <= todayIso) {
+    const cursor = parseIsoDateLocal(plan.startDate);
+    const end = parseIsoDateLocal(todayIso);
+    let safety = 0;
+    while (cursor <= end && safety < 3660) {
+      safety++;
+      const dIso = getTodayIsoDate(cursor);
+      const count = countUnitsForDate(dIso);
+      if (count < plan.dailyTargetCount) {
+        debt += plan.dailyTargetCount - count;
+      } else if (count > plan.dailyTargetCount) {
+        rawExcess += count - plan.dailyTargetCount;
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  }
+
+  // Point dihitung dari kelebihan target setelah melunasi semua hutang (debt === 0)
+  const points = debt === 0 ? rawExcess : 0;
+
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const currentHm = `${hh}:${mm}`;
+  const reminderDueToday =
+    plan.enabled &&
+    currentHm >= plan.dailyTime &&
+    todayReadCount < plan.dailyTargetCount;
+
+  return {
+    plan,
+    todayReadCount,
+    debt,
+    points,
+    rawExcess,
+    reminderDueToday
+  };
+}
+
+export function syncBibleReadingPlanToPlanner(
+  state: BibleStudyState,
+  storage: StorageAdapter = defaultStorage,
+  now: Date = new Date()
+): { ok: boolean; error?: string } {
+  const plan = state.readingPlan ?? getDefaultReadingPlan(now);
+  const startTime = plan.dailyTime || '07:00';
+  const [h, m] = startTime.split(':').map(Number);
+  const endMinutes = (Number.isNaN(h) ? 7 : h) * 60 + (Number.isNaN(m) ? 0 : m) + 20;
+  const endH = String(Math.floor(endMinutes / 60) % 24).padStart(2, '0');
+  const endM = String(endMinutes % 60).padStart(2, '0');
+
+  const today = getTodayIsoDate(now);
+  const endRange = new Date(now);
+  endRange.setDate(endRange.getDate() + 30);
+  const endDate = getTodayIsoDate(endRange);
+
+  const unitLabel = plan.unit === 'chapter' ? 'Pasal' : 'Perikop';
+  const planner = loadPlannerState(storage);
+  const res = createScheduleItems(
+    planner,
+    {
+      title: `[Baca Alkitab] Target ${plan.dailyTargetCount} ${unitLabel}`,
+      newCategoryName: 'Rohani',
+      startDate: today,
+      endDate,
+      startTime,
+      endTime: `${endH}:${endM}`,
+      recurrence: 'daily',
+      note: 'Bacaan bebas tidak harus berurutan (rekomen urutan ada di Tab Panduan).'
+    },
+    now
+  );
+  if (!res.ok) return { ok: false, error: res.error };
+  savePlannerState(res.state, storage);
+  return { ok: true };
 }

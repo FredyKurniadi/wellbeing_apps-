@@ -46,18 +46,31 @@ function stripTags(html: string): string {
 }
 
 export async function fetchHtmlFromUrl(url: string): Promise<string> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error(
+      'Tidak ada koneksi internet. Sambungkan ke Wi-Fi atau data seluler untuk memuat konten dari SABDA.'
+    );
+  }
+
   if (Capacitor.isNativePlatform()) {
-    const res = await CapacitorHttp.get({
-      url,
-      responseType: 'text',
-      headers: {
-        'User-Agent': 'WellbeingHubAndroid/1.6'
+    try {
+      const res = await CapacitorHttp.get({
+        url,
+        responseType: 'text',
+        headers: {
+          'User-Agent': 'WellbeingHubAndroid/1.6'
+        }
+      });
+      if (res.status < 200 || res.status >= 300) {
+        throw new Error(`Server mengembalikan status ${res.status}.`);
       }
-    });
-    if (res.status < 200 || res.status >= 300) {
-      throw new Error(`Server mengembalikan status ${res.status}.`);
+      return typeof res.data === 'string' ? res.data : String(res.data ?? '');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(
+        `Tidak dapat terhubung ke SABDA (${msg}). Periksa koneksi internet Anda.`
+      );
     }
-    return typeof res.data === 'string' ? res.data : String(res.data ?? '');
   }
 
   try {
