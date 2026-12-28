@@ -103,19 +103,37 @@ export function GeminiActionButton({
           </div>
 
           {infoOpen && (
-            <div className="space-y-1 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-[11px] leading-relaxed text-slate-700 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-slate-200">
-              <p className="font-bold">Cara Mendapatkan API Key Gemini Gratis:</p>
-              <ol className="list-decimal space-y-0.5 pl-4">
+            <div className="space-y-1.5 rounded-xl border border-violet-200 bg-violet-50/60 p-3 text-[11px] leading-relaxed text-slate-700 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-slate-200">
+              <p className="font-bold">Cara Lengkap Mendapatkan API Key Gemini Gratis:</p>
+              <ol className="list-decimal space-y-1 pl-4">
                 <li>
                   Buka <strong>aistudio.google.com</strong> di browser lalu masuk dengan akun Google.
                 </li>
                 <li>
                   Pilih <strong>Get API key</strong> &rarr; <strong>Create API key</strong> (gratis
-                  tanpa kartu kredit). Jika muncul <em>&ldquo;Choose an imported project&rdquo;</em>,
-                  klik <strong>Import projects</strong> (atau buat project baru gratis) lalu pilih
-                  project tersebut.
+                  tanpa kartu kredit).
                 </li>
-                <li>Salin kuncinya (diawali <code>AIza...</code>) lalu tempel di bawah.</li>
+                <li>
+                  Jika muncul <em>&ldquo;Choose an imported project&rdquo;</em>:
+                  <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+                    <li>
+                      Klik <strong>Import projects</strong>. Jika daftarnya masih kosong, buka{' '}
+                      <strong>console.cloud.google.com</strong> &rarr; ketuk{' '}
+                      <strong>Create Project</strong> (cukup isi nama bebas, mis.{' '}
+                      <code>wellbeing-ai</code>, lalu klik <strong>Create</strong> —{' '}
+                      <strong>tidak perlu</strong> membuat OAuth, Client ID/Key, atau billing).
+                    </li>
+                    <li>
+                      Kembali ke AI Studio &rarr; klik <strong>Import projects</strong> &rarr;
+                      centang project tadi &rarr; <strong>Import</strong>, lalu pilih project
+                      tersebut.
+                    </li>
+                  </ul>
+                </li>
+                <li>
+                  Klik <strong>Create key</strong>, salin kuncinya (diawali <code>AIza...</code>),
+                  lalu tempel di kolom di bawah.
+                </li>
               </ol>
               <p className="pt-1 text-[10px] text-slate-500 dark:text-slate-400">
                 Pemilihan model (<code>gemini-2.5-flash</code> / <code>flash-lite</code>) diatur

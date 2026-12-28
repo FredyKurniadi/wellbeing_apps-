@@ -573,22 +573,40 @@ export function ProfileScreen() {
             </div>
 
             {apiKeyInfoOpen && (
-              <div className="space-y-1 rounded-lg bg-white p-2.5 text-[11px] leading-relaxed text-slate-700 dark:bg-slate-900 dark:text-slate-300">
+              <div className="space-y-1.5 rounded-lg bg-white p-2.5 text-[11px] leading-relaxed text-slate-700 dark:bg-slate-900 dark:text-slate-300">
                 <p className="font-bold text-slate-900 dark:text-white">
-                  Cara Mendapatkan API Key Gemini Gratis:
+                  Cara Lengkap Mendapatkan API Key Gemini Gratis:
                 </p>
-                <ol className="list-decimal space-y-0.5 pl-4">
+                <ol className="list-decimal space-y-1 pl-4">
                   <li>
                     Buka <strong>aistudio.google.com</strong> di browser lalu login dengan akun
                     Google Anda.
                   </li>
                   <li>
                     Ketuk menu <strong>Get API key</strong> &rarr; <strong>Create API key</strong>{' '}
-                    (gratis tanpa kartu kredit). Jika muncul <em>&ldquo;Choose an imported
-                    project&rdquo;</em>, klik <strong>Import projects</strong> (atau buat project
-                    baru gratis) lalu pilih project tersebut.
+                    (gratis tanpa kartu kredit).
                   </li>
-                  <li>Salin kuncinya (biasanya diawali <code>AIza...</code>) lalu tempel di bawah.</li>
+                  <li>
+                    Jika muncul <em>&ldquo;Choose an imported project&rdquo;</em>:
+                    <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+                      <li>
+                        Klik <strong>Import projects</strong>. Jika daftarnya kosong, buka{' '}
+                        <strong>console.cloud.google.com</strong> &rarr; pilih{' '}
+                        <strong>Create Project</strong> (isi nama bebas, mis.{' '}
+                        <code>wellbeing-ai</code>, lalu klik <strong>Create</strong> —{' '}
+                        <strong>tidak perlu</strong> buat OAuth, Client ID/Key, atau billing).
+                      </li>
+                      <li>
+                        Kembali ke AI Studio &rarr; klik <strong>Import projects</strong> &rarr;
+                        centang project tadi &rarr; <strong>Import</strong>, lalu pilih project
+                        tersebut.
+                      </li>
+                    </ul>
+                  </li>
+                  <li>
+                    Klik <strong>Create key</strong>, salin kuncinya (diawali <code>AIza...</code>),
+                    lalu tempel di kolom di bawah.
+                  </li>
                 </ol>
                 <p className="pt-1 text-[10px] text-slate-500">
                   Tanpa API key, seluruh aplikasi tetap berjalan normal memakai tombol{' '}

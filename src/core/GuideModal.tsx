@@ -478,10 +478,11 @@ function ProfileGuide() {
         </li>
         <li>
           <strong>API Key Gemini Pribadi (Opsional):</strong> Anda dapat memasukkan API Key gratis
-          dari <code>aistudio.google.com</code> (lihat tombol <strong>Cara Dapat Key</strong>) agar
-          modul Alkitab, Makanan, Olahraga, dan Prompt Studio dapat memanggil Gemini langsung dalam{' '}
-          <strong>session terisolasi (non-personalisasi)</strong>. Jika tidak diisi, seluruh fitur
-          tetap berjalan normal lewat salin-tempel manual.
+          dari <code>aistudio.google.com</code> (lihat tombol <strong>Cara Dapat Key</strong> —
+          jika diminta <em>Choose an imported project</em> &amp; daftar kosong, cukup buat 1 project
+          kosong gratis di <code>console.cloud.google.com</code> tanpa OAuth/Client Key/billing lalu
+          klik <strong>Import projects</strong>). Jika tidak diisi, seluruh fitur tetap berjalan
+          normal lewat salin-tempel manual.
         </li>
       </ul>
     </section>
