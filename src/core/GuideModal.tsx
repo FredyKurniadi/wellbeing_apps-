@@ -257,6 +257,16 @@ function BibleGuide() {
           geografis, dan tautan <em>Buka di Alkitab SABDA</em> otomatis tampil.
         </li>
         <li>
+          <strong>Tab Baca Pasal:</strong> Muat isi pasal Alkitab langsung dari{' '}
+          <em>Alkitab SABDA</em> (di APK Android berjalan langsung tanpa CORS) lengkap dengan{' '}
+          <strong>checkbox di setiap ayat</strong> untuk menandai ayat yang sudah dibaca.
+        </li>
+        <li>
+          <strong>Tab Renungan:</strong> Muat renungan harian dari{' '}
+          <em>e-Santapan Harian SABDA</em> per tanggal, lengkap dengan{' '}
+          <strong>checkbox per paragraf</strong> serta kolom <strong>Refleksi &amp; Doa Pribadi</strong>.
+        </li>
+        <li>
           <strong>Tab Progres:</strong> Lihat persentase baca Perjanjian Lama,
           Perjanjian Baru, Total 66 kitab, dan <em>streak</em> harian Anda.
         </li>

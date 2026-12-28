@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.5.4';
+export const APP_VERSION = '1.6.0';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.0',
+    date: '2026-12-28',
+    title: 'Baca Alkitab & Renungan Harian Langsung dari SABDA (+ Checkbox Ayat)',
+    changes: [
+      'Menambahkan Tab Baca Pasal di modul Baca Alkitab yang memuat teks pasal langsung dari Alkitab SABDA (via CapacitorHttp di APK Android) lengkap dengan checkbox di setiap ayat.',
+      'Menambahkan Tab Renungan yang memuat e-Santapan Harian SABDA per tanggal dengan checkbox per paragraf serta kolom Refleksi & Doa Pribadi.',
+      'Menambahkan migrasi skema backup v6 → v7.'
+    ]
+  },
   {
     version: '1.5.4',
     date: '2026-12-28',

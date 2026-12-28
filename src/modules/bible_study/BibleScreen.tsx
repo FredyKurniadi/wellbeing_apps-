@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   BookHeart,
+  BookOpen,
+  CheckSquare,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   ExternalLink,
   Flame,
@@ -9,8 +13,10 @@ import {
   Link2,
   MapPin,
   Plus,
+  RefreshCw,
   Search,
   SlidersHorizontal,
+  Sparkles,
   Tags,
   Trash2,
   X
@@ -41,18 +47,83 @@ import {
   calculateBibleProgress,
   deleteBibleCategory,
   deleteBibleEntry,
+  getVerseChapterKey,
   loadBibleState,
   queryBibleEntryGroups,
-  saveBibleState
+  saveBibleState,
+  saveDevotionReflection,
+  setChapterAllVersesRead,
+  toggleDevotionParagraphRead,
+  toggleVerseRead
 } from './bibleService';
+import {
+  buildSabdaDevotionUrl,
+  fetchSabdaDevotion,
+  fetchSabdaPassage,
+  type ScrapedDevotionResult,
+  type ScrapedPassageResult
+} from './sabdaScraper';
 import type { BibleBookMeta, BibleStudyEntry, BibleStudyState } from './types';
 
-type BibleSubTab = 'notes' | 'progress' | 'guide';
+type BibleSubTab = 'notes' | 'reader' | 'devotion' | 'progress' | 'guide';
 const NEW_CATEGORY_OPTION = '__new__';
 
 export function BibleScreen() {
   const [state, setState] = useState<BibleStudyState>(() => loadBibleState());
   const [activeTab, setActiveTab] = useState<BibleSubTab>('notes');
+
+  // Reader SABDA state
+  const [readerBookId, setReaderBookId] = useState<string>('lukas');
+  const [readerChapter, setReaderChapter] = useState<number>(1);
+  const [readerData, setReaderData] = useState<ScrapedPassageResult | null>(null);
+  const [readerLoading, setReaderLoading] = useState(false);
+  const [readerError, setReaderError] = useState<string | null>(null);
+
+  // Renungan Harian SABDA state
+  const [devotionDate, setDevotionDate] = useState<string>(() => getTodayIsoDate());
+  const [devotionData, setDevotionData] = useState<ScrapedDevotionResult | null>(null);
+  const [devotionLoading, setDevotionLoading] = useState(false);
+  const [devotionError, setDevotionError] = useState<string | null>(null);
+  const [devotionReflection, setDevotionReflection] = useState('');
+
+  const handleLoadSabdaPassage = async (
+    targetBookId: string = readerBookId,
+    targetChapter: number = readerChapter
+  ) => {
+    const book = getBibleBookById(targetBookId);
+    if (!book) return;
+    setReaderLoading(true);
+    setReaderError(null);
+    try {
+      const res = await fetchSabdaPassage(book.name, targetChapter);
+      setReaderData(res);
+    } catch (err) {
+      setReaderData(null);
+      setReaderError(
+        err instanceof Error ? err.message : 'Gagal memuat pasal dari SABDA.'
+      );
+    } finally {
+      setReaderLoading(false);
+    }
+  };
+
+  const handleLoadSabdaDevotion = async (targetDate: string = devotionDate) => {
+    setDevotionLoading(true);
+    setDevotionError(null);
+    try {
+      const res = await fetchSabdaDevotion(targetDate);
+      setDevotionData(res);
+      const existing = state.devotionLogs?.find((l) => l.date === targetDate);
+      setDevotionReflection(existing?.personalReflection ?? '');
+    } catch (err) {
+      setDevotionData(null);
+      setDevotionError(
+        err instanceof Error ? err.message : 'Gagal memuat renungan dari SABDA.'
+      );
+    } finally {
+      setDevotionLoading(false);
+    }
+  };
 
   // Filter & Search
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('1w');
@@ -270,40 +341,29 @@ export function BibleScreen() {
       )}
 
       {/* Sub-navigation Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
-        <button
-          type="button"
-          onClick={() => setActiveTab('notes')}
-          className={`min-h-[40px] rounded-xl text-xs font-semibold transition-colors ${
-            activeTab === 'notes'
-              ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-              : 'text-slate-600 dark:text-slate-300'
-          }`}
-        >
-          Catatan
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('progress')}
-          className={`min-h-[40px] rounded-xl text-xs font-semibold transition-colors ${
-            activeTab === 'progress'
-              ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-              : 'text-slate-600 dark:text-slate-300'
-          }`}
-        >
-          Progres ({progress.totalPercent}%)
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('guide')}
-          className={`min-h-[40px] rounded-xl text-xs font-semibold transition-colors ${
-            activeTab === 'guide'
-              ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
-              : 'text-slate-600 dark:text-slate-300'
-          }`}
-        >
-          Panduan
-        </button>
+      <div className="flex gap-1 overflow-x-auto rounded-2xl bg-slate-200/70 p-1 no-scrollbar dark:bg-slate-800">
+        {(
+          [
+            { id: 'notes', label: 'Catatan' },
+            { id: 'reader', label: 'Baca Pasal' },
+            { id: 'devotion', label: 'Renungan' },
+            { id: 'progress', label: `Progres (${progress.totalPercent}%)` },
+            { id: 'guide', label: 'Panduan' }
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`min-h-[38px] shrink-0 rounded-xl px-3 text-xs font-semibold transition-colors ${
+              activeTab === tab.id
+                ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
+                : 'text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* TAB 1: CATATAN BACAAN */}
@@ -587,6 +647,354 @@ export function BibleScreen() {
           </div>
         </div>
       )}
+
+      {/* TAB: BACA PASAL (SCRAPE SABDA + CHECKBOX PER AYAT) */}
+      {activeTab === 'reader' && (() => {
+        const currentBook = getBibleBookById(readerBookId) ?? BIBLE_BOOKS[0];
+        const chKey = getVerseChapterKey(currentBook.id, readerChapter);
+        const checkedVerses = state.readVersesByChapter?.[chKey] ?? [];
+        const allVerseNums = readerData?.verses.map((v) => v.verse) ?? [];
+        const allChecked =
+          allVerseNums.length > 0 && checkedVerses.length >= allVerseNums.length;
+
+        return (
+          <div className="space-y-3">
+            <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="grid grid-cols-12 gap-2">
+                <select
+                  value={currentBook.id}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setReaderBookId(nextId);
+                    setReaderChapter(1);
+                    void handleLoadSabdaPassage(nextId, 1);
+                  }}
+                  className="col-span-8 min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+                >
+                  {BIBLE_BOOKS.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={readerChapter}
+                  onChange={(e) => {
+                    const nextCh = Number(e.target.value);
+                    setReaderChapter(nextCh);
+                    void handleLoadSabdaPassage(currentBook.id, nextCh);
+                  }}
+                  className="col-span-4 min-h-[40px] rounded-xl border border-slate-200 bg-slate-50 px-2 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+                >
+                  {Array.from({ length: currentBook.chapters }, (_, i) => i + 1).map(
+                    (ch) => (
+                      <option key={ch} value={ch}>
+                        Pasal {ch}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={readerChapter <= 1}
+                  onClick={() => {
+                    const prev = Math.max(1, readerChapter - 1);
+                    setReaderChapter(prev);
+                    void handleLoadSabdaPassage(currentBook.id, prev);
+                  }}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 disabled:opacity-40 dark:border-slate-700"
+                  aria-label="Pasal sebelumnya"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleLoadSabdaPassage()}
+                  disabled={readerLoading}
+                  className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-600 text-xs font-bold text-white disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${readerLoading ? 'animate-spin' : ''}`} />
+                  <span>{readerLoading ? 'Memuat...' : 'Muat Ayat dari SABDA'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={readerChapter >= currentBook.chapters}
+                  onClick={() => {
+                    const next = Math.min(currentBook.chapters, readerChapter + 1);
+                    setReaderChapter(next);
+                    void handleLoadSabdaPassage(currentBook.id, next);
+                  }}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 disabled:opacity-40 dark:border-slate-700"
+                  aria-label="Pasal berikutnya"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {readerError && (
+              <div className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+                <p>{readerError}</p>
+                <a
+                  href={buildBiblePassageUrl(currentBook.name, readerChapter)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-bold underline"
+                >
+                  <span>Buka {currentBook.name} {readerChapter} di Browser</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            )}
+
+            {readerData ? (
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                      {readerData.passageTitle}
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      {checkedVerses.length}/{readerData.verses.length} ayat dicentang dibaca
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setState((prev) =>
+                          setChapterAllVersesRead(
+                            prev,
+                            currentBook.id,
+                            readerChapter,
+                            allVerseNums,
+                            !allChecked
+                          )
+                        )
+                      }
+                      className="flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                    >
+                      <CheckSquare className="h-3.5 w-3.5" />
+                      <span>{allChecked ? 'Batal Semua' : 'Tandai Semua'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBookId(currentBook.id);
+                        setChapterStart(readerChapter);
+                        setChapterEnd(readerChapter);
+                        setFormOpen(true);
+                      }}
+                      className="min-h-[34px] rounded-lg bg-amber-600 px-2.5 text-[11px] font-bold text-white"
+                    >
+                      + Catat Jurnal
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {readerData.verses.map((v) => {
+                    const isRead = checkedVerses.includes(v.verse);
+                    return (
+                      <div key={v.verse} className="space-y-1">
+                        {v.heading && (
+                          <p className="pt-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
+                            {v.heading}
+                          </p>
+                        )}
+                        <label
+                          className={`flex cursor-pointer items-start gap-2.5 rounded-xl p-2 text-xs leading-relaxed transition-colors ${
+                            isRead
+                              ? 'bg-emerald-50/70 text-slate-700 dark:bg-emerald-950/30 dark:text-slate-300'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isRead}
+                            onChange={() =>
+                              setState((prev) =>
+                                toggleVerseRead(prev, currentBook.id, readerChapter, v.verse)
+                              )
+                            }
+                            className="mt-1 h-4 w-4 shrink-0 accent-emerald-600"
+                          />
+                          <span className="flex-1 text-[13px] leading-relaxed text-slate-800 dark:text-slate-100">
+                            <strong className="mr-1.5 text-amber-700 dark:text-amber-400">
+                              {v.verse}
+                            </strong>
+                            {v.text}
+                          </span>
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              !readerLoading &&
+              !readerError && (
+                <EmptyState
+                  icon={<BookOpen className="h-6 w-6" />}
+                  title="Baca Alkitab Langsung di Aplikasi"
+                  description="Ketuk 'Muat Ayat dari SABDA' untuk menampilkan teks pasal dengan checkbox per ayat."
+                />
+              )
+            )}
+          </div>
+        );
+      })()}
+
+      {/* TAB: RENUNGAN HARIAN (SCRAPE e-SH SABDA + CHECKBOX PER PARAGRAF) */}
+      {activeTab === 'devotion' && (() => {
+        const log = state.devotionLogs?.find((l) => l.date === devotionDate);
+        const readSet = new Set(log?.readParagraphs ?? []);
+
+        return (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+              <input
+                type="date"
+                value={devotionDate}
+                onChange={(e) => setDevotionDate(e.target.value)}
+                className="min-h-[40px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+              />
+              <button
+                type="button"
+                onClick={() => void handleLoadSabdaDevotion(devotionDate)}
+                disabled={devotionLoading}
+                className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-amber-600 px-3 text-xs font-bold text-white disabled:opacity-60"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>{devotionLoading ? 'Memuat...' : 'Muat Renungan'}</span>
+              </button>
+            </div>
+
+            {devotionError && (
+              <div className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+                <p>{devotionError}</p>
+                <a
+                  href={buildSabdaDevotionUrl(devotionDate)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-bold underline"
+                >
+                  <span>Buka e-Santapan Harian di Browser</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            )}
+
+            {devotionData ? (
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                  {devotionData.dateLabel && (
+                    <p className="text-[11px] font-semibold text-slate-500">
+                      {devotionData.dateLabel}
+                    </p>
+                  )}
+                  <h2 className="mt-0.5 text-base font-bold text-slate-900 dark:text-white">
+                    {devotionData.title}
+                  </h2>
+                  {devotionData.passageRef && (
+                    <a
+                      href={`https://alkitab.sabda.org/passage.php?passage=${encodeURIComponent(devotionData.passageRef)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-amber-700 underline dark:text-amber-400"
+                    >
+                      <span>Nas: {devotionData.passageRef}</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    {readSet.size}/{devotionData.paragraphs.length} bagian dicentang dibaca
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  {devotionData.paragraphs.map((para, idx) => {
+                    const isRead = readSet.has(idx);
+                    return (
+                      <label
+                        key={idx}
+                        className={`flex cursor-pointer items-start gap-2.5 rounded-xl p-2.5 text-xs leading-relaxed transition-colors ${
+                          isRead
+                            ? 'bg-emerald-50/70 text-slate-700 dark:bg-emerald-950/30 dark:text-slate-300'
+                            : 'bg-slate-50/60 dark:bg-slate-800/40'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isRead}
+                          onChange={() =>
+                            setState((prev) =>
+                              toggleDevotionParagraphRead(
+                                prev,
+                                devotionDate,
+                                idx,
+                                devotionData.paragraphs.length,
+                                {
+                                  passageRef: devotionData.passageRef,
+                                  title: devotionData.title
+                                }
+                              )
+                            )
+                          }
+                          className="mt-1 h-4 w-4 shrink-0 accent-emerald-600"
+                        />
+                        <span className="flex-1 text-[13px] leading-relaxed text-slate-800 dark:text-slate-100">
+                          {para}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <label className="block text-xs font-bold text-slate-800 dark:text-white">
+                    Refleksi &amp; Doa Pribadi
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={devotionReflection}
+                    onChange={(e) => setDevotionReflection(e.target.value)}
+                    placeholder="Apa pesan Tuhan & aplikasi praktis untuk hari ini?"
+                    className="w-full rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setState((prev) =>
+                        saveDevotionReflection(prev, devotionDate, devotionReflection, {
+                          passageRef: devotionData.passageRef,
+                          title: devotionData.title
+                        })
+                      );
+                      setToast('Refleksi renungan tersimpan!');
+                    }}
+                    className="min-h-[40px] w-full rounded-xl bg-emerald-600 text-xs font-bold text-white"
+                  >
+                    Simpan Refleksi
+                  </button>
+                </div>
+              </div>
+            ) : (
+              !devotionLoading &&
+              !devotionError && (
+                <EmptyState
+                  icon={<Sparkles className="h-6 w-6" />}
+                  title="Renungan Harian (e-Santapan Harian SABDA)"
+                  description="Ketuk 'Muat Renungan' untuk membaca renungan hari ini langsung di aplikasi dengan checkbox per bagian."
+                />
+              )
+            )}
+          </div>
+        );
+      })()}
 
       {/* TAB 3: PANDUAN DETERMINISTIK */}
       {activeTab === 'guide' && (

@@ -38,9 +38,24 @@ export interface BibleStudyEntry {
   updatedAt: string;
 }
 
+export interface DevotionReadRecord {
+  /** Tanggal lokal YYYY-MM-DD */
+  date: string;
+  passageRef: string;
+  title: string;
+  readParagraphs: number[];
+  completed: boolean;
+  personalReflection?: string;
+  updatedAt: string;
+}
+
 export interface BibleStudyState {
   categories: Category[];
   entries: BibleStudyEntry[];
+  /** Daftar nomor ayat yang sudah dicentang per "<bookId>:<chapter>" */
+  readVersesByChapter?: Record<string, number[]>;
+  /** Riwayat & checkbox baca renungan harian */
+  devotionLogs?: DevotionReadRecord[];
 }
 
 export interface BibleEntryDateGroup {

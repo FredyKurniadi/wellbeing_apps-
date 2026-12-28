@@ -17,6 +17,7 @@ import type {
   BibleProgressSummary,
   BibleStudyEntry,
   BibleStudyState,
+  DevotionReadRecord,
   ExternalLinkItem
 } from './types';
 
@@ -321,5 +322,109 @@ export function calculateBibleProgress(
     ntPercent: pct(ntRead, ntTotal),
     streakDays,
     readChaptersByBook
+  };
+}
+
+export function getVerseChapterKey(bookId: string, chapter: number): string {
+  return `${bookId}:${chapter}`;
+}
+
+export function toggleVerseRead(
+  state: BibleStudyState,
+  bookId: string,
+  chapter: number,
+  verse: number
+): BibleStudyState {
+  const key = getVerseChapterKey(bookId, chapter);
+  const map = state.readVersesByChapter ?? {};
+  const existing = map[key] ?? [];
+  const nextList = existing.includes(verse)
+    ? existing.filter((v) => v !== verse)
+    : [...existing, verse].sort((a, b) => a - b);
+
+  return {
+    ...state,
+    readVersesByChapter: {
+      ...map,
+      [key]: nextList
+    }
+  };
+}
+
+export function setChapterAllVersesRead(
+  state: BibleStudyState,
+  bookId: string,
+  chapter: number,
+  verseNumbers: number[],
+  checked: boolean
+): BibleStudyState {
+  const key = getVerseChapterKey(bookId, chapter);
+  const map = state.readVersesByChapter ?? {};
+  return {
+    ...state,
+    readVersesByChapter: {
+      ...map,
+      [key]: checked ? [...verseNumbers].sort((a, b) => a - b) : []
+    }
+  };
+}
+
+export function toggleDevotionParagraphRead(
+  state: BibleStudyState,
+  date: string,
+  paragraphIndex: number,
+  totalParagraphs: number,
+  meta: { passageRef: string; title: string },
+  now: Date = new Date()
+): BibleStudyState {
+  const logs = state.devotionLogs ?? [];
+  const existing = logs.find((l) => l.date === date);
+  const currentRead = existing?.readParagraphs ?? [];
+  const nextRead = currentRead.includes(paragraphIndex)
+    ? currentRead.filter((i) => i !== paragraphIndex)
+    : [...currentRead, paragraphIndex].sort((a, b) => a - b);
+  const completed = totalParagraphs > 0 && nextRead.length >= totalParagraphs;
+
+  const updated: DevotionReadRecord = {
+    date,
+    passageRef: meta.passageRef,
+    title: meta.title,
+    readParagraphs: nextRead,
+    completed,
+    personalReflection: existing?.personalReflection,
+    updatedAt: now.toISOString()
+  };
+
+  return {
+    ...state,
+    devotionLogs: existing
+      ? logs.map((l) => (l.date === date ? updated : l))
+      : [updated, ...logs]
+  };
+}
+
+export function saveDevotionReflection(
+  state: BibleStudyState,
+  date: string,
+  reflection: string,
+  meta: { passageRef: string; title: string },
+  now: Date = new Date()
+): BibleStudyState {
+  const logs = state.devotionLogs ?? [];
+  const existing = logs.find((l) => l.date === date);
+  const updated: DevotionReadRecord = {
+    date,
+    passageRef: meta.passageRef || existing?.passageRef || '',
+    title: meta.title || existing?.title || 'Renungan Harian',
+    readParagraphs: existing?.readParagraphs ?? [],
+    completed: existing?.completed ?? false,
+    personalReflection: reflection,
+    updatedAt: now.toISOString()
+  };
+  return {
+    ...state,
+    devotionLogs: existing
+      ? logs.map((l) => (l.date === date ? updated : l))
+      : [updated, ...logs]
   };
 }
