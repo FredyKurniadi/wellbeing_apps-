@@ -94,6 +94,17 @@ function HubGuide() {
       </div>
       <ul className="list-disc space-y-1.5 pl-4">
         <li>
+          <strong>Rutinitas Harian Terpusat (Todo Pagi &amp; Todo Malam):</strong> Di atas
+          Daftar Aplikasi terdapat checklist <strong>Todo Pagi</strong> (Doa Pagi → Baca Renungan →
+          Baca Lesson Learnt &amp; Pengingat Kesalahan → Doa Penutup), <strong>Baca Alkitab
+          Harian</strong>, dan <strong>Todo Malam</strong> (Evaluasi Kesalahan → Lesson Learnt →
+          Doa Pengakuan Dosa &amp; Syukur). Ketuk tombol pintasan (mis.{' '}
+          <em>Baca Renungan</em>) untuk langsung menuju halaman terkait, dan ketuk tombol{' '}
+          <strong>Atur Jam</strong> di satu tempat saja untuk menyinkronkan jadwal ke Todo &amp;
+          Jadwal serta pengingat aplikasi terkait. Saat dicentang selesai di Beranda, jadwal hari
+          ini di Todo &amp; Jadwal otomatis berstatus selesai.
+        </li>
+        <li>
           Ketuk salah satu kartu aplikasi di <strong>Beranda Aplikasi</strong> untuk
           membukanya secara fokus. Untuk kembali ke Beranda, ketuk tombol{' '}
           <strong>←</strong> di kiri atas (atau tombol <em>Back</em> HP Anda).

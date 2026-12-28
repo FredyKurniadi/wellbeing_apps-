@@ -37,10 +37,25 @@ function decodeHtmlEntities(input: string): string {
 function stripTags(html: string): string {
   return decodeHtmlEntities(
     html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
       .replace(/<sup\b[^>]*>[\s\S]*?<\/sup>/gi, '')
       .replace(/<br\s*\/?>/gi, ' ')
       .replace(/<[^>]+>/g, ' ')
   )
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function cleanVerseSnippet(rawHtml: string): string {
+  // Potong sebelum blok navigasi/link eksternal SABDA (passage.php, bible.php, verse.php, form, tabel)
+  const truncated = rawHtml.split(
+    /(?:<table\b|<form\b|<hr\b|<p\b|<a\b[^>]*href=["'][^"']*(?:passage\.php|bible\.php|verse\.php|search\.php))/i
+  )[0];
+  return stripTags(truncated)
+    .replace(/\b(?:https?:\/\/\S+|[a-z0-9_-]+\.php\?\S*)/gi, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -91,7 +106,14 @@ export function parseSabdaPassageHtml(
   html: string,
   sourceUrl: string = ''
 ): ScrapedPassageResult {
-  const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+  const sanitizedHtml = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, '')
+    .replace(/<form\b[^>]*>[\s\S]*?<\/form>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '');
+
+  const titleMatch = sanitizedHtml.match(/<title>([\s\S]*?)<\/title>/i);
   const rawTitle = titleMatch
     ? stripTags(titleMatch[1]).replace(/\s*-\s*Tampilan Daftar Ayat.*$/i, '')
     : 'Pasal Alkitab';
@@ -99,18 +121,18 @@ export function parseSabdaPassageHtml(
   const verses: ScrapedVerse[] = [];
   // Setiap ayat ditandai <div class="paragraphtitle">...</div> opsional + <a ...><span class="vref">1:1</span></a> teks...
   const tokenRegex =
-    /<div\s+class=["']paragraphtitle["'][^>]*>([\s\S]*?)<\/div>|<span\s+class=["']vref["'][^>]*>\s*\d+:(\d+)\s*<\/span>\s*<\/a>([\s\S]*?)(?=<div\s+class=["']paragraphtitle["']|<a\b[^>]*>\s*<span\s+class=["']vref["']|<\/td>|<div\s+class=["']verse|$)/gi;
+    /<div\s+class=["']paragraphtitle["'][^>]*>([\s\S]*?)<\/div>|<span\s+class=["']vref["'][^>]*>\s*\d+:(\d+)\s*<\/span>\s*<\/a>([\s\S]*?)(?=<div\s+class=["']paragraphtitle["']|<a\b[^>]*>\s*<span\s+class=["']vref["']|<\/td>|<\/tr>|<\/table>|<table\b|<hr\b|<p\b|<div\s+class=["'](?:verse|nav|footer)|$)/gi;
 
   let pendingHeading: string | undefined;
   let match: RegExpExecArray | null;
-  while ((match = tokenRegex.exec(html)) !== null) {
+  while ((match = tokenRegex.exec(sanitizedHtml)) !== null) {
     if (match[1] !== undefined) {
       const h = stripTags(match[1]);
       if (h) pendingHeading = h;
       continue;
     }
     const verseNum = Number(match[2]);
-    const cleanText = stripTags(match[3] ?? '');
+    const cleanText = cleanVerseSnippet(match[3] ?? '');
     if (!Number.isNaN(verseNum) && cleanText) {
       verses.push({
         verse: verseNum,

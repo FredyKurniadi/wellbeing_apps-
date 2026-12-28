@@ -72,4 +72,20 @@ describe('storageAdapter', () => {
     const ll = storage.getItem<{ sources?: string[] }>('lesson_learnt_v1', {});
     expect(ll.sources).toEqual(['Kesadaran Sendiri', 'Kritik dari Orang Lain']);
   });
+
+  it('memigrasikan backup v7 ke v8 (daily_routine_v1) dengan aman', () => {
+    const v7Backup = JSON.stringify({
+      version: 7,
+      data: {
+        daily_routine_v1: { morningTime: '06:00', eveningTime: '21:00' }
+      }
+    });
+    const storage = new MemoryStorageAdapter();
+    importAllAppData(v7Backup, storage);
+    const routine = storage.getItem<{ completedByDate?: Record<string, string[]> }>(
+      'daily_routine_v1',
+      {}
+    );
+    expect(routine.completedByDate).toEqual({});
+  });
 });

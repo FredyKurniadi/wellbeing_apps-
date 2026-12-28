@@ -31,6 +31,25 @@ describe('sabdaScraper & checklist', () => {
     expect(parsed.verses[1].verse).toBe(2);
   });
 
+  it('membersihkan teks navigasi, script, dan tautan .php di akhir pasal SABDA', () => {
+    const noisyHtml = `
+      <html><head><title>Yoh 3:16 - Tampilan Daftar Ayat</title></head>
+      <body>
+        <a name="16" href="verse.php?book=Yoh&chapter=3&verse=16"><span class="vref">3:16</span></a> Karena begitu besar kasih Allah akan dunia ini.
+        <br><a href="passage.php?passage=Yoh+4">Pasal Berikutnya &raquo;</a>
+        <a href="bible.php?book=Yoh&chapter=3">Konteks</a>
+        <script>var x = "passage.php?a=1";</script>
+        <div class="footer">https://alkitab.sabda.org/passage.php?x=1</div>
+      </body></html>
+    `;
+    const parsed = parseSabdaPassageHtml(noisyHtml);
+    expect(parsed.verses).toHaveLength(1);
+    expect(parsed.verses[0].text).toBe('Karena begitu besar kasih Allah akan dunia ini.');
+    expect(parsed.verses[0].text).not.toContain('.php');
+    expect(parsed.verses[0].text).not.toContain('Pasal Berikutnya');
+    expect(parsed.verses[0].text).not.toContain('var x');
+  });
+
   it('mem-parsing renungan harian e-Santapan Harian SABDA', () => {
     const sampleHtml = `
       <article>

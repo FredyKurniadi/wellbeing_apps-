@@ -81,7 +81,18 @@ const NEW_CATEGORY_OPTION = '__new__';
 
 export function BibleScreen() {
   const [state, setState] = useState<BibleStudyState>(() => loadBibleState());
-  const [activeTab, setActiveTab] = useState<BibleSubTab>('notes');
+  const [activeTab, setActiveTab] = useState<BibleSubTab>(() => {
+    if (typeof window !== 'undefined') {
+      const target = window.sessionStorage.getItem('wellbeing_bible_target_tab');
+      if (target) {
+        window.sessionStorage.removeItem('wellbeing_bible_target_tab');
+        if (target === 'reader' || target === 'devotion' || target === 'progress' || target === 'notes') {
+          return target;
+        }
+      }
+    }
+    return 'notes';
+  });
 
   // Reader SABDA state
   const [readerBookId, setReaderBookId] = useState<string>('lukas');

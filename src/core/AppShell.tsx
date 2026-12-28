@@ -3,12 +3,19 @@ import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import {
   ArrowLeft,
+  BookOpen,
+  Check,
+  Clock,
+  ExternalLink,
   HardDrive,
   HelpCircle,
   History,
   Moon,
+  Settings2,
   Sparkles,
-  Sun
+  Sun,
+  Sunrise,
+  Sunset
 } from 'lucide-react';
 import { appModuleRegistry, type FeatureModule } from '@core/moduleRegistry';
 import { BackupModal } from '@core/BackupModal';
@@ -20,6 +27,19 @@ import { computeBibleDebtAndPoints, loadBibleState } from '@modules/bible_study/
 import { isEveningReminderDue, loadMistakeTrackerState } from '@modules/mistake_tracker/mistakeTrackerService';
 import { isScheduleOverdue, loadPlannerState } from '@modules/planner/plannerService';
 import { getTodayIsoDate } from '@shared/date/dateUtils';
+import {
+  BIBLE_ROUTINE_STEPS,
+  EVENING_ROUTINE_STEPS,
+  MORNING_ROUTINE_STEPS,
+  getCompletedStepsForDate,
+  isRoutinePeriodComplete,
+  loadDailyRoutineState,
+  syncDailyRoutinesToPlanner,
+  toggleRoutineStepDone,
+  updateDailyRoutineSettings,
+  type DailyRoutineState,
+  type RoutineStepDef
+} from '@shared/routine/dailyRoutineService';
 import {
   clearTutorialStorage,
   setTutorialStorageMode
@@ -378,9 +398,23 @@ function HubView({
   onOpenGuide,
   onStartTutorial
 }: HubViewProps) {
+  const [routineState, setRoutineState] = useState<DailyRoutineState>(() =>
+    loadDailyRoutineState()
+  );
+  const [routineSettingsOpen, setRoutineSettingsOpen] = useState(false);
+  const [routineViewTab, setRoutineViewTab] = useState<'morning' | 'evening'>(() =>
+    new Date().getHours() < 15 ? 'morning' : 'evening'
+  );
+
+  useEffect(() => {
+    syncDailyRoutinesToPlanner(routineState);
+  }, [routineState]);
+
+  const todayIso = getTodayIsoDate();
+  const completedSteps = getCompletedStepsForDate(routineState, todayIso);
+
   const notificationCounts = useMemo<Record<string, number>>(() => {
     const now = new Date();
-    const todayIso = getTodayIsoDate(now);
     const mistakeDue = isEveningReminderDue(loadMistakeTrackerState(), now) ? 1 : 0;
     const bibleDue = computeBibleDebtAndPoints(loadBibleState(), now).reminderDueToday ? 1 : 0;
     const plannerState = loadPlannerState();
@@ -395,7 +429,28 @@ function HubView({
       bible_study: bibleDue,
       planner: plannerDue
     };
-  }, []);
+  }, [routineState, todayIso]);
+
+  const handleToggleRoutineStep = (stepId: string) => {
+    setRoutineState((prev) => toggleRoutineStepDone(prev, stepId, todayIso));
+  };
+
+  const handleOpenRoutineTarget = (step: RoutineStepDef) => {
+    if (!step.targetModuleId) return;
+    if (step.targetModuleId === 'bible_study' && step.targetTab && typeof window !== 'undefined') {
+      window.sessionStorage.setItem('wellbeing_bible_target_tab', step.targetTab);
+    }
+    onSelectModule(step.targetModuleId);
+  };
+
+  const morningDoneCount = MORNING_ROUTINE_STEPS.filter((s) =>
+    completedSteps.has(s.id)
+  ).length;
+  const eveningDoneCount = EVENING_ROUTINE_STEPS.filter((s) =>
+    completedSteps.has(s.id)
+  ).length;
+  const bibleDone = isRoutinePeriodComplete(routineState, 'bible', todayIso);
+
   return (
     <div className="space-y-5">
       {/* Banner Ringkas */}
@@ -425,6 +480,266 @@ function HubView({
           Pilih aplikasi di bawah untuk membukanya secara fokus dan terpisah.
         </p>
       </div>
+
+      {/* Todo Pagi, Baca Alkitab & Todo Malam (Terpusat di Beranda) */}
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              Rutinitas & Pengisian Aplikasi Hari Ini
+            </h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Centang selesai di sini otomatis menandai jadwal di Todo & Jadwal.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRoutineSettingsOpen((v) => !v)}
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <Settings2 className="h-3.5 w-3.5" />
+            <span>Atur Jam</span>
+          </button>
+        </div>
+
+        {routineSettingsOpen && (
+          <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900/60 dark:bg-sky-950/30">
+            <p className="text-[11px] font-bold text-sky-900 dark:text-sky-200">
+              Pengaturan Jam Terpusat (otomatis masuk Jadwal & Pengingat Aplikasi)
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <label className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-xs dark:bg-slate-900">
+                <span className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={routineState.morningEnabled}
+                    onChange={(e) =>
+                      setRoutineState((prev) =>
+                        updateDailyRoutineSettings(prev, { morningEnabled: e.target.checked })
+                      )
+                    }
+                  />
+                  Pagi
+                </span>
+                <input
+                  type="time"
+                  value={routineState.morningTime}
+                  onChange={(e) =>
+                    setRoutineState((prev) =>
+                      updateDailyRoutineSettings(prev, { morningTime: e.target.value })
+                    )
+                  }
+                  className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                />
+              </label>
+
+              <label className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-xs dark:bg-slate-900">
+                <span className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={routineState.bibleEnabled}
+                    onChange={(e) =>
+                      setRoutineState((prev) =>
+                        updateDailyRoutineSettings(prev, { bibleEnabled: e.target.checked })
+                      )
+                    }
+                  />
+                  Alkitab
+                </span>
+                <input
+                  type="time"
+                  value={routineState.bibleTime}
+                  onChange={(e) =>
+                    setRoutineState((prev) =>
+                      updateDailyRoutineSettings(prev, { bibleTime: e.target.value })
+                    )
+                  }
+                  className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                />
+              </label>
+
+              <label className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-xs dark:bg-slate-900">
+                <span className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={routineState.eveningEnabled}
+                    onChange={(e) =>
+                      setRoutineState((prev) =>
+                        updateDailyRoutineSettings(prev, { eveningEnabled: e.target.checked })
+                      )
+                    }
+                  />
+                  Malam
+                </span>
+                <input
+                  type="time"
+                  value={routineState.eveningTime}
+                  onChange={(e) =>
+                    setRoutineState((prev) =>
+                      updateDailyRoutineSettings(prev, { eveningTime: e.target.value })
+                    )
+                  }
+                  className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* Switch Todo Pagi / Todo Malam */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setRoutineViewTab('morning')}
+            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+              routineViewTab === 'morning'
+                ? 'border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200'
+                : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
+            }`}
+          >
+            <Sunrise className="h-4 w-4" />
+            <span>Todo Pagi ({morningDoneCount}/{MORNING_ROUTINE_STEPS.length})</span>
+            <span className="inline-flex items-center gap-0.5 text-[10px] opacity-75">
+              <Clock className="h-3 w-3" />
+              {routineState.morningTime}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setRoutineViewTab('evening')}
+            className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+              routineViewTab === 'evening'
+                ? 'border-indigo-400 bg-indigo-50 text-indigo-900 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200'
+                : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
+            }`}
+          >
+            <Sunset className="h-4 w-4" />
+            <span>Todo Malam ({eveningDoneCount}/{EVENING_ROUTINE_STEPS.length})</span>
+            <span className="inline-flex items-center gap-0.5 text-[10px] opacity-75">
+              <Clock className="h-3 w-3" />
+              {routineState.eveningTime}
+            </span>
+          </button>
+        </div>
+
+        {/* Daftar Langkah Todo Pagi / Malam */}
+        <div className="space-y-1.5">
+          {(routineViewTab === 'morning' ? MORNING_ROUTINE_STEPS : EVENING_ROUTINE_STEPS).map(
+            (step) => {
+              const checked = completedSteps.has(step.id);
+              return (
+                <div
+                  key={step.id}
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 ${
+                    checked
+                      ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/50 dark:bg-emerald-950/20'
+                      : 'border-slate-100 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-950/40'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleToggleRoutineStep(step.id)}
+                    className="flex min-h-[40px] flex-1 items-center gap-2.5 text-left"
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                        checked
+                          ? 'border-emerald-600 bg-emerald-600 text-white'
+                          : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
+                      }`}
+                    >
+                      {checked && <Check className="h-3.5 w-3.5" />}
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className={`text-xs font-semibold ${
+                          checked
+                            ? 'text-emerald-800 line-through dark:text-emerald-300'
+                            : 'text-slate-800 dark:text-slate-100'
+                        }`}
+                      >
+                        {step.label}
+                      </p>
+                      <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                        {step.hint}
+                      </p>
+                    </div>
+                  </button>
+
+                  {step.targetModuleId && step.actionLabel && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenRoutineTarget(step)}
+                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white active:bg-sky-700"
+                    >
+                      <span>{step.actionLabel}</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              );
+            }
+          )}
+
+          {/* Baris Ringkas Baca Alkitab Harian */}
+          {BIBLE_ROUTINE_STEPS.map((step) => {
+            const checked = completedSteps.has(step.id);
+            return (
+              <div
+                key={step.id}
+                className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 ${
+                  bibleDone
+                    ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/50 dark:bg-emerald-950/20'
+                    : 'border-amber-200/70 bg-amber-50/40 dark:border-amber-900/40 dark:bg-amber-950/15'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => handleToggleRoutineStep(step.id)}
+                  className="flex min-h-[40px] flex-1 items-center gap-2.5 text-left"
+                >
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                      checked
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'
+                    }`}
+                  >
+                    {checked && <Check className="h-3.5 w-3.5" />}
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className={`flex items-center gap-1 text-xs font-semibold ${
+                        checked
+                          ? 'text-emerald-800 line-through dark:text-emerald-300'
+                          : 'text-slate-800 dark:text-slate-100'
+                      }`}
+                    >
+                      <BookOpen className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      <span>{step.label}</span>
+                      <span className="text-[10px] font-normal text-slate-500">
+                        ({routineState.bibleTime})
+                      </span>
+                    </p>
+                    <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                      {step.hint}
+                    </p>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenRoutineTarget(step)}
+                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white active:bg-amber-700"
+                >
+                  <span>{step.actionLabel}</span>
+                  <ExternalLink className="h-3 w-3" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* App Launcher Grid (2 Kolom Mobile-First) */}
       <section className="space-y-2.5" data-tutorial="hub-grid">

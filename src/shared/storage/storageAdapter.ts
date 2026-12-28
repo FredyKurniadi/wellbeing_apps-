@@ -118,7 +118,7 @@ export function isTutorialStorageMode(): boolean {
   return defaultStorage.getPrefix() === TUTORIAL_STORAGE_PREFIX;
 }
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 7;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 8;
 
 /**
  * Mengekspor seluruh data aplikasi ber-prefix wellbeing_apps menjadi JSON string.
@@ -241,6 +241,17 @@ const BACKUP_MIGRATIONS: Record<number, BackupStepMigrator> = {
       }
       if (!Array.isArray(bible.devotionLogs)) {
         bible.devotionLogs = [];
+      }
+    }
+    return next;
+  },
+  // v7 -> v8: pastikan daily_routine_v1 (jika ada) memiliki completedByDate
+  7: (raw) => {
+    const next: Record<string, unknown> = { ...raw };
+    const routine = next['daily_routine_v1'] as Record<string, unknown> | undefined;
+    if (routine && typeof routine === 'object') {
+      if (!routine.completedByDate || typeof routine.completedByDate !== 'object') {
+        routine.completedByDate = {};
       }
     }
     return next;

@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.1';
+export const APP_VERSION = '1.6.2';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.2',
+    date: '2026-12-28',
+    title: 'Todo Pagi & Malam Terpusat di Beranda + Bersihkan Parser Alkitab SABDA',
+    changes: [
+      'Menambahkan kartu Rutinitas & Pengisian Aplikasi Hari Ini (Todo Pagi, Baca Alkitab Harian, & Todo Malam) tepat di atas Daftar Aplikasi pada Beranda dengan tombol pintasan langsung ke Renungan, Lesson Learnt, Tracker Kesalahan, & Baca Alkitab.',
+      'Menambahkan tombol Atur Jam terpusat di Beranda yang otomatis menyinkronkan jadwal ke Todo & Jadwal, Tracker Kesalahan, dan Baca Alkitab (centang di Beranda otomatis menandai jadwal di Planner selesai).',
+      'Membersihkan sisa HTML/navigasi/tautan .php dan script di akhir ayat pada pembaca Alkitab SABDA.',
+      'Menambahkan migrasi skema backup v7 → v8.'
+    ]
+  },
   {
     version: '1.6.1',
     date: '2026-12-28',
