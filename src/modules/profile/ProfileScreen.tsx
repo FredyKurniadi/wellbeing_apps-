@@ -4,6 +4,10 @@ import {
   Camera,
   CheckCircle2,
   ClipboardList,
+  Eye,
+  EyeOff,
+  Info,
+  KeyRound,
   RefreshCw,
   Trash2,
   UserCheck
@@ -117,6 +121,12 @@ export function ProfileScreen() {
   const [gender, setGender] = useState<SharedGender>(state.core?.gender ?? 'male');
   const [heightCm, setHeightCm] = useState(state.core?.heightCm ?? 170);
   const [weightKg, setWeightKg] = useState(state.core?.weightKg ?? 65);
+  const [geminiApiKey, setGeminiApiKey] = useState(state.core?.geminiApiKey ?? '');
+  const [geminiModel, setGeminiModel] = useState(
+    state.core?.geminiModel ?? 'gemini-2.5-flash'
+  );
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [apiKeyInfoOpen, setApiKeyInfoOpen] = useState(false);
   const [fitnessLevel, setFitnessLevel] = useState<SharedFitnessLevel>(
     state.core?.fitnessLevel ?? 'beginner'
   );
@@ -207,7 +217,9 @@ export function ProfileScreen() {
       primaryGoal,
       injuries,
       healthConditions,
-      medicalNotes
+      medicalNotes,
+      geminiApiKey: geminiApiKey.trim() || undefined,
+      geminiModel: geminiModel.trim() || 'gemini-2.5-flash'
     });
     if (!res.ok) {
       setToast(res.error ?? 'Periksa data diri.');
@@ -545,6 +557,78 @@ export function ProfileScreen() {
               onChange={(e) => setCoreUpdateDate(e.target.value)}
               className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
+          </div>
+
+          {/* API Key Gemini Pribadi (Opsional) */}
+          <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/50 p-3 dark:border-violet-900/50 dark:bg-violet-950/20">
+            <div className="flex items-center justify-between gap-2">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold text-violet-950 dark:text-violet-200">
+                <KeyRound className="h-3.5 w-3.5 text-violet-600" />
+                <span>API Key Gemini Pribadi (Opsional)</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => setApiKeyInfoOpen((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-800 dark:bg-violet-900/60 dark:text-violet-200"
+              >
+                <Info className="h-3 w-3" />
+                <span>Cara Dapat Key</span>
+              </button>
+            </div>
+
+            {apiKeyInfoOpen && (
+              <div className="space-y-1 rounded-lg bg-white p-2.5 text-[11px] leading-relaxed text-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                <p className="font-bold text-slate-900 dark:text-white">
+                  Cara Mendapatkan API Key Gemini Gratis:
+                </p>
+                <ol className="list-decimal space-y-0.5 pl-4">
+                  <li>
+                    Buka <strong>aistudio.google.com</strong> di browser lalu login dengan akun
+                    Google Anda.
+                  </li>
+                  <li>
+                    Ketuk menu <strong>Get API key</strong> &rarr; <strong>Create API key</strong>{' '}
+                    (gratis tanpa kartu kredit).
+                  </li>
+                  <li>Salin kuncinya (biasanya diawali <code>AIza...</code>) lalu tempel di bawah.</li>
+                </ol>
+                <p className="pt-1 text-[10px] text-slate-500">
+                  Tanpa API key, seluruh aplikasi tetap berjalan normal memakai tombol{' '}
+                  <em>Salin Prompt &amp; Paste Manual</em>. Setiap panggilan API berjalan terisolasi
+                  (tidak tercampur konteks pribadi/riwayat chat akun Google Anda).
+                </p>
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5">
+              <input
+                type={showApiKey ? 'text' : 'password'}
+                value={geminiApiKey}
+                onChange={(e) => setGeminiApiKey(e.target.value)}
+                placeholder="AIza... (kosongkan jika pakai salin-tempel manual)"
+                className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="button"
+                onClick={() => setShowApiKey((v) => !v)}
+                className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                aria-label={showApiKey ? 'Sembunyikan API Key' : 'Tampilkan API Key'}
+              >
+                {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">Model default:</span>
+              <select
+                value={geminiModel}
+                onChange={(e) => setGeminiModel(e.target.value)}
+                className="min-h-[32px] rounded-lg border border-slate-200 bg-white px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Cepat &amp; Seimbang)</option>
+                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Hemat Kuota)</option>
+              </select>
+            </div>
           </div>
 
           <button

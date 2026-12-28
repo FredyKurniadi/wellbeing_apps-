@@ -88,4 +88,22 @@ describe('storageAdapter', () => {
     );
     expect(routine.completedByDate).toEqual({});
   });
+
+  it('memigrasikan backup v8 ke v9 (shared_profile_v1 geminiModel default)', () => {
+    const v8Backup = JSON.stringify({
+      version: 8,
+      data: {
+        shared_profile_v1: {
+          core: { age: 25, gender: 'male', heightCm: 170, weightKg: 65 }
+        }
+      }
+    });
+    const storage = new MemoryStorageAdapter();
+    importAllAppData(v8Backup, storage);
+    const profile = storage.getItem<{ core?: { geminiModel?: string } }>(
+      'shared_profile_v1',
+      {}
+    );
+    expect(profile.core?.geminiModel).toBe('gemini-2.5-flash');
+  });
 });

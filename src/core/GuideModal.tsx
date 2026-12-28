@@ -476,6 +476,13 @@ function ProfileGuide() {
           Di Jadwal, ketuk <strong>Selesaikan</strong> untuk membuka form Data Diri — jadwal
           otomatis selesai begitu form disimpan.
         </li>
+        <li>
+          <strong>API Key Gemini Pribadi (Opsional):</strong> Anda dapat memasukkan API Key gratis
+          dari <code>aistudio.google.com</code> (lihat tombol <strong>Cara Dapat Key</strong>) agar
+          modul Alkitab, Makanan, Olahraga, dan Prompt Studio dapat memanggil Gemini langsung dalam{' '}
+          <strong>session terisolasi (non-personalisasi)</strong>. Jika tidak diisi, seluruh fitur
+          tetap berjalan normal lewat salin-tempel manual.
+        </li>
       </ul>
     </section>
   );
@@ -605,10 +612,12 @@ function PromptBuilderGuide() {
           sekaligus).
         </li>
         <li>
-          <strong>Tab Review AI (Kritik Lintas-AI):</strong> Tempel prompt lama dan jawaban dari
-          AI pertama, salin <strong>Prompt Penilai</strong> untuk dikirim ke <strong>AI lain</strong>{' '}
-          yang berbeda, lalu tempel hasilnya untuk mengekstrak <strong>Prompt Baru</strong> siap
-          kirim ke AI awal atau sesi baru.
+          <strong>Tab Review AI (2 Session Terisolasi A &amp; B):</strong> Session A menghasilkan
+          jawaban awal. Saat menilai di Tab Review AI, penilaian dijalankan pada{' '}
+          <strong>Session B yang terpisah</strong> (tanpa riwayat Session A agar objektif), lalu
+          hasil kritik &amp; <strong>Prompt Baru</strong> dari Session B dapat langsung dikirim
+          kembali ke <strong>Session Awal (A)</strong> untuk menyempurnakan jawaban — atau disalin
+          manual bila tanpa API Key.
         </li>
       </ul>
     </section>

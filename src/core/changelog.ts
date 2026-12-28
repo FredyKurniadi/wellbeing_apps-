@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.5';
+export const APP_VERSION = '1.6.6';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.6',
+    date: '2026-12-29',
+    title: 'API Key Gemini Pribadi (Opsional) + Aturan Session Terisolasi & Dual-Session Prompt Studio',
+    changes: [
+      'Menambahkan input API Key Gemini Pribadi (Opsional) dan panduan cara mendapatkannya di aistudio.google.com pada modul Data Diri.',
+      'Membangun geminiClient terisolasi (non-personalisasi) dengan aturan session per modul: session baru setiap kali untuk Alkitab, Makanan, & Olahraga, serta 2 session terpisah (Session A Generator & Session B Reviewer → kirim perbaikan kembali ke Session A) di Prompt Studio.',
+      'Tanpa API Key, seluruh aplikasi tetap berjalan 100% normal menggunakan alur Salin Prompt & Paste Manual.',
+      'Menambahkan migrasi skema backup v8 → v9.'
+    ]
+  },
   {
     version: '1.6.5',
     date: '2026-12-29',

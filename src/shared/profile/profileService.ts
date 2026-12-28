@@ -60,6 +60,8 @@ export interface SharedProfileCore {
   injuries: string[];
   healthConditions: NutritionConditionTag[];
   medicalNotes: string;
+  geminiApiKey?: string;
+  geminiModel?: string;
   updatedAt: string;
 }
 
@@ -198,6 +200,8 @@ export function updateSharedProfileCore(
         ...input,
         age: computedAge,
         medicalNotes: input.medicalNotes.trim(),
+        geminiApiKey: input.geminiApiKey?.trim() || undefined,
+        geminiModel: input.geminiModel?.trim() || undefined,
         updatedAt: now.toISOString()
       }
     }

@@ -34,6 +34,7 @@ import { BottomSheet } from '@shared/ui/BottomSheet';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterChips } from '@shared/ui/FilterChips';
+import { callGeminiStateless, hasGeminiApiKey } from '@shared/ai/geminiClient';
 import { getLastMealWorkoutGap } from '@modules/nutrition/nutritionService';
 import {
   calculateNutritionAndRecoveryGuide,
@@ -547,6 +548,8 @@ export function WorkoutScreen() {
   const [guideEquipmentFilter, setGuideEquipmentFilter] = useState<
     'all' | 'bodyweight' | 'equipment'
   >('all');
+  const [geminiWorkoutLoading, setGeminiWorkoutLoading] = useState(false);
+  const geminiEnabled = hasGeminiApiKey();
 
   const handlePreviewAiPackage = () => {
     setAiImportError(null);
@@ -1307,6 +1310,47 @@ export function WorkoutScreen() {
               <ClipboardCopy className="h-4 w-4" />
               <span>Simpan Cek & Salin Prompt AI (JSON)</span>
             </button>
+
+            {geminiEnabled && (
+              <button
+                type="button"
+                disabled={geminiWorkoutLoading}
+                onClick={async () => {
+                  setAiImportError(null);
+                  setGeminiWorkoutLoading(true);
+                  const nextState = savePreWorkoutCheckIn(state, buildCheckInPayload());
+                  setState(nextState);
+                  const prompt = generateWorkoutAiPrompt(nextState, nextState.latestCheckIn);
+                  const res = await callGeminiStateless(prompt);
+                  setGeminiWorkoutLoading(false);
+                  if (!res.ok || !res.text) {
+                    setAiImportError(res.error ?? 'Gagal menghubungi Gemini.');
+                    return;
+                  }
+                  const parsed = parseWorkoutAiJson(res.text);
+                  if (!parsed.ok || !parsed.pkg) {
+                    setAiJsonInput(res.text);
+                    setAiImportError(parsed.error ?? 'JSON dari Gemini tidak sesuai skema.');
+                    return;
+                  }
+                  setPreviewAiPkg(parsed.pkg);
+                  const sel: Record<number, boolean> = {};
+                  parsed.pkg.exercises.forEach((_, idx) => {
+                    sel[idx] = true;
+                  });
+                  setPreviewAiSelectedIdx(sel);
+                  setToast('Daftar gerakan dari Gemini siap dipilih di bawah!');
+                }}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-xs font-bold text-white disabled:opacity-50 dark:bg-emerald-600"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>
+                  {geminiWorkoutLoading
+                    ? 'Membuat Paket via Gemini...'
+                    : 'Buat Paket Langsung via Gemini (Session Baru)'}
+                </span>
+              </button>
+            )}
           </section>
 
           {/* Import JSON Hasil AI */}

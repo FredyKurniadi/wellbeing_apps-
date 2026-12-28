@@ -118,7 +118,7 @@ export function isTutorialStorageMode(): boolean {
   return defaultStorage.getPrefix() === TUTORIAL_STORAGE_PREFIX;
 }
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 8;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 9;
 
 /**
  * Mengekspor seluruh data aplikasi ber-prefix wellbeing_apps menjadi JSON string.
@@ -252,6 +252,18 @@ const BACKUP_MIGRATIONS: Record<number, BackupStepMigrator> = {
     if (routine && typeof routine === 'object') {
       if (!routine.completedByDate || typeof routine.completedByDate !== 'object') {
         routine.completedByDate = {};
+      }
+    }
+    return next;
+  },
+  // v8 -> v9: pastikan shared_profile_v1.core (jika ada) memiliki geminiModel default
+  8: (raw) => {
+    const next: Record<string, unknown> = { ...raw };
+    const profile = next['shared_profile_v1'] as Record<string, unknown> | undefined;
+    if (profile && typeof profile === 'object' && profile.core && typeof profile.core === 'object') {
+      const core = profile.core as Record<string, unknown>;
+      if (typeof core.geminiModel !== 'string' || !core.geminiModel) {
+        core.geminiModel = 'gemini-2.5-flash';
       }
     }
     return next;
