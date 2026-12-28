@@ -1,6 +1,11 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
-import { loadSharedProfileState } from '@shared/profile/profileService';
+import {
+  loadSharedProfileState,
+  saveSharedProfileState
+} from '@shared/profile/profileService';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
+
+export type GeminiTaskTier = 'standard' | 'lite';
 
 export interface GeminiTurn {
   role: 'user' | 'model';
@@ -46,15 +51,53 @@ export const GEMINI_SESSION_RULES: Array<{
   }
 ];
 
-export function getGeminiConfig(storage: StorageAdapter = defaultStorage): {
+export function selectDeterministicGeminiModel(tier: GeminiTaskTier = 'standard'): string {
+  return tier === 'lite' ? 'gemini-2.5-flash-lite' : 'gemini-2.5-flash';
+}
+
+export function getGeminiConfig(
+  storage: StorageAdapter = defaultStorage,
+  tier: GeminiTaskTier = 'standard'
+): {
   apiKey: string;
   model: string;
 } {
   const core = loadSharedProfileState(storage).core;
   return {
     apiKey: core?.geminiApiKey?.trim() ?? '',
-    model: core?.geminiModel?.trim() || 'gemini-2.5-flash'
+    model: selectDeterministicGeminiModel(tier)
   };
+}
+
+export function saveGeminiApiKey(
+  apiKey: string,
+  storage: StorageAdapter = defaultStorage
+): void {
+  const state = loadSharedProfileState(storage);
+  const cleanKey = apiKey.trim() || undefined;
+  const baseCore = state.core ?? {
+    age: 25,
+    gender: 'male' as const,
+    heightCm: 170,
+    weightKg: 65,
+    fitnessLevel: 'beginner' as const,
+    primaryGoal: 'stamina' as const,
+    injuries: [],
+    healthConditions: [],
+    medicalNotes: '',
+    updatedAt: new Date().toISOString()
+  };
+  saveSharedProfileState(
+    {
+      ...state,
+      core: {
+        ...baseCore,
+        geminiApiKey: cleanKey,
+        updatedAt: new Date().toISOString()
+      }
+    },
+    storage
+  );
 }
 
 export function hasGeminiApiKey(storage: StorageAdapter = defaultStorage): boolean {
@@ -88,24 +131,11 @@ export function extractGeminiResponseText(data: Record<string, unknown>): string
     .trim();
 }
 
-async function postGeminiTurns(
+async function postGeminiWithModel(
   turns: GeminiTurn[],
-  storage: StorageAdapter = defaultStorage
-): Promise<GeminiCallResult> {
-  const { apiKey, model } = getGeminiConfig(storage);
-  if (!apiKey) {
-    return {
-      ok: false,
-      error: 'API Key Gemini belum diisi di Data Diri. Anda tetap bisa memakai mode Salin & Paste manual.'
-    };
-  }
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return {
-      ok: false,
-      error: 'Tidak ada koneksi internet untuk menghubungi Gemini API.'
-    };
-  }
-
+  apiKey: string,
+  model: string
+): Promise<GeminiCallResult & { status?: number }> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -113,35 +143,33 @@ async function postGeminiTurns(
 
   try {
     let data: Record<string, unknown>;
+    let status = 200;
     if (Capacitor.isNativePlatform()) {
       const res = await CapacitorHttp.post({
         url,
         headers: { 'Content-Type': 'application/json' },
         data: body
       });
+      status = res.status;
       data =
         typeof res.data === 'string'
           ? (JSON.parse(res.data) as Record<string, unknown>)
           : ((res.data ?? {}) as Record<string, unknown>);
-      if (res.status < 200 || res.status >= 300) {
-        const errMsg =
-          (data.error as { message?: string } | undefined)?.message ??
-          `Gemini API merespons status ${res.status}.`;
-        return { ok: false, error: errMsg };
-      }
     } else {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       });
+      status = res.status;
       data = (await res.json()) as Record<string, unknown>;
-      if (!res.ok) {
-        const errMsg =
-          (data.error as { message?: string } | undefined)?.message ??
-          `Gemini API merespons status ${res.status}.`;
-        return { ok: false, error: errMsg };
-      }
+    }
+
+    if (status < 200 || status >= 300) {
+      const errMsg =
+        (data.error as { message?: string } | undefined)?.message ??
+        `Gemini API merespons status ${status}.`;
+      return { ok: false, status, error: errMsg };
     }
 
     const text = extractGeminiResponseText(data);
@@ -161,14 +189,42 @@ async function postGeminiTurns(
   }
 }
 
+async function postGeminiTurns(
+  turns: GeminiTurn[],
+  storage: StorageAdapter = defaultStorage,
+  tier: GeminiTaskTier = 'standard'
+): Promise<GeminiCallResult> {
+  const { apiKey, model } = getGeminiConfig(storage, tier);
+  if (!apiKey) {
+    return {
+      ok: false,
+      error: 'API Key Gemini belum diisi. Klik tombol untuk mengaktifkan atau pakai mode Salin & Paste manual.'
+    };
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      ok: false,
+      error: 'Tidak ada koneksi internet untuk menghubungi Gemini API.'
+    };
+  }
+
+  const first = await postGeminiWithModel(turns, apiKey, model);
+  // Fallback deterministik ke gemini-2.5-flash-lite jika gemini-2.5-flash kena rate limit (429)
+  if (!first.ok && first.status === 429 && model !== 'gemini-2.5-flash-lite') {
+    return postGeminiWithModel(turns, apiKey, 'gemini-2.5-flash-lite');
+  }
+  return first;
+}
+
 /**
  * Menjalankan 1 panggilan terisolasi (session baru setiap kali, 0 riwayat sebelumnya).
  */
 export async function callGeminiStateless(
   prompt: string,
-  storage: StorageAdapter = defaultStorage
+  storage: StorageAdapter = defaultStorage,
+  tier: GeminiTaskTier = 'standard'
 ): Promise<GeminiCallResult> {
-  return postGeminiTurns([{ role: 'user', text: prompt }], storage);
+  return postGeminiTurns([{ role: 'user', text: prompt }], storage, tier);
 }
 
 /**
@@ -178,7 +234,8 @@ export async function callGeminiStateless(
 export async function runGeminiChatTurn(
   history: GeminiTurn[],
   nextUserPrompt: string,
-  storage: StorageAdapter = defaultStorage
+  storage: StorageAdapter = defaultStorage,
+  tier: GeminiTaskTier = 'standard'
 ): Promise<GeminiCallResult> {
-  return postGeminiTurns([...history, { role: 'user', text: nextUserPrompt }], storage);
+  return postGeminiTurns([...history, { role: 'user', text: nextUserPrompt }], storage, tier);
 }

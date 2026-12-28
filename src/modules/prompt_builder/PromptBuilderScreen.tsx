@@ -21,10 +21,10 @@ import {
 import { generateId } from '@shared/categories/categoryService';
 import {
   callGeminiStateless,
-  hasGeminiApiKey,
   runGeminiChatTurn,
   type GeminiTurn
 } from '@shared/ai/geminiClient';
+import { GeminiActionButton } from '@shared/ui/GeminiActionButton';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
@@ -133,7 +133,6 @@ export function PromptBuilderScreen() {
   const [geminiSessionBusy, setGeminiSessionBusy] = useState<
     null | 'session_a' | 'session_b' | 'refine_a'
   >(null);
-  const geminiEnabled = hasGeminiApiKey();
 
   const [deleteTarget, setDeleteTarget] = useState<{
     type: 'component' | 'template';
@@ -811,63 +810,59 @@ export function PromptBuilderScreen() {
               <span>Salin Prompt Siap Kirim</span>
             </button>
 
-            {geminiEnabled && (
-              <div className="space-y-2 pt-1">
-                <button
-                  type="button"
-                  disabled={geminiSessionBusy !== null || !assembled.prompt}
-                  onClick={async () => {
-                    if (!assembled.prompt) return;
-                    setGeminiSessionBusy('session_a');
-                    const res = await callGeminiStateless(assembled.prompt);
-                    setGeminiSessionBusy(null);
-                    if (!res.ok || !res.text) {
-                      setToast(res.error ?? 'Gagal memanggil Gemini (Session A).');
-                      return;
-                    }
-                    setSessionAHistory(res.nextHistory ?? []);
-                    setSessionAOutput(res.text);
-                    setState((prev) => recordPromptHistory(prev, draft, assembled.prompt));
-                    setToast('Jawaban Gemini (Session A) diterima!');
-                  }}
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-violet-600 text-xs font-bold text-white disabled:opacity-50"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  <span>
-                    {geminiSessionBusy === 'session_a'
-                      ? 'Menjalankan Session A...'
-                      : 'Jalankan di Gemini (Session A Terisolasi)'}
-                  </span>
-                </button>
+            <div className="space-y-2 pt-1">
+              <GeminiActionButton
+                label="Jalankan di Gemini (Session A Terisolasi)"
+                loadingLabel="Menjalankan Session A..."
+                loading={geminiSessionBusy === 'session_a'}
+                disabled={geminiSessionBusy !== null || !assembled.prompt}
+                className="bg-violet-600 dark:bg-violet-600"
+                onAction={async () => {
+                  if (!assembled.prompt) {
+                    setToast('Isi minimal Tugas Utama atau pilih komponen dahulu.');
+                    return;
+                  }
+                  setGeminiSessionBusy('session_a');
+                  const res = await callGeminiStateless(assembled.prompt);
+                  setGeminiSessionBusy(null);
+                  if (!res.ok || !res.text) {
+                    setToast(res.error ?? 'Gagal memanggil Gemini (Session A).');
+                    return;
+                  }
+                  setSessionAHistory(res.nextHistory ?? []);
+                  setSessionAOutput(res.text);
+                  setState((prev) => recordPromptHistory(prev, draft, assembled.prompt));
+                  setToast('Jawaban Gemini (Session A) diterima!');
+                }}
+              />
 
-                {sessionAOutput && (
-                  <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/40 p-3 dark:border-violet-900/50 dark:bg-violet-950/20">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[11px] font-bold text-violet-900 dark:text-violet-200">
-                        Hasil Session A ({Math.floor(sessionAHistory.length / 2)} putaran):
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReviewOldPrompt(assembled.prompt);
-                          setReviewAiOutput(sessionAOutput);
-                          setActiveTab('review');
-                        }}
-                        className="rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-bold text-white"
-                      >
-                        Nilai di Session B &rarr;
-                      </button>
-                    </div>
-                    <textarea
-                      readOnly
-                      rows={6}
-                      value={sessionAOutput}
-                      className="w-full rounded-xl border border-violet-200 bg-white p-2.5 text-xs dark:border-violet-800 dark:bg-slate-900"
-                    />
+              {sessionAOutput && (
+                <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/40 p-3 dark:border-violet-900/50 dark:bg-violet-950/20">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-bold text-violet-900 dark:text-violet-200">
+                      Hasil Session A ({Math.floor(sessionAHistory.length / 2)} putaran):
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReviewOldPrompt(assembled.prompt);
+                        setReviewAiOutput(sessionAOutput);
+                        setActiveTab('review');
+                      }}
+                      className="rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-bold text-white"
+                    >
+                      Nilai di Session B &rarr;
+                    </button>
                   </div>
-                )}
-              </div>
-            )}
+                  <textarea
+                    readOnly
+                    rows={6}
+                    value={sessionAOutput}
+                    className="w-full rounded-xl border border-violet-200 bg-white p-2.5 text-xs dark:border-violet-800 dark:bg-slate-900"
+                  />
+                </div>
+              )}
+            </div>
           </section>
         </div>
       )}
@@ -1591,38 +1586,37 @@ export function PromptBuilderScreen() {
                 <span>2. Salin Prompt Penilai (Kirim ke AI Lain)</span>
               </button>
 
-              {geminiEnabled && (
-                <button
-                  type="button"
-                  disabled={geminiSessionBusy !== null || !reviewOldPrompt.trim() || !reviewAiOutput.trim()}
-                  onClick={async () => {
-                    const p = buildCrossAiReviewPrompt({
-                      oldPrompt: reviewOldPrompt,
-                      aiOutput: reviewAiOutput,
-                      userComplaint: reviewComplaint
-                    });
-                    setReviewCriticPrompt(p);
-                    setGeminiSessionBusy('session_b');
-                    // WAJIB stateless/session terpisah (Session B) agar bebas bias Session A
-                    const res = await callGeminiStateless(p);
-                    setGeminiSessionBusy(null);
-                    if (!res.ok || !res.text) {
-                      setToast(res.error ?? 'Gagal menilai di Session B.');
-                      return;
-                    }
-                    setReviewRawResult(res.text);
-                    setToast('Penilaian dari Session B (Terisolasi) diterima!');
-                  }}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 text-xs font-bold text-white disabled:opacity-50"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  <span>
-                    {geminiSessionBusy === 'session_b'
-                      ? 'Menilai di Session B...'
-                      : '2b. Nilai Langsung di Gemini (Session B Terpisah)'}
-                  </span>
-                </button>
-              )}
+              <GeminiActionButton
+                label="2b. Nilai Langsung di Gemini (Session B Terpisah)"
+                loadingLabel="Menilai di Session B..."
+                loading={geminiSessionBusy === 'session_b'}
+                disabled={
+                  geminiSessionBusy !== null || !reviewOldPrompt.trim() || !reviewAiOutput.trim()
+                }
+                className="bg-violet-600 dark:bg-violet-600"
+                onAction={async () => {
+                  if (!reviewOldPrompt.trim() || !reviewAiOutput.trim()) {
+                    setToast('Isi Prompt Lama dan Keluaran AI Pertama terlebih dahulu.');
+                    return;
+                  }
+                  const p = buildCrossAiReviewPrompt({
+                    oldPrompt: reviewOldPrompt,
+                    aiOutput: reviewAiOutput,
+                    userComplaint: reviewComplaint
+                  });
+                  setReviewCriticPrompt(p);
+                  setGeminiSessionBusy('session_b');
+                  // WAJIB stateless/session terpisah (Session B) agar bebas bias Session A
+                  const res = await callGeminiStateless(p);
+                  setGeminiSessionBusy(null);
+                  if (!res.ok || !res.text) {
+                    setToast(res.error ?? 'Gagal menilai di Session B.');
+                    return;
+                  }
+                  setReviewRawResult(res.text);
+                  setToast('Penilaian dari Session B (Terisolasi) diterima!');
+                }}
+              />
 
               {reviewCriticPrompt && (
                 <div className="space-y-1">
@@ -1689,38 +1683,33 @@ export function PromptBuilderScreen() {
                     <span>Salin Prompt Baru untuk AI Awal / Sesi Baru</span>
                   </button>
 
-                  {geminiEnabled && (
-                    <button
-                      type="button"
-                      disabled={geminiSessionBusy !== null}
-                      onClick={async () => {
-                        setGeminiSessionBusy('refine_a');
-                        const res =
-                          sessionAHistory.length > 0
-                            ? await runGeminiChatTurn(sessionAHistory, parsedReview.refinedPrompt)
-                            : await callGeminiStateless(parsedReview.refinedPrompt);
-                        setGeminiSessionBusy(null);
-                        if (!res.ok || !res.text) {
-                          setToast(res.error ?? 'Gagal mengirim ke Session A.');
-                          return;
-                        }
-                        setSessionAHistory(res.nextHistory ?? []);
-                        setSessionAOutput(res.text);
-                        setActiveTab('builder');
-                        setToast('Hasil perbaikan Session A diperbarui dari review Session B!');
-                      }}
-                      className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 text-xs font-bold text-white disabled:opacity-50"
-                    >
-                      <Sparkles className="h-4 w-4" />
-                      <span>
-                        {geminiSessionBusy === 'refine_a'
-                          ? 'Mengirim ke Session A...'
-                          : sessionAHistory.length > 0
-                            ? 'Kirim Hasil Review ke Session Awal (A)'
-                            : 'Jalankan Prompt Baru di Gemini (Session A)'}
-                      </span>
-                    </button>
-                  )}
+                  <GeminiActionButton
+                    label={
+                      sessionAHistory.length > 0
+                        ? 'Kirim Hasil Review ke Session Awal (A)'
+                        : 'Jalankan Prompt Baru di Gemini (Session A)'
+                    }
+                    loadingLabel="Mengirim ke Session A..."
+                    loading={geminiSessionBusy === 'refine_a'}
+                    disabled={geminiSessionBusy !== null}
+                    className="bg-indigo-600 dark:bg-indigo-600"
+                    onAction={async () => {
+                      setGeminiSessionBusy('refine_a');
+                      const res =
+                        sessionAHistory.length > 0
+                          ? await runGeminiChatTurn(sessionAHistory, parsedReview.refinedPrompt)
+                          : await callGeminiStateless(parsedReview.refinedPrompt);
+                      setGeminiSessionBusy(null);
+                      if (!res.ok || !res.text) {
+                        setToast(res.error ?? 'Gagal mengirim ke Session A.');
+                        return;
+                      }
+                      setSessionAHistory(res.nextHistory ?? []);
+                      setSessionAOutput(res.text);
+                      setActiveTab('builder');
+                      setToast('Hasil perbaikan Session A diperbarui dari review Session B!');
+                    }}
+                  />
                 </div>
               )}
             </section>

@@ -28,7 +28,8 @@ import {
   X
 } from 'lucide-react';
 import { addCategory, type Category } from '@shared/categories/categoryService';
-import { callGeminiStateless, hasGeminiApiKey } from '@shared/ai/geminiClient';
+import { callGeminiStateless } from '@shared/ai/geminiClient';
+import { GeminiActionButton } from '@shared/ui/GeminiActionButton';
 import {
   formatDisplayDate,
   getTodayIsoDate,
@@ -112,7 +113,6 @@ export function BibleScreen() {
   const [showAiPane, setShowAiPane] = useState(true);
   const [aiLoading, setAiLoading] = useState(false);
   const [readerToast, setReaderToast] = useState<string | null>(null);
-  const geminiEnabled = hasGeminiApiKey();
 
   useEffect(() => {
     if (!readerToast) return;
@@ -1032,33 +1032,26 @@ export function BibleScreen() {
                 </button>
               </div>
 
-              {geminiEnabled && (
-                <button
-                  type="button"
-                  disabled={aiLoading}
-                  onClick={async () => {
-                    setAiLoading(true);
-                    const prompt = generateBiblePassageAiPrompt(currentBook, readerChapter);
-                    const res = await callGeminiStateless(prompt);
-                    setAiLoading(false);
-                    if (!res.ok || !res.text) {
-                      setReaderToast(res.error ?? 'Gagal memanggil Gemini.');
-                      return;
-                    }
-                    setAiCommentary(res.text);
-                    setAiDraftInput(res.text);
-                    setShowAiPane(true);
-                    setAiInputOpen(false);
-                    setReaderToast(`Tafsir ${currentBook.name} ${readerChapter} dimuat!`);
-                  }}
-                  className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 text-xs font-bold text-white disabled:opacity-50 dark:bg-violet-700"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>
-                    {aiLoading ? 'Meminta Tafsir Gemini...' : 'Tanya Gemini Langsung (Session Baru)'}
-                  </span>
-                </button>
-              )}
+              <GeminiActionButton
+                label="Tanya Gemini Langsung (Session Baru)"
+                loadingLabel="Meminta Tafsir Gemini..."
+                loading={aiLoading}
+                onAction={async () => {
+                  setAiLoading(true);
+                  const prompt = generateBiblePassageAiPrompt(currentBook, readerChapter);
+                  const res = await callGeminiStateless(prompt);
+                  setAiLoading(false);
+                  if (!res.ok || !res.text) {
+                    setReaderToast(res.error ?? 'Gagal memanggil Gemini.');
+                    return;
+                  }
+                  setAiCommentary(res.text);
+                  setAiDraftInput(res.text);
+                  setShowAiPane(true);
+                  setAiInputOpen(false);
+                  setReaderToast(`Tafsir ${currentBook.name} ${readerChapter} dimuat!`);
+                }}
+              />
 
               {readerToast && (
                 <p className="rounded-lg bg-slate-900 px-3 py-1.5 text-center text-[11px] font-semibold text-white">

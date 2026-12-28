@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.6';
+export const APP_VERSION = '1.6.7';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.7',
+    date: '2026-12-29',
+    title: 'Tombol Gemini Terkunci (Klik untuk Aktifkan) & Pemilihan Model Deterministik',
+    changes: [
+      'Menjadikan pemilihan model Gemini (gemini-2.5-flash vs gemini-2.5-flash-lite + auto-fallback saat rate limit 429) sepenuhnya deterministik tanpa dropdown manual.',
+      'Menampilkan tombol Gemini dengan status Terkunci (ikon gembok + keterangan "Klik untuk aktifkan") bila API Key belum diisi, yang membuka form aktivasi & panduan (i) langsung dari modul mana pun.'
+    ]
+  },
   {
     version: '1.6.6',
     date: '2026-12-29',

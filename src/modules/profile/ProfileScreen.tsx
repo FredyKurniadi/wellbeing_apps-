@@ -122,9 +122,6 @@ export function ProfileScreen() {
   const [heightCm, setHeightCm] = useState(state.core?.heightCm ?? 170);
   const [weightKg, setWeightKg] = useState(state.core?.weightKg ?? 65);
   const [geminiApiKey, setGeminiApiKey] = useState(state.core?.geminiApiKey ?? '');
-  const [geminiModel, setGeminiModel] = useState(
-    state.core?.geminiModel ?? 'gemini-2.5-flash'
-  );
   const [showApiKey, setShowApiKey] = useState(false);
   const [apiKeyInfoOpen, setApiKeyInfoOpen] = useState(false);
   const [fitnessLevel, setFitnessLevel] = useState<SharedFitnessLevel>(
@@ -218,8 +215,7 @@ export function ProfileScreen() {
       injuries,
       healthConditions,
       medicalNotes,
-      geminiApiKey: geminiApiKey.trim() || undefined,
-      geminiModel: geminiModel.trim() || 'gemini-2.5-flash'
+      geminiApiKey: geminiApiKey.trim() || undefined
     });
     if (!res.ok) {
       setToast(res.error ?? 'Periksa data diri.');
@@ -618,17 +614,10 @@ export function ProfileScreen() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">Model default:</span>
-              <select
-                value={geminiModel}
-                onChange={(e) => setGeminiModel(e.target.value)}
-                className="min-h-[32px] rounded-lg border border-slate-200 bg-white px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              >
-                <option value="gemini-2.5-flash">gemini-2.5-flash (Cepat &amp; Seimbang)</option>
-                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Hemat Kuota)</option>
-              </select>
-            </div>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+              Pemilihan model (<code>gemini-2.5-flash</code> / <code>flash-lite</code>) diatur
+              otomatis oleh sistem sesuai kebutuhan &amp; batas kuota.
+            </p>
           </div>
 
           <button

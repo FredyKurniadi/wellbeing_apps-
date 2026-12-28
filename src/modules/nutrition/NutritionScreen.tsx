@@ -24,7 +24,8 @@ import {
   type TimeFilter
 } from '@shared/date/dateUtils';
 import { loadSharedProfileState } from '@shared/profile/profileService';
-import { callGeminiStateless, hasGeminiApiKey } from '@shared/ai/geminiClient';
+import { callGeminiStateless } from '@shared/ai/geminiClient';
+import { GeminiActionButton } from '@shared/ui/GeminiActionButton';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
 import { EmptyState } from '@shared/ui/EmptyState';
@@ -384,7 +385,6 @@ export function NutritionScreen() {
   const [aiJsonInput, setAiJsonInput] = useState('');
   const [aiError, setAiError] = useState<string | null>(null);
   const [geminiLoading, setGeminiLoading] = useState(false);
-  const geminiEnabled = hasGeminiApiKey();
 
   const toggleComplaint = (label: string) => {
     setSelectedComplaints((prev) =>
@@ -1301,49 +1301,42 @@ export function NutritionScreen() {
               <span>Salin Prompt Rekomendasi Makanan</span>
             </button>
 
-            {geminiEnabled && (
-              <button
-                type="button"
-                disabled={geminiLoading}
-                onClick={async () => {
-                  setAiError(null);
-                  setGeminiLoading(true);
-                  const prompt = generateNutritionAiPrompt({
-                    date: todayIso,
-                    profile: sharedProfile,
-                    targets,
-                    todayLogs,
-                    todayWorkoutMinutes,
-                    waterMl: todayWaterMl,
-                    complaints: selectedComplaints,
-                    mealPreference,
-                    budgetOrIngredients,
-                    extraComplaintOrQuestion: extraQuestion
-                  });
-                  const res = await callGeminiStateless(prompt);
-                  setGeminiLoading(false);
-                  if (!res.ok || !res.text) {
-                    setAiError(res.error ?? 'Gagal menghubungi Gemini.');
-                    return;
-                  }
-                  const parsed = parseNutritionAiJson(res.text);
-                  if (!parsed.ok || !parsed.items) {
-                    setAiJsonInput(res.text);
-                    setAiError(parsed.error ?? 'JSON dari Gemini tidak sesuai skema.');
-                    return;
-                  }
-                  setState((prev) => addAiNutritionAdvices(prev, parsed.items!, todayIso));
-                  setActiveTab('impact_rec');
-                  setToast(`${parsed.items.length} rekomendasi Gemini ditambahkan!`);
-                }}
-                className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 text-xs font-bold text-white disabled:opacity-50 dark:bg-emerald-600"
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>
-                  {geminiLoading ? 'Meminta Gemini...' : 'Minta Rekomendasi Gemini Langsung'}
-                </span>
-              </button>
-            )}
+            <GeminiActionButton
+              label="Minta Rekomendasi Gemini Langsung"
+              loadingLabel="Meminta Gemini..."
+              loading={geminiLoading}
+              onAction={async () => {
+                setAiError(null);
+                setGeminiLoading(true);
+                const prompt = generateNutritionAiPrompt({
+                  date: todayIso,
+                  profile: sharedProfile,
+                  targets,
+                  todayLogs,
+                  todayWorkoutMinutes,
+                  waterMl: todayWaterMl,
+                  complaints: selectedComplaints,
+                  mealPreference,
+                  budgetOrIngredients,
+                  extraComplaintOrQuestion: extraQuestion
+                });
+                const res = await callGeminiStateless(prompt);
+                setGeminiLoading(false);
+                if (!res.ok || !res.text) {
+                  setAiError(res.error ?? 'Gagal menghubungi Gemini.');
+                  return;
+                }
+                const parsed = parseNutritionAiJson(res.text);
+                if (!parsed.ok || !parsed.items) {
+                  setAiJsonInput(res.text);
+                  setAiError(parsed.error ?? 'JSON dari Gemini tidak sesuai skema.');
+                  return;
+                }
+                setState((prev) => addAiNutritionAdvices(prev, parsed.items!, todayIso));
+                setActiveTab('impact_rec');
+                setToast(`${parsed.items.length} rekomendasi Gemini ditambahkan!`);
+              }}
+            />
           </section>
 
           <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
@@ -1573,45 +1566,40 @@ export function NutritionScreen() {
             <span>Salin Prompt Estimasi Nutrisi</span>
           </button>
 
-          {geminiEnabled && (
-            <button
-              type="button"
-              disabled={geminiLoading}
-              onClick={async () => {
-                setEstError(null);
-                setGeminiLoading(true);
-                const p = generateUnknownFoodEstimationPrompt({
-                  foodName: estFoodName,
-                  portionDesc: estPortion,
-                  cookingMethod: estCooking,
-                  ingredients: estIngredients,
-                  notes: estNotes
-                });
-                const res = await callGeminiStateless(p);
-                setGeminiLoading(false);
-                if (!res.ok || !res.text) {
-                  setEstError(res.error ?? 'Gagal menghubungi Gemini.');
-                  return;
-                }
-                const parsed = parseUnknownFoodEstimationJson(res.text);
-                if (!parsed.ok || !parsed.items) {
-                  setEstJsonInput(res.text);
-                  setEstError(parsed.error ?? 'JSON dari Gemini tidak sesuai skema.');
-                  return;
-                }
-                setEstParsedItems(parsed.items);
-                const sel: Record<string, boolean> = {};
-                parsed.items.forEach((it) => {
-                  sel[it.id] = true;
-                });
-                setEstSelectedIds(sel);
-              }}
-              className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 font-bold text-white disabled:opacity-50 dark:bg-emerald-600"
-            >
-              <Sparkles className="h-4 w-4" />
-              <span>{geminiLoading ? 'Menghitung via Gemini...' : 'Estimasi Langsung via Gemini'}</span>
-            </button>
-          )}
+          <GeminiActionButton
+            label="Estimasi Langsung via Gemini"
+            loadingLabel="Menghitung via Gemini..."
+            loading={geminiLoading}
+            onAction={async () => {
+              setEstError(null);
+              setGeminiLoading(true);
+              const p = generateUnknownFoodEstimationPrompt({
+                foodName: estFoodName,
+                portionDesc: estPortion,
+                cookingMethod: estCooking,
+                ingredients: estIngredients,
+                notes: estNotes
+              });
+              const res = await callGeminiStateless(p, undefined, 'lite');
+              setGeminiLoading(false);
+              if (!res.ok || !res.text) {
+                setEstError(res.error ?? 'Gagal menghubungi Gemini.');
+                return;
+              }
+              const parsed = parseUnknownFoodEstimationJson(res.text);
+              if (!parsed.ok || !parsed.items) {
+                setEstJsonInput(res.text);
+                setEstError(parsed.error ?? 'JSON dari Gemini tidak sesuai skema.');
+                return;
+              }
+              setEstParsedItems(parsed.items);
+              const sel: Record<string, boolean> = {};
+              parsed.items.forEach((it) => {
+                sel[it.id] = true;
+              });
+              setEstSelectedIds(sel);
+            }}
+          />
 
           <textarea
             rows={4}
