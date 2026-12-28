@@ -9,6 +9,9 @@ export function generateNutritionAiPrompt(params: {
   todayLogs: FoodLogEntry[];
   todayWorkoutMinutes: number;
   waterMl: number;
+  complaints?: string[];
+  mealPreference?: string;
+  budgetOrIngredients?: string;
   extraComplaintOrQuestion: string;
 }): string {
   const {
@@ -18,6 +21,9 @@ export function generateNutritionAiPrompt(params: {
     todayLogs,
     todayWorkoutMinutes,
     waterMl,
+    complaints = [],
+    mealPreference = '',
+    budgetOrIngredients = '',
     extraComplaintOrQuestion
   } = params;
 
@@ -66,8 +72,11 @@ ${profileLines}
 - Sudah masuk: ${consumedCal} kcal | Protein: ${consumedPro} g | Gula: ${consumedSugar} g | Air: ${waterMl} ml
 ${logSummary}
 
-[4. KELUHAN / PERTANYAAN PENGGUNA]
-- ${extraComplaintOrQuestion.trim() || 'Minta rekomendasi menu makan/minum berikutnya yang seimbang.'}
+[4. FORM KELUHAN, PREFERENSI & KONDISI PENGGUNA]
+- Keluhan / Kondisi Saat Ini: ${complaints.length > 0 ? complaints.join(', ') : 'Tidak ada keluhan khusus'}
+- Preferensi Jenis Makanan: ${mealPreference.trim() || 'Fleksibel / seimbang'}
+- Bahan / Anggaran Tersedia: ${budgetOrIngredients.trim() || 'Bebas (mudah ditemukan di Indonesia)'}
+- Pertanyaan / Catatan Tambahan: ${extraComplaintOrQuestion.trim() || 'Minta rekomendasi menu makan/minum berikutnya yang seimbang.'}
 
 [FORMAT BALASAN WAJIB — HANYA 1 BLOK JSON]
 Balas HANYA dengan 1 blok JSON persis mengikuti skema berikut agar dapat langsung di-import ke aplikasi:
@@ -75,7 +84,11 @@ Balas HANYA dengan 1 blok JSON persis mengikuti skema berikut agar dapat langsun
   "recommendations": [
     {
       "title": "Contoh: Makan malam Dada Ayam + Sayur Bening + Nasi Secukupnya",
-      "reason": "Menutup kekurangan 35g protein pasca olahraga tanpa memicu maag/gula berlebih"
+      "reason": "Menutup kekurangan 35g protein pasca olahraga tanpa memicu maag/gula berlebih",
+      "estimatedCalories": 420,
+      "estimatedProteinGrams": 35,
+      "estimatedSugarGrams": 3,
+      "estimatedSodiumMg": 350
     }
   ]
 }`;
@@ -83,7 +96,14 @@ Balas HANYA dengan 1 blok JSON persis mengikuti skema berikut agar dapat langsun
 
 export interface ParsedNutritionAiAdvice {
   ok: boolean;
-  items?: Array<{ title: string; reason: string }>;
+  items?: Array<{
+    title: string;
+    reason: string;
+    estimatedCalories?: number;
+    estimatedProteinGrams?: number;
+    estimatedSugarGrams?: number;
+    estimatedSodiumMg?: number;
+  }>;
   error?: string;
 }
 
@@ -108,10 +128,18 @@ export function parseNutritionAiJson(rawInput: string): ParsedNutritionAiAdvice 
       return { ok: false, error: 'JSON tidak memiliki array "recommendations".' };
     }
     const items = parsed.recommendations
-      .filter((r): r is { title?: unknown; reason?: unknown } => Boolean(r && typeof r === 'object'))
+      .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === 'object'))
       .map((r) => ({
         title: typeof r.title === 'string' ? r.title.trim() : '',
-        reason: typeof r.reason === 'string' ? r.reason.trim() : 'Rekomendasi AI'
+        reason: typeof r.reason === 'string' ? r.reason.trim() : 'Rekomendasi AI',
+        estimatedCalories:
+          typeof r.estimatedCalories === 'number' ? Math.max(0, Math.round(r.estimatedCalories)) : undefined,
+        estimatedProteinGrams:
+          typeof r.estimatedProteinGrams === 'number' ? Math.max(0, Math.round(r.estimatedProteinGrams)) : undefined,
+        estimatedSugarGrams:
+          typeof r.estimatedSugarGrams === 'number' ? Math.max(0, Math.round(r.estimatedSugarGrams)) : undefined,
+        estimatedSodiumMg:
+          typeof r.estimatedSodiumMg === 'number' ? Math.max(0, Math.round(r.estimatedSodiumMg)) : undefined
       }))
       .filter((r) => r.title.length > 0);
 

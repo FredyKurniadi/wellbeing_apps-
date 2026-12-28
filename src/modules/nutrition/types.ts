@@ -57,6 +57,10 @@ export interface NutritionAdviceItem {
   source: 'deterministic' | 'ai_json';
   checkRule?: 'protein_ok' | 'water_ok' | 'fiber_ok' | 'sugar_ok' | 'no_fried_limit';
   completedManually?: boolean;
+  estimatedCalories?: number;
+  estimatedProteinGrams?: number;
+  estimatedSugarGrams?: number;
+  estimatedSodiumMg?: number;
   date: string;
 }
 

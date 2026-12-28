@@ -485,23 +485,33 @@ function NutritionGuide() {
       </div>
       <ul className="list-disc space-y-1.5 pl-4">
         <li>
-          <strong>Catat Asupan &amp; Air:</strong> Ketuk <strong>Catat Makan/Minum</strong>{' '}
-          (pilih katalog lokal atau tambah menu custom, tanggal default hari ini bisa diubah ke
-          tanggal lampau) serta catat air minum per gelas (<strong>+½ Gelas / +1 Gelas</strong>{' '}
-          atau kelipatan ml kecil). Baik makanan maupun air minum masuk ke histori dan bisa
-          dihapus, lengkap dengan <strong>Rekap Harian, Mingguan, &amp; Bulanan</strong> di Tab{' '}
-          <strong>Tren &amp; Todo</strong>.
+          <strong>Cari via Open Food Facts API (Tanpa Akun &amp; Gratis):</strong> Anda tidak
+          perlu membuat akun atau memasukkan API key. Di bagian paling atas Tab{' '}
+          <strong>Catat</strong>, Anda bisa <strong>Scan Barcode</strong> (via kamera bila
+          didukung perangkat), ketik <strong>Kode Barcode</strong>, atau cari{' '}
+          <strong>Nama Makanan</strong>, lalu centang beberapa produk sekaligus untuk dicatat
+          bersama jam makannya.
         </li>
         <li>
-          <strong>Dampak Makanan Kurang Sehat &amp; Kepatuhan Saran:</strong> Tab{' '}
-          <strong>Dampak</strong> menampilkan persentase konsumsi gula, natrium, kafein, &amp;
-          gorengan dibanding batas aman harian beserta perkiraan dampaknya, serta{' '}
-          <strong>skor kepatuhan saran</strong> hari ini.
+          <strong>Makanan Tanpa Merk (Sate, Warteg) &amp; Input Manual:</strong> Di bawah bagian
+          API tersedia Katalog Lokal Indonesia offline (estimasi TKPI) yang juga mendukung
+          checklist multi-pilih, serta tombol <strong>+ Input Manual</strong> untuk makanan custom.
         </li>
         <li>
-          <strong>Rekomendasi &amp; Prompt AI:</strong> Tab <strong>Saran &amp; AI</strong>{' '}
-          otomatis membawa Data Diri, kondisi kesehatan, histori olahraga hari ini, &amp; asupan
-          Anda ke prompt AI yang bisa di-import kembali dalam format JSON.
+          <strong>Tracker Selisih, Dampak Kurang/Lebih, &amp; Jeda Olahraga:</strong> Tab{' '}
+          <strong>Dampak &amp; Saran</strong> menampilkan selisih target (kurang berapa) dan sisa
+          kuota batas aman (masih boleh berapa / berlebih berapa), dampak kekurangan maupun
+          kelebihan nutrisi, saran menu ditambah/dihindari, serta penyesuaian olahraga. Jam makan
+          terakhir Anda juga otomatis dibaca oleh modul <strong>Olahraga</strong> untuk menghitung
+          jeda waktu aman sebelum latihan (60–90 menit setelah makan berat ≥300 kcal, 30–40 menit
+          setelah camilan ringan).
+        </li>
+        <li>
+          <strong>Form Prompt AI &amp; Update Otomatis:</strong> Tab <strong>AI &amp; Rumus</strong>{' '}
+          menyediakan form terstruktur (keluhan, preferensi, bahan/budget). Saat saran AI atau
+          rekomendasi makanan ditandai <strong>Sudah</strong>, asupannya otomatis tercatat sehingga
+          batas konsumsi dan dampak hari ini langsung terupdate. (Fitur{' '}
+          <em>Todo Makan</em> sementara bertanda <strong>Coming Soon</strong>).
         </li>
       </ul>
     </section>

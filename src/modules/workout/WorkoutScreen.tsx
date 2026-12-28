@@ -34,6 +34,7 @@ import { BottomSheet } from '@shared/ui/BottomSheet';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterChips } from '@shared/ui/FilterChips';
+import { getLastMealWorkoutGap } from '@modules/nutrition/nutritionService';
 import {
   calculateNutritionAndRecoveryGuide,
   getDeterministicWorkoutPackages,
@@ -1635,6 +1636,10 @@ export function WorkoutScreen() {
               <Utensils className="h-4 w-4 text-emerald-600" />
               <span>Panduan Jeda Makan, Nutrisi & Tidur (Deterministik)</span>
             </h3>
+            <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5 text-[11px] text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-200">
+              <p className="font-bold">Data Makan Terakhir (Modul Makanan):</p>
+              <p className="mt-0.5">{getLastMealWorkoutGap(getTodayIsoDate()).summaryMessage}</p>
+            </div>
             <div className="space-y-1.5 text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
               <p>
                 <strong>Status Jeda Makan:</strong> {nutritionGuide.mealTimingAdvice}

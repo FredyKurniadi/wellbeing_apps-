@@ -126,6 +126,122 @@ export function logFoodFromCatalog(
   };
 }
 
+export function logMultipleFoodsFromCatalog(
+  state: NutritionState,
+  input: {
+    date?: string;
+    time: string;
+    slot: MealSlot;
+    selections: Array<{ item: FoodCatalogItem; portionMultiplier: number }>;
+    note?: string;
+  },
+  now: Date = new Date()
+): { ok: boolean; state: NutritionState; count: number; error?: string } {
+  if (input.selections.length === 0) {
+    return { ok: false, state, count: 0, error: 'Pilih minimal 1 makanan terlebih dahulu.' };
+  }
+  let nextState = state;
+  for (const sel of input.selections) {
+    const res = logFoodFromCatalog(
+      nextState,
+      {
+        date: input.date,
+        time: input.time,
+        slot: input.slot,
+        item: sel.item,
+        portionMultiplier: sel.portionMultiplier,
+        note: input.note
+      },
+      now
+    );
+    if (res.ok) nextState = res.state;
+  }
+  return { ok: true, state: nextState, count: input.selections.length };
+}
+
+export interface LastMealWorkoutGapInfo {
+  hasMealToday: boolean;
+  lastMealName?: string;
+  lastMealTime?: string;
+  lastMealCalories?: number;
+  isHeavyMeal: boolean;
+  minutesSinceMeal: number;
+  recommendedCardioWaitMin: number;
+  recommendedStrengthWaitMin: number;
+  recommendedLightWaitMin: number;
+  summaryMessage: string;
+}
+
+/**
+ * Mengambil data makan terakhir hari ini dari modul Makanan & Minuman
+ * agar modul Olahraga dapat menghitung jeda waktu aman sebelum latihan.
+ */
+export function getLastMealWorkoutGap(
+  date?: string,
+  storage: StorageAdapter = defaultStorage,
+  now: Date = new Date()
+): LastMealWorkoutGapInfo {
+  const targetDate = date || getTodayIsoDate(now);
+  const nutritionState = loadNutritionState(storage);
+  const todayMeals = nutritionState.foodLogs
+    .filter((l) => l.date === targetDate && l.slot !== 'drink')
+    .sort((a, b) => b.time.localeCompare(a.time) || b.createdAt.localeCompare(a.createdAt));
+
+  if (todayMeals.length === 0) {
+    return {
+      hasMealToday: false,
+      isHeavyMeal: false,
+      minutesSinceMeal: 0,
+      recommendedCardioWaitMin: 0,
+      recommendedStrengthWaitMin: 0,
+      recommendedLightWaitMin: 0,
+      summaryMessage:
+        'Belum ada catatan makan hari ini di modul Makanan. Jika perut kosong, cukup camilan ringan (pisang/roti) 30 menit sebelum latihan intens.'
+    };
+  }
+
+  const latest = todayMeals[0];
+  const sameTimeMeals = todayMeals.filter((m) => m.time === latest.time);
+  const mealCalories = sameTimeMeals.reduce((sum, m) => sum + m.calories, 0);
+  const mealDisplayName =
+    sameTimeMeals.length > 1
+      ? `${sameTimeMeals.map((m) => m.name.split(' (')[0]).join(' + ')}`
+      : latest.name;
+
+  const [mh, mm] = latest.time.split(':').map(Number);
+  const mealMinutes = (mh || 0) * 60 + (mm || 0);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const minutesSinceMeal = Math.max(0, nowMinutes - mealMinutes);
+  const isHeavyMeal = mealCalories >= 300;
+
+  const recommendedCardioWaitMin = isHeavyMeal ? 90 : 40;
+  const recommendedStrengthWaitMin = isHeavyMeal ? 60 : 30;
+  const recommendedLightWaitMin = isHeavyMeal ? 25 : 15;
+
+  const remainCardio = Math.max(0, recommendedCardioWaitMin - minutesSinceMeal);
+  const remainStrength = Math.max(0, recommendedStrengthWaitMin - minutesSinceMeal);
+
+  const summaryMessage =
+    remainCardio === 0
+      ? `Makan terakhir (${mealDisplayName} pukul ${latest.time}, ${mealCalories} kcal) sudah ${minutesSinceMeal} menit lalu — aman untuk semua jenis olahraga.`
+      : `Makan terakhir (${mealDisplayName} pukul ${latest.time}, ${mealCalories} kcal · ${
+          isHeavyMeal ? 'Berat' : 'Ringan'
+        }) baru ${minutesSinceMeal} menit lalu. Jeda aman: tunggu ~${remainStrength} mnt untuk Beban atau ~${remainCardio} mnt untuk Kardio/HIIT.`;
+
+  return {
+    hasMealToday: true,
+    lastMealName: mealDisplayName,
+    lastMealTime: latest.time,
+    lastMealCalories: mealCalories,
+    isHeavyMeal,
+    minutesSinceMeal,
+    recommendedCardioWaitMin,
+    recommendedStrengthWaitMin,
+    recommendedLightWaitMin,
+    summaryMessage
+  };
+}
+
 export function addCustomFoodPreset(
   state: NutritionState,
   input: Omit<FoodCatalogItem, 'id'>
@@ -251,7 +367,14 @@ export function queryFoodLogs(
 
 export function addAiNutritionAdvices(
   state: NutritionState,
-  items: Array<{ title: string; reason: string }>,
+  items: Array<{
+    title: string;
+    reason: string;
+    estimatedCalories?: number;
+    estimatedProteinGrams?: number;
+    estimatedSugarGrams?: number;
+    estimatedSodiumMg?: number;
+  }>,
   date: string
 ): NutritionState {
   const created: NutritionAdviceItem[] = items.map((it) => ({
@@ -260,6 +383,10 @@ export function addAiNutritionAdvices(
     reason: it.reason,
     source: 'ai_json',
     completedManually: false,
+    estimatedCalories: it.estimatedCalories,
+    estimatedProteinGrams: it.estimatedProteinGrams,
+    estimatedSugarGrams: it.estimatedSugarGrams,
+    estimatedSodiumMg: it.estimatedSodiumMg,
     date
   }));
   return {
@@ -270,12 +397,51 @@ export function addAiNutritionAdvices(
 
 export function toggleAiNutritionAdvice(
   state: NutritionState,
-  adviceId: string
+  adviceId: string,
+  now: Date = new Date()
 ): NutritionState {
+  const target = state.aiAdviceItems.find((a) => a.id === adviceId);
+  if (!target) return state;
+
+  const willMarkDone = !target.completedManually;
+  let nextFoodLogs = state.foodLogs;
+
+  if (willMarkDone) {
+    // Otomatis catat ke foodLogs agar Batas Konsumsi & Dampak Hari Ini langsung terupdate!
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(
+      now.getMinutes()
+    ).padStart(2, '0')}`;
+    const entry: FoodLogEntry = {
+      id: generateId('flog'),
+      date: target.date || getTodayIsoDate(now),
+      time: hhmm,
+      slot: 'snack',
+      name: `[Saran AI] ${target.title}`,
+      portionMultiplier: 1,
+      calories: target.estimatedCalories ?? 250,
+      proteinGrams: target.estimatedProteinGrams ?? 15,
+      carbsGrams: 25,
+      fatGrams: 8,
+      fiberGrams: 3,
+      sugarGrams: target.estimatedSugarGrams ?? 3,
+      sodiumMg: target.estimatedSodiumMg ?? 250,
+      caffeineMg: 0,
+      quality: 'healthy',
+      note: `Dicatat otomatis dari saran: ${adviceId}`,
+      createdAt: now.toISOString()
+    };
+    nextFoodLogs = [entry, ...nextFoodLogs];
+  } else {
+    nextFoodLogs = nextFoodLogs.filter(
+      (f) => f.note !== `Dicatat otomatis dari saran: ${adviceId}`
+    );
+  }
+
   return {
     ...state,
+    foodLogs: nextFoodLogs,
     aiAdviceItems: state.aiAdviceItems.map((a) =>
-      a.id === adviceId ? { ...a, completedManually: !a.completedManually } : a
+      a.id === adviceId ? { ...a, completedManually: willMarkDone } : a
     )
   };
 }

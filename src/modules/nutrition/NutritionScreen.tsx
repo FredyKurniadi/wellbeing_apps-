@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  CalendarPlus,
+  Barcode,
+  Camera,
+  Check,
   CheckCircle2,
   ClipboardCopy,
+  Clock,
   Droplets,
+  Dumbbell,
   Plus,
   Search,
   SlidersHorizontal,
@@ -25,6 +29,7 @@ import { copyTextToClipboard } from '@shared/ui/clipboard';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterChips } from '@shared/ui/FilterChips';
 import {
+  analyzeNutritionStatusAndDeficits,
   analyzeUnhealthyIntake,
   calculateDailyNutritionTargets,
   generateContextualRecommendationsAndAdherence,
@@ -34,26 +39,33 @@ import { generateNutritionAiPrompt, parseNutritionAiJson } from './nutritionProm
 import {
   addAiNutritionAdvices,
   addCustomFoodPreset,
-  addNutritionTodo,
   addWaterIntake,
-  calculateNutritionPeriodSummary,
   deleteFoodLog,
-  deleteNutritionTodo,
   deleteWaterIntake,
   getTodayWorkoutMinutesFromStorage,
   getWaterIntakeForDate,
   loadNutritionState,
   logFoodFromCatalog,
+  logMultipleFoodsFromCatalog,
   queryFoodLogs,
   queryWaterLogs,
   saveNutritionState,
-  sendNutritionTodoToPlanner,
-  setNutritionTodoStatus,
   toggleAiNutritionAdvice
 } from './nutritionService';
-import type { FoodLogEntry, FoodQualityTag, MealSlot, NutritionState } from './types';
+import {
+  lookupOpenFoodFactsByBarcode,
+  searchOpenFoodFactsByName,
+  type OpenFoodFactsSearchResult
+} from './openFoodFactsService';
+import type {
+  FoodCatalogItem,
+  FoodLogEntry,
+  FoodQualityTag,
+  MealSlot,
+  NutritionState
+} from './types';
 
-type NutritionSubTab = 'log' | 'risk_adherence' | 'ai_rec' | 'trend_todo';
+type NutritionSubTab = 'log' | 'impact_rec' | 'ai_formula';
 
 const SLOT_LABELS: Record<MealSlot, string> = {
   breakfast: 'Sarapan',
@@ -62,6 +74,19 @@ const SLOT_LABELS: Record<MealSlot, string> = {
   snack: 'Camilan',
   drink: 'Minuman'
 };
+
+const COMPLAINT_OPTIONS = [
+  'Perut begah / asam lambung',
+  'Masih lapar padahal sudah makan',
+  'Lemas / kurang energi setelah olahraga',
+  'Mengantuk setelah makan',
+  'Ingin makan makanan pinggir jalan / warung'
+];
+
+function getNowHHmm(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
 
 export function NutritionScreen() {
   const [state, setState] = useState<NutritionState>(() => loadNutritionState());
@@ -74,7 +99,7 @@ export function NutritionScreen() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2600);
+    const t = window.setTimeout(() => setToast(null), 2800);
     return () => window.clearTimeout(t);
   }, [toast]);
 
@@ -107,6 +132,11 @@ export function NutritionScreen() {
     [todayLogs, targets, sharedProfile]
   );
 
+  const deficitAnalysis = useMemo(
+    () => analyzeNutritionStatusAndDeficits(todayLogs, todayWaterMl, targets, sharedProfile),
+    [todayLogs, todayWaterMl, targets, sharedProfile]
+  );
+
   const adherence = useMemo(
     () =>
       generateContextualRecommendationsAndAdherence(
@@ -122,22 +152,32 @@ export function NutritionScreen() {
   );
 
   // ==========================
-  // TAB 1: LOG MAKANAN
+  // TAB 1: CATAT (OPEN FOOD FACTS API + LOKAL CHECKLIST + MANUAL)
   // ==========================
   const allCatalog = useMemo(
     () => [...state.customFoods, ...INDONESIAN_FOOD_CATALOG],
     [state.customFoods]
   );
-  const [addSheetOpen, setAddSheetOpen] = useState(false);
-  const [customSheetOpen, setCustomSheetOpen] = useState(false);
-  const [logDate, setLogDate] = useState(() => getTodayIsoDate());
-  const [logTime, setLogTime] = useState('12:00');
-  const [logSlot, setLogSlot] = useState<MealSlot>('lunch');
-  const [selectedFoodId, setSelectedFoodId] = useState(allCatalog[0]?.id ?? 'food_nasi_putih');
-  const [portionMult, setPortionMult] = useState(1);
-  const [logNote, setLogNote] = useState('');
 
-  // Custom food fields
+  const [mealDate, setMealDate] = useState(() => getTodayIsoDate());
+  const [mealTime, setMealTime] = useState(() => getNowHHmm());
+  const [mealSlot, setMealSlot] = useState<MealSlot>('lunch');
+  const [mealNote, setMealNote] = useState('');
+
+  // Open Food Facts API state
+  const [offQuery, setOffQuery] = useState('');
+  const [offBarcode, setOffBarcode] = useState('');
+  const [offLoading, setOffLoading] = useState(false);
+  const [offError, setOffError] = useState<string | null>(null);
+  const [offResults, setOffResults] = useState<OpenFoodFactsSearchResult[]>([]);
+  const [selectedOffIds, setSelectedOffIds] = useState<Record<string, number>>({});
+
+  // Katalog Lokal Tanpa Merk Checklist state
+  const [localFilter, setLocalFilter] = useState('');
+  const [selectedLocalIds, setSelectedLocalIds] = useState<Record<string, number>>({});
+
+  // Manual Custom Food sheet
+  const [customSheetOpen, setCustomSheetOpen] = useState(false);
   const [cfName, setCfName] = useState('');
   const [cfCal, setCfCal] = useState(250);
   const [cfPro, setCfPro] = useState(10);
@@ -145,46 +185,150 @@ export function NutritionScreen() {
   const [cfSodium, setCfSodium] = useState(200);
   const [cfQuality, setCfQuality] = useState<FoodQualityTag>('moderate');
 
-  // Filter & detail
+  // Histori Filter & Detail
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('1d');
   const [searchQuery, setSearchQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [actionLog, setActionLog] = useState<FoodLogEntry | null>(null);
+  const [customWaterMl, setCustomWaterMl] = useState(200);
+
+  const filteredLocalCatalog = useMemo(() => {
+    const q = localFilter.trim().toLowerCase();
+    if (!q) return allCatalog;
+    return allCatalog.filter((f) => f.name.toLowerCase().includes(q));
+  }, [allCatalog, localFilter]);
 
   const filteredLogs = useMemo(
     () => queryFoodLogs(state, { timeFilter, searchQuery }),
     [state, timeFilter, searchQuery]
   );
-
   const filteredWaters = useMemo(
     () => (searchQuery.trim() ? [] : queryWaterLogs(state, { timeFilter })),
     [state, timeFilter, searchQuery]
   );
 
-  const periodSummary = useMemo(
-    () => calculateNutritionPeriodSummary(state),
-    [state]
-  );
+  const handleSearchOffByName = async () => {
+    setOffError(null);
+    setOffLoading(true);
+    try {
+      const results = await searchOpenFoodFactsByName(offQuery);
+      setOffResults(results);
+      if (results.length === 0) {
+        setOffError('Produk tidak ditemukan di Open Food Facts. Coba kata kunci lain atau pakai Katalog Lokal di bawah.');
+      }
+    } catch (err) {
+      setOffError(err instanceof Error ? err.message : 'Gagal menghubungi Open Food Facts.');
+    } finally {
+      setOffLoading(false);
+    }
+  };
 
-  const [customWaterMl, setCustomWaterMl] = useState(200);
+  const handleLookupOffBarcode = async (codeOverride?: string) => {
+    const code = (codeOverride ?? offBarcode).trim();
+    setOffError(null);
+    setOffLoading(true);
+    try {
+      const result = await lookupOpenFoodFactsByBarcode(code);
+      if (!result) {
+        setOffResults([]);
+        setOffError(`Barcode ${code} belum terdaftar di Open Food Facts.`);
+      } else {
+        setOffResults([result]);
+        setSelectedOffIds((prev) => ({ ...prev, [result.item.id]: 1 }));
+      }
+    } catch (err) {
+      setOffError(err instanceof Error ? err.message : 'Gagal memeriksa barcode.');
+    } finally {
+      setOffLoading(false);
+    }
+  };
 
-  const handleSaveFoodLog = (e: React.FormEvent) => {
-    e.preventDefault();
-    const item = allCatalog.find((f) => f.id === selectedFoodId) ?? allCatalog[0];
-    if (!item) return;
-    const res = logFoodFromCatalog(state, {
-      date: logDate,
-      time: logTime,
-      slot: logSlot,
-      item,
-      portionMultiplier: portionMult,
-      note: logNote
+  const handleScanBarcodeImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const Detector = (
+      window as unknown as {
+        BarcodeDetector?: new (opts: { formats: string[] }) => {
+          detect: (img: ImageBitmap) => Promise<Array<{ rawValue?: string }>>;
+        };
+      }
+    ).BarcodeDetector;
+
+    if (!Detector) {
+      setOffError(
+        'Browser/WebView perangkat ini belum mendukung pembacaan barcode otomatis dari kamera. Silakan ketik angka barcode di bawah kemasan lalu tekan Cek Kode.'
+      );
+      return;
+    }
+
+    try {
+      const bitmap = await createImageBitmap(file);
+      const detector = new Detector({
+        formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128']
+      });
+      const detected = await detector.detect(bitmap);
+      const rawCode = detected[0]?.rawValue?.trim();
+      if (!rawCode) {
+        setOffError('Barcode tidak terbaca dari foto. Coba foto lebih jelas atau ketik kodenya.');
+        return;
+      }
+      setOffBarcode(rawCode);
+      await handleLookupOffBarcode(rawCode);
+    } catch {
+      setOffError('Gagal membaca barcode dari gambar. Silakan masukkan kode barcode secara manual.');
+    }
+  };
+
+  const toggleOffSelection = (itemId: string) => {
+    setSelectedOffIds((prev) => {
+      const next = { ...prev };
+      if (next[itemId]) delete next[itemId];
+      else next[itemId] = 1;
+      return next;
     });
-    if (!res.ok) return;
+  };
+
+  const toggleLocalSelection = (itemId: string) => {
+    setSelectedLocalIds((prev) => {
+      const next = { ...prev };
+      if (next[itemId]) delete next[itemId];
+      else next[itemId] = 1;
+      return next;
+    });
+  };
+
+  const handleLogSelectedFoods = (source: 'off' | 'local') => {
+    const selections: Array<{ item: FoodCatalogItem; portionMultiplier: number }> = [];
+    if (source === 'off') {
+      for (const r of offResults) {
+        const mult = selectedOffIds[r.item.id];
+        if (mult) selections.push({ item: r.item, portionMultiplier: mult });
+      }
+    } else {
+      for (const item of allCatalog) {
+        const mult = selectedLocalIds[item.id];
+        if (mult) selections.push({ item, portionMultiplier: mult });
+      }
+    }
+
+    const res = logMultipleFoodsFromCatalog(state, {
+      date: mealDate,
+      time: mealTime,
+      slot: mealSlot,
+      selections,
+      note: mealNote
+    });
+    if (!res.ok) {
+      setToast(res.error ?? 'Pilih makanan terlebih dahulu.');
+      return;
+    }
     setState(res.state);
-    setAddSheetOpen(false);
-    setLogNote('');
-    setToast('Asupan dicatat.');
+    if (source === 'off') setSelectedOffIds({});
+    else setSelectedLocalIds({});
+    setMealNote('');
+    setToast(`${res.count} makanan dicatat pada pukul ${mealTime}.`);
   };
 
   const handleSaveCustomFood = (e: React.FormEvent) => {
@@ -207,18 +351,27 @@ export function NutritionScreen() {
       return;
     }
     setState(res.state);
-    setSelectedFoodId(res.item.id);
+    setSelectedLocalIds((prev) => ({ ...prev, [res.item!.id]: 1 }));
     setCustomSheetOpen(false);
     setCfName('');
-    setToast('Menu custom tersimpan.');
+    setToast('Menu manual tersimpan & dicentang di Katalog Lokal.');
   };
 
   // ==========================
-  // TAB 3: AI PROMPT & IMPORT JSON
+  // TAB 3: AI PROMPT FORM & IMPORT JSON
   // ==========================
+  const [selectedComplaints, setSelectedComplaints] = useState<string[]>([]);
+  const [mealPreference, setMealPreference] = useState('');
+  const [budgetOrIngredients, setBudgetOrIngredients] = useState('');
   const [extraQuestion, setExtraQuestion] = useState('');
   const [aiJsonInput, setAiJsonInput] = useState('');
   const [aiError, setAiError] = useState<string | null>(null);
+
+  const toggleComplaint = (label: string) => {
+    setSelectedComplaints((prev) =>
+      prev.includes(label) ? prev.filter((c) => c !== label) : [...prev, label]
+    );
+  };
 
   const handleCopyPrompt = async () => {
     const prompt = generateNutritionAiPrompt({
@@ -228,6 +381,9 @@ export function NutritionScreen() {
       todayLogs,
       todayWorkoutMinutes,
       waterMl: todayWaterMl,
+      complaints: selectedComplaints,
+      mealPreference,
+      budgetOrIngredients,
       extraComplaintOrQuestion: extraQuestion
     });
     const ok = await copyTextToClipboard(prompt);
@@ -243,18 +399,12 @@ export function NutritionScreen() {
     }
     setState((prev) => addAiNutritionAdvices(prev, parsed.items!, todayIso));
     setAiJsonInput('');
-    setActiveTab('risk_adherence');
-    setToast(`${parsed.items.length} rekomendasi AI ditambahkan ke daftar saran!`);
+    setActiveTab('impact_rec');
+    setToast(`${parsed.items.length} rekomendasi AI ditambahkan ke Dampak & Saran!`);
   };
 
-  // ==========================
-  // TAB 4: TODO MEAL PREP
-  // ==========================
-  const [todoTitle, setTodoTitle] = useState('');
-  const [scheduleTodoId, setScheduleTodoId] = useState<string | null>(null);
-  const [schDate, setSchDate] = useState(() => getTodayIsoDate());
-  const [schStart, setSchStart] = useState('08:00');
-  const [schEnd, setSchEnd] = useState('08:30');
+  const selectedOffCount = Object.keys(selectedOffIds).length;
+  const selectedLocalCount = Object.keys(selectedLocalIds).length;
 
   return (
     <div className="space-y-3 pb-6">
@@ -264,14 +414,13 @@ export function NutritionScreen() {
         </div>
       )}
 
-      {/* 4 Sub-tabs */}
-      <div className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-200/80 p-1 dark:bg-slate-800">
+      {/* 3 Sub-tabs */}
+      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/80 p-1 dark:bg-slate-800">
         {(
           [
-            { id: 'log', label: 'Catat' },
-            { id: 'risk_adherence', label: 'Dampak' },
-            { id: 'ai_rec', label: 'Saran & AI' },
-            { id: 'trend_todo', label: 'Tren & Todo' }
+            { id: 'log', label: 'Catat (API & Lokal)' },
+            { id: 'impact_rec', label: 'Dampak & Saran' },
+            { id: 'ai_formula', label: 'AI & Rumus' }
           ] as const
         ).map((tab) => (
           <button
@@ -289,10 +438,10 @@ export function NutritionScreen() {
         ))}
       </div>
 
-      {/* TAB 1: CATAT ASUPAN & AIR */}
+      {/* TAB 1: CATAT ASUPAN */}
       {activeTab === 'log' && (
         <div className="space-y-3">
-          {/* Ringkasan Target Harian */}
+          {/* Ringkasan Target & Selisih Hari Ini */}
           <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/70">
@@ -300,17 +449,32 @@ export function NutritionScreen() {
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
                   {todayCalories}/{targets.calories}
                 </p>
+                <p className="text-[9px] text-slate-500">
+                  {targets.calories - todayCalories >= 0
+                    ? `Kurang ${targets.calories - todayCalories}`
+                    : `Lebih +${todayCalories - targets.calories}`}
+                </p>
               </div>
               <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/70">
                 <p className="text-[10px] text-slate-500">Protein</p>
                 <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
                   {todayProtein}/{targets.proteinGrams}g
                 </p>
+                <p className="text-[9px] text-slate-500">
+                  {targets.proteinGrams - todayProtein >= 0
+                    ? `Kurang ${targets.proteinGrams - todayProtein}g`
+                    : `Cukup (+${todayProtein - targets.proteinGrams}g)`}
+                </p>
               </div>
               <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/70">
                 <p className="text-[10px] text-slate-500">Air Minum</p>
                 <p className="text-xs font-bold text-sky-600 dark:text-sky-400">
                   {(todayWaterMl / 1000).toFixed(1)}/{(targets.waterMl / 1000).toFixed(1)}L
+                </p>
+                <p className="text-[9px] text-slate-500">
+                  {targets.waterMl - todayWaterMl > 0
+                    ? `Kurang ${targets.waterMl - todayWaterMl}ml`
+                    : 'Terpenuhi'}
                 </p>
               </div>
             </div>
@@ -321,70 +485,332 @@ export function NutritionScreen() {
               </p>
             )}
 
-            <div className="space-y-1.5">
+            {/* Jam, Tanggal & Slot Makan */}
+            <div className="grid grid-cols-3 gap-1.5">
+              <input
+                type="date"
+                value={mealDate}
+                onChange={(e) => setMealDate(e.target.value)}
+                className="min-h-[36px] rounded-xl border border-slate-200 bg-slate-50 px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 dark:border-slate-700 dark:bg-slate-800">
+                <Clock className="h-3 w-3 shrink-0 text-slate-400" />
+                <input
+                  type="time"
+                  value={mealTime}
+                  onChange={(e) => setMealTime(e.target.value)}
+                  className="min-h-[36px] w-full bg-transparent text-[11px] dark:text-white"
+                />
+              </div>
+              <select
+                value={mealSlot}
+                onChange={(e) => setMealSlot(e.target.value as MealSlot)}
+                className="min-h-[36px] rounded-xl border border-slate-200 bg-slate-50 px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                {(Object.keys(SLOT_LABELS) as MealSlot[]).map((s) => (
+                  <option key={s} value={s}>
+                    {SLOT_LABELS[s]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Minum cepat */}
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => {
-                  setLogDate(getTodayIsoDate());
-                  setAddSheetOpen(true);
+                  setState((prev) => addWaterIntake(prev, 100, todayIso));
+                  setToast('+½ gelas (100 ml) air dicatat.');
                 }}
-                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-bold text-white active:bg-emerald-700"
+                className="flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 text-[11px] font-bold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
               >
-                <Plus className="h-4 w-4" />
-                <span>Catat Makan / Minuman</span>
+                <Droplets className="h-3 w-3" />
+                <span>+½ Gelas</span>
               </button>
-
-              {/* Minum per gelas / kelipatan kecil */}
-              <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setState((prev) => addWaterIntake(prev, 200, todayIso));
+                  setToast('+1 gelas (200 ml) air dicatat.');
+                }}
+                className="flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 text-[11px] font-bold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
+              >
+                <Droplets className="h-3 w-3" />
+                <span>+1 Gelas</span>
+              </button>
+              <div className="flex items-center gap-1">
+                <input
+                  type="number"
+                  step="50"
+                  min="50"
+                  max="1000"
+                  value={customWaterMl}
+                  onChange={(e) => setCustomWaterMl(Number(e.target.value))}
+                  className="min-h-[36px] w-14 rounded-xl border border-slate-200 bg-slate-50 px-1.5 text-center text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
                 <button
                   type="button"
                   onClick={() => {
-                    setState((prev) => addWaterIntake(prev, 100, todayIso));
-                    setToast('+½ gelas (100 ml) air dicatat.');
+                    if (customWaterMl <= 0) return;
+                    setState((prev) => addWaterIntake(prev, customWaterMl, todayIso));
+                    setToast(`+${customWaterMl} ml air dicatat.`);
                   }}
-                  className="flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 text-[11px] font-bold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
+                  className="min-h-[36px] rounded-xl bg-sky-600 px-2.5 text-[11px] font-bold text-white"
                 >
-                  <Droplets className="h-3 w-3" />
-                  <span>+½ Gelas</span>
+                  +ml
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setState((prev) => addWaterIntake(prev, 200, todayIso));
-                    setToast('+1 gelas (200 ml) air dicatat.');
-                  }}
-                  className="flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 text-[11px] font-bold text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300"
-                >
-                  <Droplets className="h-3 w-3" />
-                  <span>+1 Gelas</span>
-                </button>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    step="50"
-                    min="50"
-                    max="1000"
-                    value={customWaterMl}
-                    onChange={(e) => setCustomWaterMl(Number(e.target.value))}
-                    className="min-h-[36px] w-14 rounded-xl border border-slate-200 bg-slate-50 px-1.5 text-center text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (customWaterMl <= 0) return;
-                      setState((prev) => addWaterIntake(prev, customWaterMl, todayIso));
-                      setToast(`+${customWaterMl} ml air dicatat.`);
-                    }}
-                    className="min-h-[36px] rounded-xl bg-sky-600 px-2.5 text-[11px] font-bold text-white"
-                  >
-                    +ml
-                  </button>
-                </div>
               </div>
             </div>
           </section>
 
-          {/* Filter Lipat */}
+          {/* 1. CARI VIA OPEN FOOD FACTS API (PALING ATAS) */}
+          <section className="space-y-2.5 rounded-2xl border border-emerald-200 bg-white p-3 dark:border-emerald-900/50 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                  <Barcode className="h-4 w-4 text-emerald-600" />
+                  <span>Cari Makanan (Open Food Facts API)</span>
+                </h3>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  Gratis tanpa perlu buat akun atau API key. Scan, ketik barcode, atau cari nama produk.
+                </p>
+              </div>
+            </div>
+
+            {/* Scan / Input Barcode */}
+            <div className="flex items-center gap-1.5">
+              <label className="flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                <Camera className="h-3.5 w-3.5" />
+                <span>Scan</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleScanBarcodeImage}
+                  className="hidden"
+                />
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={offBarcode}
+                onChange={(e) => setOffBarcode(e.target.value)}
+                placeholder="Kode barcode (mis. 8991002...)"
+                className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="button"
+                disabled={offLoading}
+                onClick={() => handleLookupOffBarcode()}
+                className="min-h-[38px] shrink-0 rounded-xl bg-slate-900 px-3 text-[11px] font-bold text-white disabled:opacity-50 dark:bg-slate-700"
+              >
+                Cek Kode
+              </button>
+            </div>
+
+            {/* Cari Nama Produk */}
+            <div className="flex items-center gap-1.5">
+              <input
+                type="search"
+                value={offQuery}
+                onChange={(e) => setOffQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleSearchOffByName();
+                  }
+                }}
+                placeholder="Cari nama produk / makanan (mis. susu kedelai, indomie)..."
+                className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="button"
+                disabled={offLoading}
+                onClick={handleSearchOffByName}
+                className="flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3 text-[11px] font-bold text-white disabled:opacity-50"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span>{offLoading ? '...' : 'Cari'}</span>
+              </button>
+            </div>
+
+            {offError && (
+              <p className="rounded-xl bg-amber-50 p-2 text-[11px] text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                {offError}
+              </p>
+            )}
+
+            {offResults.length > 0 && (
+              <div className="space-y-2">
+                <div className="max-h-60 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+                  {offResults.map((res) => {
+                    const checked = Boolean(selectedOffIds[res.item.id]);
+                    const mult = selectedOffIds[res.item.id] ?? 1;
+                    return (
+                      <div
+                        key={res.item.id}
+                        className={`flex items-center justify-between gap-2 p-2 text-xs ${
+                          checked ? 'bg-emerald-50/60 dark:bg-emerald-950/20' : ''
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleOffSelection(res.item.id)}
+                          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                        >
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                              checked
+                                ? 'border-emerald-600 bg-emerald-600 text-white'
+                                : 'border-slate-300 dark:border-slate-600'
+                            }`}
+                          >
+                            {checked && <Check className="h-3.5 w-3.5" />}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-slate-900 dark:text-white">
+                              {res.item.name}
+                            </p>
+                            <p className="truncate text-[10px] text-slate-500">
+                              {res.item.calories} kcal · P:{res.item.proteinGrams}g · Gula:{res.item.sugarGrams}g · Na:{res.item.sodiumMg}mg
+                            </p>
+                          </div>
+                        </button>
+                        {checked && (
+                          <select
+                            value={mult}
+                            onChange={(e) =>
+                              setSelectedOffIds((prev) => ({
+                                ...prev,
+                                [res.item.id]: Number(e.target.value)
+                              }))
+                            }
+                            className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[11px] font-bold dark:border-slate-700 dark:bg-slate-800"
+                          >
+                            {[0.5, 1, 1.5, 2].map((m) => (
+                              <option key={m} value={m}>
+                                {m}×
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleLogSelectedFoods('off')}
+                  disabled={selectedOffCount === 0}
+                  className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-bold text-white disabled:opacity-45"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Catat {selectedOffCount} Makanan API Terpilih ({mealTime})</span>
+                </button>
+              </div>
+            )}
+          </section>
+
+          {/* 2. MAKANAN LOKAL TANPA MERK & INPUT MANUAL (DI BAWAH API) */}
+          <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                  Makanan Lokal Tanpa Merk (Sate, Warteg) &amp; Manual
+                </h3>
+                <p className="text-[10px] text-slate-500">
+                  Data lokal offline (estimasi TKPI) — centang beberapa makanan sekaligus.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCustomSheetOpen(true)}
+                className="min-h-[34px] shrink-0 rounded-xl border border-slate-200 px-2.5 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+              >
+                + Input Manual
+              </button>
+            </div>
+
+            <input
+              type="search"
+              value={localFilter}
+              onChange={(e) => setLocalFilter(e.target.value)}
+              placeholder="Saring menu lokal (mis. sate, soto, nasi, ayam)..."
+              className="min-h-[36px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+
+            <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-100 dark:divide-slate-800 dark:border-slate-800">
+              {filteredLocalCatalog.map((item) => {
+                const checked = Boolean(selectedLocalIds[item.id]);
+                const mult = selectedLocalIds[item.id] ?? 1;
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex items-center justify-between gap-2 px-2.5 py-2 text-xs ${
+                      checked ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : ''
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleLocalSelection(item.id)}
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                    >
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                          checked
+                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            : 'border-slate-300 dark:border-slate-600'
+                        }`}
+                      >
+                        {checked && <Check className="h-3.5 w-3.5" />}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                          {item.name}
+                        </p>
+                        <p className="truncate text-[10px] text-slate-500">
+                          {item.calories} kcal · P:{item.proteinGrams}g · Gula:{item.sugarGrams}g
+                        </p>
+                      </div>
+                    </button>
+                    {checked && (
+                      <select
+                        value={mult}
+                        onChange={(e) =>
+                          setSelectedLocalIds((prev) => ({
+                            ...prev,
+                            [item.id]: Number(e.target.value)
+                          }))
+                        }
+                        className="rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[11px] font-bold dark:border-slate-700 dark:bg-slate-800"
+                      >
+                        {[0.5, 1, 1.5, 2].map((m) => (
+                          <option key={m} value={m}>
+                            {m}×
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {selectedLocalCount > 0 && (
+              <button
+                type="button"
+                onClick={() => handleLogSelectedFoods('local')}
+                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-bold text-white"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Catat {selectedLocalCount} Makanan Lokal Terpilih ({mealTime})</span>
+              </button>
+            )}
+          </section>
+
+          {/* Filter Lipat Histori */}
           <button
             type="button"
             onClick={() => setFiltersOpen((p) => !p)}
@@ -433,7 +859,7 @@ export function NutritionScreen() {
             <EmptyState
               icon={<Utensils className="h-6 w-6" />}
               title="Belum ada catatan makan/minum"
-              description="Catat makanan/minuman atau air putih hari ini maupun tanggal sebelumnya."
+              description="Cari via Open Food Facts di atas atau pilih makanan lokal."
             />
           ) : (
             <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
@@ -531,46 +957,80 @@ export function NutritionScreen() {
         </div>
       )}
 
-      {/* TAB 2: DAMPAK MAKANAN KURANG SEHAT & KEPATUHAN SARAN */}
-      {activeTab === 'risk_adherence' && (
+      {/* TAB 2: DAMPAK KURANG & LEBIH + REKOMENDASI MAKAN & OLAHRAGA */}
+      {activeTab === 'impact_rec' && (
         <div className="space-y-3">
-          {/* Monitor Batas Makanan Kurang Sehat */}
+          {/* Tracker Target & Selisih Kekurangan */}
+          <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+              Target Harian &amp; Selisih (Kurang / Terpenuhi)
+            </h3>
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
+              {deficitAnalysis.targetMetrics.map((m) => (
+                <div key={m.key} className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70">
+                  <p className="text-slate-500">{m.label}</p>
+                  <p className="font-bold text-slate-900 dark:text-white">
+                    {m.consumed}/{m.target} {m.unit} ({m.percent}%)
+                  </p>
+                  <p
+                    className={`mt-0.5 text-[10px] font-semibold ${
+                      m.deficit > 0
+                        ? 'text-amber-700 dark:text-amber-300'
+                        : 'text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    {m.deficit > 0
+                      ? `Kurang ${m.deficit} ${m.unit}`
+                      : `Terpenuhi (+${Math.abs(m.deficit)} ${m.unit})`}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {deficitAnalysis.deficiencyImpacts.length > 0 && (
+              <div className="space-y-1 rounded-xl bg-amber-50 p-2.5 text-[11px] text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                <p className="font-bold">Dampak Jika Nutrisi Masih Kurang:</p>
+                <ul className="list-disc space-y-0.5 pl-4">
+                  {deficitAnalysis.deficiencyImpacts.map((imp, idx) => (
+                    <li key={idx}>{imp}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+
+          {/* Tracker Batas Konsumsi & Selisih Sisa Kuota */}
           <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
             <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
-              <span>Batas Konsumsi & Dampak Hari Ini</span>
+              <span>Batas Konsumsi, Sisa Kuota &amp; Dampak Kelebihan</span>
             </h3>
 
             <div className="grid grid-cols-2 gap-2 text-[11px]">
-              <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70">
-                <p className="text-slate-500">Gula Tambahan</p>
-                <p className="font-bold text-slate-900 dark:text-white">
-                  {riskSummary.sugarGrams}g / {targets.maxSugarGrams}g ({riskSummary.sugarPercent}%)
-                </p>
-              </div>
-              <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70">
-                <p className="text-slate-500">Natrium / Garam</p>
-                <p className="font-bold text-slate-900 dark:text-white">
-                  {riskSummary.sodiumMg}mg / {targets.maxSodiumMg}mg ({riskSummary.sodiumPercent}%)
-                </p>
-              </div>
-              <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70">
-                <p className="text-slate-500">Kafein</p>
-                <p className="font-bold text-slate-900 dark:text-white">
-                  {riskSummary.caffeineMg}mg / {targets.maxCaffeineMg}mg ({riskSummary.caffeinePercent}%)
-                </p>
-              </div>
-              <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70">
-                <p className="text-slate-500">Menu "Perlu Dibatasi"</p>
-                <p className="font-bold text-slate-900 dark:text-white">
-                  {riskSummary.limitItemCount}× ({riskSummary.limitPercent}%)
-                </p>
-              </div>
+              {deficitAnalysis.limitMetrics.map((m) => (
+                <div key={m.key} className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/70">
+                  <p className="text-slate-500">{m.label}</p>
+                  <p className="font-bold text-slate-900 dark:text-white">
+                    {m.consumed}/{m.limit} {m.unit} ({m.percent}%)
+                  </p>
+                  <p
+                    className={`mt-0.5 text-[10px] font-semibold ${
+                      m.remaining < 0
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    {m.remaining >= 0
+                      ? `Masih boleh ${m.remaining} ${m.unit}`
+                      : `Berlebih +${Math.abs(m.remaining)} ${m.unit}`}
+                  </p>
+                </div>
+              ))}
             </div>
 
             {riskSummary.impacts.length > 0 ? (
               <div className="space-y-1 rounded-xl bg-rose-50 p-2.5 text-[11px] text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
-                <p className="font-bold">Perkiraan Dampak Terdeteksi:</p>
+                <p className="font-bold">Perkiraan Dampak Kelebihan Terdeteksi:</p>
                 <ul className="list-disc space-y-0.5 pl-4">
                   {riskSummary.impacts.map((imp, i) => (
                     <li key={i}>{imp}</li>
@@ -579,9 +1039,74 @@ export function NutritionScreen() {
               </div>
             ) : (
               <p className="rounded-xl bg-emerald-50 p-2.5 text-[11px] text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-                ✓ Konsumsi hari ini masih dalam batas aman.
+                ✓ Konsumsi gula, garam, dan kafein hari ini masih dalam batas aman.
               </p>
             )}
+          </section>
+
+          {/* Rekomendasi Makan & Penyesuaian Olahraga */}
+          <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+              Rekomendasi Makan (Perlu Ditambah vs Dihindari)
+            </h3>
+
+            {deficitAnalysis.eatMoreRecommendations.map((rec, idx) => {
+              const foodItem = allCatalog.find((f) => f.id === rec.suggestedFoodId);
+              return (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5 text-[11px] dark:border-emerald-900/50 dark:bg-emerald-950/20"
+                >
+                  <div className="min-w-0">
+                    <p className="font-bold text-emerald-900 dark:text-emerald-200">+ {rec.title}</p>
+                    <p className="text-[10px] text-slate-600 dark:text-slate-300">{rec.reason}</p>
+                  </div>
+                  {foodItem && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = logFoodFromCatalog(state, {
+                          date: todayIso,
+                          time: getNowHHmm(),
+                          slot: mealSlot,
+                          item: foodItem,
+                          portionMultiplier: 1
+                        });
+                        if (res.ok) {
+                          setState(res.state);
+                          setToast(`${foodItem.name} dicatat & batas konsumsi terupdate.`);
+                        }
+                      }}
+                      className="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[10px] font-bold text-white"
+                    >
+                      Sudah Makan
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+
+            {deficitAnalysis.avoidRecommendations.map((rec, idx) => (
+              <div
+                key={idx}
+                className="rounded-xl border border-rose-200 bg-rose-50/60 p-2.5 text-[11px] dark:border-rose-900/50 dark:bg-rose-950/20"
+              >
+                <p className="font-bold text-rose-800 dark:text-rose-200">✕ {rec.title}</p>
+                <p className="text-[10px] text-slate-600 dark:text-slate-300">{rec.reason}</p>
+              </div>
+            ))}
+
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-2.5 text-[11px] dark:border-indigo-900/50 dark:bg-indigo-950/20">
+              <p className="flex items-center gap-1 font-bold text-indigo-900 dark:text-indigo-200">
+                <Dumbbell className="h-3.5 w-3.5" />
+                <span>Saran Olahraga Berdasarkan Nutrisi Saat Ini:</span>
+              </p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-700 dark:text-slate-300">
+                {deficitAnalysis.exerciseAdjustments.map((adj, i) => (
+                  <li key={i}>{adj}</li>
+                ))}
+              </ul>
+            </div>
           </section>
 
           {/* Kepatuhan Saran */}
@@ -619,9 +1144,14 @@ export function NutritionScreen() {
                     {isAiItem && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setState((prev) => toggleAiNutritionAdvice(prev, item.id))
-                        }
+                        onClick={() => {
+                          setState((prev) => toggleAiNutritionAdvice(prev, item.id));
+                          setToast(
+                            item.fulfilled
+                              ? 'Saran AI dibatalkan & dihapus dari catatan hari ini.'
+                              : 'Saran AI dicatat ke asupan hari ini & batas konsumsi diperbarui!'
+                          );
+                        }}
                         className="shrink-0 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold dark:border-slate-700"
                       >
                         {item.fulfilled ? 'Batal' : 'Sudah'}
@@ -635,25 +1165,70 @@ export function NutritionScreen() {
         </div>
       )}
 
-      {/* TAB 3: REKOMENDASI KONTEKSTUAL & PROMPT AI */}
-      {activeTab === 'ai_rec' && (
+      {/* TAB 3: FORM GENERATOR PROMPT AI & RUMUS */}
+      {activeTab === 'ai_formula' && (
         <div className="space-y-3">
-          <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+          <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
             <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
               <Sparkles className="h-4 w-4 text-violet-600" />
-              <span>Generator Prompt Gizi AI (Kontekstual)</span>
+              <span>Form Generator Prompt Gizi AI</span>
             </h3>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Otomatis membawa Data Diri ({sharedProfile?.weightKg ?? 65} kg), kondisi kesehatan,
-              olahraga hari ini ({todayWorkoutMinutes} mnt), & seluruh makanan yang sudah dicatat.
+              olahraga hari ini ({todayWorkoutMinutes} mnt), &amp; seluruh makanan yang dicatat.
             </p>
-            <input
-              type="text"
+
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                Keluhan / Kondisi Saat Ini (opsional, pilih satu atau lebih):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {COMPLAINT_OPTIONS.map((opt) => {
+                  const active = selectedComplaints.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => toggleComplaint(opt)}
+                      className={`rounded-lg border px-2 py-1 text-[10px] font-semibold ${
+                        active
+                          ? 'border-violet-600 bg-violet-50 text-violet-800 dark:border-violet-500 dark:bg-violet-950/40 dark:text-violet-200'
+                          : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {active ? '✓ ' : ''}
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <input
+                type="text"
+                value={mealPreference}
+                onChange={(e) => setMealPreference(e.target.value)}
+                placeholder="Preferensi jenis makanan (mis. Tinggi protein, rendah gula)..."
+                className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <input
+                type="text"
+                value={budgetOrIngredients}
+                onChange={(e) => setBudgetOrIngredients(e.target.value)}
+                placeholder="Bahan di kulkas / kisaran budget (opsional)..."
+                className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+
+            <textarea
+              rows={2}
               value={extraQuestion}
               onChange={(e) => setExtraQuestion(e.target.value)}
-              placeholder="Keluhan/tujuan khusus (mis. Perut begah, ingin menu makan malam)..."
-              className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              placeholder="Pertanyaan atau catatan tambahan untuk AI (opsional)..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
+
             <button
               type="button"
               onClick={handleCopyPrompt}
@@ -689,153 +1264,10 @@ export function NutritionScreen() {
               <span>Tambahkan ke Daftar Saran</span>
             </button>
           </section>
-        </div>
-      )}
-
-      {/* TAB 4: TREN & TODO MEAL PREP */}
-      {activeTab === 'trend_todo' && (
-        <div className="space-y-3">
-          {/* Rekap Harian, Mingguan, Bulanan */}
-          <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-              Rekap Harian, Mingguan & Bulanan
-            </h3>
-            <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-100 text-[11px] dark:divide-slate-800 dark:border-slate-800">
-              <div className="grid grid-cols-5 bg-slate-50 px-2 py-1.5 font-bold text-slate-500 dark:bg-slate-800/70 dark:text-slate-300">
-                <span>Periode</span>
-                <span className="text-right">Kalori</span>
-                <span className="text-right">Protein</span>
-                <span className="text-right">Gula</span>
-                <span className="text-right">Air</span>
-              </div>
-              {(
-                [
-                  { label: 'Hari Ini', data: periodSummary.daily },
-                  { label: '7 Hari', data: periodSummary.weekly },
-                  { label: '30 Hari', data: periodSummary.monthly }
-                ] as const
-              ).map((row) => (
-                <div key={row.label} className="grid grid-cols-5 px-2 py-2 font-medium">
-                  <span className="font-bold text-slate-800 dark:text-white">{row.label}</span>
-                  <span className="text-right">{row.data.calories}k</span>
-                  <span className="text-right text-emerald-600 dark:text-emerald-400">
-                    {row.data.proteinGrams}g
-                  </span>
-                  <span className="text-right text-amber-600 dark:text-amber-400">
-                    {row.data.sugarGrams}g
-                  </span>
-                  <span className="text-right text-sky-600 dark:text-sky-400">
-                    {(row.data.waterMl / 1000).toFixed(1)}L
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-              Todo Belanja Sehat & Meal Prep
-            </h3>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const res = addNutritionTodo(state, {
-                  title: todoTitle,
-                  categoryId: state.categories[0]?.id ?? 'ncat_mealprep'
-                });
-                if (!res.ok) return;
-                setState(res.state);
-                setTodoTitle('');
-                setToast('Todo ditambahkan.');
-              }}
-              className="flex gap-1.5"
-            >
-              <input
-                type="text"
-                value={todoTitle}
-                onChange={(e) => setTodoTitle(e.target.value)}
-                placeholder="Mis. Beli dada ayam & pisang"
-                className="min-h-[38px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              />
-              <button
-                type="submit"
-                className="min-h-[38px] rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white"
-              >
-                Tambah
-              </button>
-            </form>
-
-            {state.todos.length > 0 && (
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-100 dark:divide-slate-800 dark:border-slate-800">
-                {state.todos.map((todo) => (
-                  <div key={todo.id} className="flex items-center justify-between gap-2 px-2.5 py-2">
-                    <span
-                      className={`truncate text-xs font-semibold ${
-                        todo.status === 'completed'
-                          ? 'text-slate-400 line-through'
-                          : 'text-slate-900 dark:text-white'
-                      }`}
-                    >
-                      {todo.title}
-                    </span>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setScheduleTodoId(todo.id);
-                          setSchDate(getTodayIsoDate());
-                        }}
-                        className="rounded-lg bg-sky-600 px-2 py-1 text-[10px] font-semibold text-white"
-                      >
-                        <CalendarPlus className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const res = sendNutritionTodoToPlanner(state, todo.id, { mode: 'todo' });
-                          if (res.ok) {
-                            setState(res.nutritionState);
-                            setToast('Dikirim ke Todo Umum.');
-                          }
-                        }}
-                        className="rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold dark:border-slate-700"
-                      >
-                        Ke Todo
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setState((prev) =>
-                            setNutritionTodoStatus(
-                              prev,
-                              todo.id,
-                              todo.status === 'completed' ? 'active' : 'completed'
-                            )
-                          )
-                        }
-                        className="rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-semibold text-white"
-                      >
-                        ✓
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setState((prev) => deleteNutritionTodo(prev, todo.id))
-                        }
-                        className="p-1 text-rose-500"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
 
           <section className="space-y-1.5 rounded-2xl border border-slate-200 bg-white p-3 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
             <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-              Ringkasan Rumus Target Harian
+              Ringkasan Rumus Target Harian &amp; Jeda Olahraga
             </h3>
             <p>
               <strong>Kalori (Mifflin-St Jeor):</strong> (10×BB + 6.25×TB − 5×Usia + koreksi gender) × faktor aktivitas + bonus olahraga (~6 kcal/menit).
@@ -843,111 +1275,28 @@ export function NutritionScreen() {
             <p>
               <strong>Batas Aman:</strong> Gula ≤ {targets.maxSugarGrams}g, Natrium ≤ {targets.maxSodiumMg}mg, Kafein ≤ {targets.maxCaffeineMg}mg (menyesuaikan riwayat kesehatan di Data Diri).
             </p>
+            <p>
+              <strong>Jeda Makan → Olahraga:</strong> Makan berat (≥300 kcal): tunggu 60 menit (beban) / 90 menit (kardio/HIIT). Makan ringan (&lt;300 kcal): tunggu 30–40 menit.
+            </p>
+            <p className="rounded-lg bg-slate-100 p-2 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              Todo Makan &amp; Meal Prep: <em>Coming Soon</em> (sementara dinonaktifkan agar fokus pada pencatatan &amp; dampak nutrisi).
+            </p>
           </section>
         </div>
       )}
 
-      {/* SHEET CATAT MAKAN/MINUM */}
-      <BottomSheet
-        open={addSheetOpen}
-        onClose={() => setAddSheetOpen(false)}
-        title="Catat Makanan / Minuman"
-      >
-        <form onSubmit={handleSaveFoodLog} className="space-y-3">
-          <div className="grid grid-cols-3 gap-2">
-            <input
-              type="date"
-              value={logDate}
-              onChange={(e) => setLogDate(e.target.value)}
-              className="min-h-[40px] rounded-xl border border-slate-200 px-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-            <input
-              type="time"
-              value={logTime}
-              onChange={(e) => setLogTime(e.target.value)}
-              className="min-h-[40px] rounded-xl border border-slate-200 px-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-            <select
-              value={logSlot}
-              onChange={(e) => setLogSlot(e.target.value as MealSlot)}
-              className="min-h-[40px] rounded-xl border border-slate-200 px-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            >
-              {(Object.keys(SLOT_LABELS) as MealSlot[]).map((s) => (
-                <option key={s} value={s}>
-                  {SLOT_LABELS[s]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <select
-              value={selectedFoodId}
-              onChange={(e) => setSelectedFoodId(e.target.value)}
-              className="min-h-[42px] flex-1 rounded-xl border border-slate-200 px-2.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            >
-              {allCatalog.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name} ({f.calories} kcal)
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => setCustomSheetOpen(true)}
-              className="min-h-[42px] shrink-0 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold dark:border-slate-700"
-            >
-              + Menu
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Porsi:</span>
-            {[0.5, 1, 1.5, 2].map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setPortionMult(m)}
-                className={`min-h-[34px] flex-1 rounded-lg text-xs font-bold ${
-                  portionMult === m
-                    ? 'bg-emerald-600 text-white'
-                    : 'border border-slate-200 dark:border-slate-700'
-                }`}
-              >
-                {m}×
-              </button>
-            ))}
-          </div>
-
-          <input
-            type="text"
-            value={logNote}
-            onChange={(e) => setLogNote(e.target.value)}
-            placeholder="Catatan tambahan (opsional)"
-            className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
-
-          <button
-            type="submit"
-            className="min-h-[44px] w-full rounded-xl bg-emerald-600 text-sm font-bold text-white"
-          >
-            Simpan Asupan
-          </button>
-        </form>
-      </BottomSheet>
-
-      {/* SHEET MENU CUSTOM */}
+      {/* SHEET MENU CUSTOM / MANUAL */}
       <BottomSheet
         open={customSheetOpen}
         onClose={() => setCustomSheetOpen(false)}
-        title="Tambah Menu Custom"
+        title="Tambah Menu Manual"
       >
         <form onSubmit={handleSaveCustomFood} className="space-y-3">
           <input
             type="text"
             value={cfName}
             onChange={(e) => setCfName(e.target.value)}
-            placeholder="Nama makanan/minuman (mis. Soto Ayam)"
+            placeholder="Nama makanan/minuman (mis. Ketoprak 1 porsi)"
             className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />
           <div className="grid grid-cols-2 gap-2">
@@ -1001,7 +1350,7 @@ export function NutritionScreen() {
             type="submit"
             className="min-h-[44px] w-full rounded-xl bg-emerald-600 text-sm font-bold text-white"
           >
-            Simpan ke Katalog
+            Simpan ke Katalog Lokal
           </button>
         </form>
       </BottomSheet>
@@ -1041,59 +1390,6 @@ export function NutritionScreen() {
             </button>
           </div>
         )}
-      </BottomSheet>
-
-      {/* SHEET KIRIM TODO KE JADWAL */}
-      <BottomSheet
-        open={Boolean(scheduleTodoId)}
-        onClose={() => setScheduleTodoId(null)}
-        title="Jadwalkan Todo Nutrisi"
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!scheduleTodoId) return;
-            const res = sendNutritionTodoToPlanner(state, scheduleTodoId, {
-              mode: 'schedule',
-              date: schDate,
-              startTime: schStart,
-              endTime: schEnd
-            });
-            if (res.ok) {
-              setState(res.nutritionState);
-              setScheduleTodoId(null);
-              setToast('Dikirim ke Jadwal umum!');
-            }
-          }}
-          className="space-y-3"
-        >
-          <input
-            type="date"
-            value={schDate}
-            onChange={(e) => setSchDate(e.target.value)}
-            className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              type="time"
-              value={schStart}
-              onChange={(e) => setSchStart(e.target.value)}
-              className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-            <input
-              type="time"
-              value={schEnd}
-              onChange={(e) => setSchEnd(e.target.value)}
-              className="min-h-[42px] rounded-xl border border-slate-200 px-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-          </div>
-          <button
-            type="submit"
-            className="min-h-[44px] w-full rounded-xl bg-sky-600 text-sm font-bold text-white"
-          >
-            Kirim ke Jadwal Umum
-          </button>
-        </form>
       </BottomSheet>
     </div>
   );

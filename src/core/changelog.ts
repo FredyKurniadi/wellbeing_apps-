@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.2';
+export const APP_VERSION = '1.6.3';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.3',
+    date: '2026-12-29',
+    title: 'Open Food Facts API (Tanpa Akun), Checklist Makanan, Dampak Kurang/Lebih & Jeda Olahraga',
+    changes: [
+      'Menambahkan pencarian Open Food Facts API (scan barcode, kode barcode, & nama produk) gratis tanpa akun/API key di bagian atas modul Makanan & Minuman, lengkap dengan checklist multi-pilih & jam makan.',
+      'Memperluas Katalog Lokal Tanpa Merk (Sate Ayam, Soto, Gado-gado, Bakso, Nasi Goreng, Pecel Lele, Bubur Ayam, Es Teh Manis) di bawah pencarian API + form Input Manual.',
+      'Menambahkan tracker selisih target & sisa kuota batas aman, dampak kekurangan nutrisi, rekomendasi makan (ditambah vs dihindari), saran olahraga dari status nutrisi, serta auto-log saat menekan "Sudah" pada saran.',
+      'Menghubungkan jam & kalori makan terakhir ke modul Olahraga untuk menghitung jeda waktu aman sebelum latihan, mengubah input AI menjadi form terstruktur, dan menandai Todo Makan sebagai Coming Soon.'
+    ]
+  },
   {
     version: '1.6.2',
     date: '2026-12-28',

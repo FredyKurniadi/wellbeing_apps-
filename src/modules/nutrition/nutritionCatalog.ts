@@ -151,6 +151,126 @@ export const INDONESIAN_FOOD_CATALOG: FoodCatalogItem[] = [
     caffeineMg: 85,
     quality: 'moderate',
     cautionImpact: 'Aman dari kalori/gula, namun perhatikan kafein bila memiliki maag/GERD atau diminum sore-malam.'
+  },
+  // Makanan Lokal / Pinggir Jalan Tanpa Merk (Estimasi TKPI)
+  {
+    id: 'food_sate_ayam',
+    name: 'Sate Ayam + Bumbu Kacang (10 tusuk, tanpa nasi)',
+    defaultUnit: '10 tusuk',
+    calories: 360,
+    proteinGrams: 28,
+    carbsGrams: 14,
+    fatGrams: 21,
+    fiberGrams: 2,
+    sugarGrams: 7,
+    sodiumMg: 580,
+    caffeineMg: 0,
+    quality: 'moderate',
+    cautionImpact: 'Tinggi protein, namun bumbu kacang & kecap cukup padat kalori dan gula/garam.'
+  },
+  {
+    id: 'food_soto_ayam',
+    name: 'Soto Ayam Kuah Bening (1 mangkuk, tanpa nasi)',
+    defaultUnit: '1 mangkuk',
+    calories: 260,
+    proteinGrams: 19,
+    carbsGrams: 18,
+    fatGrams: 11,
+    fiberGrams: 1.5,
+    sugarGrams: 2,
+    sodiumMg: 720,
+    caffeineMg: 0,
+    quality: 'healthy'
+  },
+  {
+    id: 'food_gado_gado',
+    name: 'Gado-Gado / Pecel Sayur + Telur (1 porsi)',
+    defaultUnit: '1 porsi',
+    calories: 380,
+    proteinGrams: 15,
+    carbsGrams: 34,
+    fatGrams: 20,
+    fiberGrams: 6.5,
+    sugarGrams: 6,
+    sodiumMg: 490,
+    caffeineMg: 0,
+    quality: 'healthy'
+  },
+  {
+    id: 'food_bakso_kuah',
+    name: 'Bakso Sapi Kuah + Mie/Bihun (1 mangkuk)',
+    defaultUnit: '1 mangkuk',
+    calories: 370,
+    proteinGrams: 18,
+    carbsGrams: 40,
+    fatGrams: 14,
+    fiberGrams: 1.5,
+    sugarGrams: 2,
+    sodiumMg: 980,
+    caffeineMg: 0,
+    quality: 'moderate',
+    cautionImpact: 'Kuah bakso & penyedap umumnya tinggi natrium; kurangi kuah bila menjaga tekanan darah.'
+  },
+  {
+    id: 'food_nasi_goreng',
+    name: 'Nasi Goreng Telur Pinggir Jalan (1 piring)',
+    defaultUnit: '1 piring',
+    calories: 520,
+    proteinGrams: 15,
+    carbsGrams: 64,
+    fatGrams: 22,
+    fiberGrams: 2,
+    sugarGrams: 5,
+    sodiumMg: 920,
+    caffeineMg: 0,
+    isFriedOrHighSatFat: true,
+    quality: 'limit',
+    cautionImpact: 'Tinggi minyak, natrium kecap/bumbu, dan karbohidrat padat.'
+  },
+  {
+    id: 'food_pecel_lele',
+    name: 'Pecel Lele Goreng + Sambal & Lalapan (1 porsi)',
+    defaultUnit: '1 porsi',
+    calories: 340,
+    proteinGrams: 22,
+    carbsGrams: 10,
+    fatGrams: 23,
+    fiberGrams: 2.5,
+    sugarGrams: 3,
+    sodiumMg: 540,
+    caffeineMg: 0,
+    isFriedOrHighSatFat: true,
+    quality: 'moderate',
+    cautionImpact: 'Protein cukup baik, namun proses goreng deep-fry menambah lemak jenuh.'
+  },
+  {
+    id: 'food_bubur_ayam',
+    name: 'Bubur Ayam Lengkap (1 mangkuk)',
+    defaultUnit: '1 mangkuk',
+    calories: 340,
+    proteinGrams: 14,
+    carbsGrams: 48,
+    fatGrams: 10,
+    fiberGrams: 1,
+    sugarGrams: 2,
+    sodiumMg: 680,
+    caffeineMg: 0,
+    quality: 'moderate'
+  },
+  {
+    id: 'food_es_teh_manis',
+    name: 'Es Teh Manis Warung (1 gelas)',
+    defaultUnit: '1 gelas',
+    calories: 95,
+    proteinGrams: 0,
+    carbsGrams: 24,
+    fatGrams: 0,
+    fiberGrams: 0,
+    sugarGrams: 22,
+    sodiumMg: 10,
+    caffeineMg: 35,
+    quality: 'limit',
+    cautionImpact: 'Gula cair cepat diserap (~22g gula dalam 1 gelas); memicu lonjakan gula darah.'
   }
 ];
 
@@ -380,4 +500,243 @@ export function generateContextualRecommendationsAndAdherence(
   const percent = totalCount > 0 ? Math.round((fulfilledCount / totalCount) * 100) : 0;
 
   return { fulfilledCount, totalCount, percent, items: combined };
+}
+
+export interface TargetDiffMetric {
+  key: 'calories' | 'protein' | 'fiber' | 'water';
+  label: string;
+  unit: string;
+  consumed: number;
+  target: number;
+  /** Positif = masih kurang sekian; 0 atau negatif = target tercapai */
+  deficit: number;
+  percent: number;
+}
+
+export interface LimitDiffMetric {
+  key: 'sugar' | 'sodium' | 'caffeine' | 'limit_items';
+  label: string;
+  unit: string;
+  consumed: number;
+  limit: number;
+  /** Positif = masih boleh konsumsi sekian; negatif = sudah kelebihan sekian */
+  remaining: number;
+  percent: number;
+}
+
+export interface NutritionStatusAnalysis {
+  targetMetrics: TargetDiffMetric[];
+  limitMetrics: LimitDiffMetric[];
+  deficiencyImpacts: string[];
+  eatMoreRecommendations: Array<{ title: string; reason: string; suggestedFoodId: string }>;
+  avoidRecommendations: Array<{ title: string; reason: string }>;
+  exerciseAdjustments: string[];
+}
+
+export function analyzeNutritionStatusAndDeficits(
+  logs: FoodLogEntry[],
+  waterMl: number,
+  targets: DailyNutritionTargets,
+  profile: SharedProfileCore | null
+): NutritionStatusAnalysis {
+  const calories = Math.round(logs.reduce((s, l) => s + l.calories, 0));
+  const protein = Math.round(logs.reduce((s, l) => s + l.proteinGrams, 0));
+  const fiber = Math.round(logs.reduce((s, l) => s + l.fiberGrams, 0));
+  const sugar = Math.round(logs.reduce((s, l) => s + l.sugarGrams, 0));
+  const sodium = Math.round(logs.reduce((s, l) => s + l.sodiumMg, 0));
+  const caffeine = Math.round(logs.reduce((s, l) => s + l.caffeineMg, 0));
+  const limitCount = logs
+    .filter((l) => l.quality === 'limit')
+    .reduce((s, l) => s + l.portionMultiplier, 0);
+
+  const targetMetrics: TargetDiffMetric[] = [
+    {
+      key: 'calories',
+      label: 'Kalori',
+      unit: 'kcal',
+      consumed: calories,
+      target: targets.calories,
+      deficit: targets.calories - calories,
+      percent: Math.round((calories / Math.max(1, targets.calories)) * 100)
+    },
+    {
+      key: 'protein',
+      label: 'Protein',
+      unit: 'g',
+      consumed: protein,
+      target: targets.proteinGrams,
+      deficit: targets.proteinGrams - protein,
+      percent: Math.round((protein / Math.max(1, targets.proteinGrams)) * 100)
+    },
+    {
+      key: 'fiber',
+      label: 'Serat',
+      unit: 'g',
+      consumed: fiber,
+      target: targets.fiberGrams,
+      deficit: targets.fiberGrams - fiber,
+      percent: Math.round((fiber / Math.max(1, targets.fiberGrams)) * 100)
+    },
+    {
+      key: 'water',
+      label: 'Air Minum',
+      unit: 'ml',
+      consumed: waterMl,
+      target: targets.waterMl,
+      deficit: targets.waterMl - waterMl,
+      percent: Math.round((waterMl / Math.max(1, targets.waterMl)) * 100)
+    }
+  ];
+
+  const limitMetrics: LimitDiffMetric[] = [
+    {
+      key: 'sugar',
+      label: 'Gula Tambahan',
+      unit: 'g',
+      consumed: sugar,
+      limit: targets.maxSugarGrams,
+      remaining: targets.maxSugarGrams - sugar,
+      percent: Math.round((sugar / Math.max(1, targets.maxSugarGrams)) * 100)
+    },
+    {
+      key: 'sodium',
+      label: 'Natrium / Garam',
+      unit: 'mg',
+      consumed: sodium,
+      limit: targets.maxSodiumMg,
+      remaining: targets.maxSodiumMg - sodium,
+      percent: Math.round((sodium / Math.max(1, targets.maxSodiumMg)) * 100)
+    },
+    {
+      key: 'caffeine',
+      label: 'Kafein',
+      unit: 'mg',
+      consumed: caffeine,
+      limit: targets.maxCaffeineMg,
+      remaining: targets.maxCaffeineMg - caffeine,
+      percent: Math.round((caffeine / Math.max(1, targets.maxCaffeineMg)) * 100)
+    },
+    {
+      key: 'limit_items',
+      label: 'Menu "Perlu Dibatasi"',
+      unit: 'porsi',
+      consumed: limitCount,
+      limit: targets.maxLimitServings,
+      remaining: targets.maxLimitServings - limitCount,
+      percent: Math.round((limitCount / Math.max(1, targets.maxLimitServings)) * 100)
+    }
+  ];
+
+  const deficiencyImpacts: string[] = [];
+  const eatMoreRecommendations: Array<{
+    title: string;
+    reason: string;
+    suggestedFoodId: string;
+  }> = [];
+  const avoidRecommendations: Array<{ title: string; reason: string }> = [];
+  const exerciseAdjustments: string[] = [];
+
+  if (calories < targets.calories * 0.65) {
+    const gap = targets.calories - calories;
+    deficiencyImpacts.push(
+      `Energi masih kurang ${gap} kcal (${Math.round((calories / targets.calories) * 100)}%) — berisiko pusing, lemas, dan menurunkan konsentrasi.`
+    );
+    eatMoreRecommendations.push({
+      title: 'Tambah karbohidrat kompleks + lauk seimbang (Nasi / Gado-gado / Soto)',
+      reason: `Masih kurang ${gap} kcal untuk memenuhi energi dasar hari ini.`,
+      suggestedFoodId: 'food_gado_gado'
+    });
+  }
+
+  if (protein < targets.proteinGrams * 0.75) {
+    const gap = targets.proteinGrams - protein;
+    deficiencyImpacts.push(
+      `Protein kurang ${gap}g — memperlambat pemulihan otot, membuat cepat lapar kembali, dan menurunkan imunitas.`
+    );
+    eatMoreRecommendations.push({
+      title: 'Tambah Dada Ayam / Telur Rebus / Tempe-Tahu',
+      reason: `Butuh +${gap}g protein lagi menuju target ${targets.proteinGrams}g.`,
+      suggestedFoodId: 'food_dada_ayam'
+    });
+  }
+
+  if (fiber < targets.fiberGrams * 0.6) {
+    const gap = targets.fiberGrams - fiber;
+    deficiencyImpacts.push(
+      `Serat masih kurang ${gap}g — berisiko sembelit, pencernaan lambat, dan gula darah kurang stabil.`
+    );
+    eatMoreRecommendations.push({
+      title: 'Tambah Sayur Bening / Tumis Sayur atau Buah Segar',
+      reason: `Masih kurang ${gap}g serat dari target ${targets.fiberGrams}g.`,
+      suggestedFoodId: 'food_sayur_bening'
+    });
+  }
+
+  if (waterMl < targets.waterMl * 0.7) {
+    const gap = targets.waterMl - waterMl;
+    deficiencyImpacts.push(
+      `Cairan tubuh kurang ${gap} ml — dapat memicu sakit kepala ringan, kram otot, dan cepat lelah.`
+    );
+  }
+
+  // Kelebihan / mendekati batas -> tidak disarankan
+  if (sugar >= targets.maxSugarGrams * 0.8) {
+    avoidRecommendations.push({
+      title: 'Hindari minuman manis, es kopi susu gula aren, & kue manis',
+      reason:
+        sugar > targets.maxSugarGrams
+          ? `Gula sudah berlebih +${sugar - targets.maxSugarGrams}g dari batas.`
+          : `Sisa kuota gula tinggal ${targets.maxSugarGrams - sugar}g.`
+    });
+  }
+  if (sodium >= targets.maxSodiumMg * 0.8) {
+    avoidRecommendations.push({
+      title: 'Hindari mie instan, kuah berpenyedap tinggi, & makanan asin/gorengan',
+      reason:
+        sodium > targets.maxSodiumMg
+          ? `Natrium sudah berlebih +${sodium - targets.maxSodiumMg}mg.`
+          : `Sisa kuota natrium tinggal ${targets.maxSodiumMg - sodium}mg.`
+    });
+  }
+  if (caffeine >= targets.maxCaffeineMg * 0.8) {
+    avoidRecommendations.push({
+      title: 'Stop kopi/teh berkafein untuk sisa hari ini',
+      reason:
+        profile?.healthConditions.includes('maag_gerd')
+          ? 'Berisiko memicu asam lambung & mengganggu kualitas tidur.'
+          : 'Menjaga kualitas tidur malam & mencegah jantung berdebar.'
+    });
+  }
+
+  // Dampak ke olahraga berdasarkan status nutrisi
+  if (calories < targets.calories * 0.45 || waterMl < targets.waterMl * 0.45) {
+    exerciseAdjustments.push(
+      'Asupan energi/air masih sangat rendah (<45%): hindari olahraga berat (HIIT/beban maksimal). Pilih jalan santai atau peregangan ringan, dan isi nutrisi/air terlebih dahulu.'
+    );
+  } else if (protein < targets.proteinGrams * 0.5) {
+    exerciseAdjustments.push(
+      'Protein masih rendah (<50% target): jika ingin latihan beban hari ini, pastikan menambah 20–30g protein sesudah sesi agar otot pulih optimal.'
+    );
+  }
+
+  if (sugar > targets.maxSugarGrams || calories > targets.calories + 250) {
+    exerciseAdjustments.push(
+      'Asupan gula/kalori hari ini berlebih: disarankan jalan cepat atau bersepeda santai 20–35 menit (tetap perhatikan jeda setelah makan) untuk membantu menstabilkan gula darah.'
+    );
+  }
+
+  if (exerciseAdjustments.length === 0) {
+    exerciseAdjustments.push(
+      'Status nutrisi saat ini seimbang untuk mendukung latihan kekuatan maupun kardio sesuai jadwal Anda.'
+    );
+  }
+
+  return {
+    targetMetrics,
+    limitMetrics,
+    deficiencyImpacts,
+    eatMoreRecommendations,
+    avoidRecommendations,
+    exerciseAdjustments
+  };
 }

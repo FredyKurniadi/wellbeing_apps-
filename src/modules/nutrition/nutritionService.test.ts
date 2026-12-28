@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MemoryStorageAdapter } from '@shared/storage/storageAdapter';
 import type { SharedProfileCore } from '@shared/profile/profileService';
 import {
+  analyzeNutritionStatusAndDeficits,
   analyzeUnhealthyIntake,
   calculateDailyNutritionTargets,
   generateContextualRecommendationsAndAdherence,
@@ -15,8 +16,11 @@ import {
   calculateNutritionPeriodSummary,
   createEmptyNutritionState,
   deleteWaterIntake,
+  getLastMealWorkoutGap,
   getWaterIntakeForDate,
   logFoodFromCatalog,
+  logMultipleFoodsFromCatalog,
+  saveNutritionState,
   sendNutritionTodoToPlanner,
   toggleAiNutritionAdvice
 } from './nutritionService';
@@ -132,5 +136,54 @@ describe('nutritionService & deterministic analyzer', () => {
     expect(summary.daily.waterMl).toBe(2500);
     const afterDelWater = deleteWaterIntake(state, state.waterLogs[0].id);
     expect(getWaterIntakeForDate(afterDelWater, '2026-12-19')).toBe(0);
+  });
+
+  it('mencatat multi-makanan checklist, menghitung defisit/selisih, jeda olahraga, & auto-log saran AI', () => {
+    const storage = new MemoryStorageAdapter();
+    let state = createEmptyNutritionState();
+    const sate = INDONESIAN_FOOD_CATALOG.find((f) => f.id === 'food_sate_ayam')!;
+    const nasi = INDONESIAN_FOOD_CATALOG.find((f) => f.id === 'food_nasi_putih')!;
+
+    const multi = logMultipleFoodsFromCatalog(
+      state,
+      {
+        date: '2026-12-19',
+        time: '12:30',
+        slot: 'lunch',
+        selections: [
+          { item: sate, portionMultiplier: 1 },
+          { item: nasi, portionMultiplier: 1 }
+        ]
+      },
+      fixedNow
+    );
+    expect(multi.ok).toBe(true);
+    expect(multi.count).toBe(2);
+    state = multi.state;
+    saveNutritionState(state, storage);
+
+    // Jeda olahraga saat jam 13:00 (30 menit setelah makan berat >= 300 kcal)
+    const now13 = new Date(2026, 11, 19, 13, 0, 0);
+    const gap = getLastMealWorkoutGap('2026-12-19', storage, now13);
+    expect(gap.hasMealToday).toBe(true);
+    expect(gap.isHeavyMeal).toBe(true);
+    expect(gap.minutesSinceMeal).toBe(30);
+    expect(gap.recommendedCardioWaitMin).toBe(90);
+
+    // Analisis defisit & rekomendasi
+    const targets = calculateDailyNutritionTargets(sampleProfile, 0);
+    const analysis = analyzeNutritionStatusAndDeficits(state.foodLogs, 500, targets, sampleProfile);
+    expect(analysis.deficiencyImpacts.length).toBeGreaterThan(0);
+    expect(analysis.eatMoreRecommendations.length).toBeGreaterThan(0);
+
+    // Saat tekan "Sudah" pada saran AI, otomatis masuk ke foodLogs sehingga batas/dampak terupdate
+    const beforeCount = state.foodLogs.length;
+    state = addAiNutritionAdvices(
+      state,
+      [{ title: 'Pisang 1 buah', reason: 'Tambah serat', estimatedCalories: 95, estimatedSugarGrams: 14 }],
+      '2026-12-19'
+    );
+    state = toggleAiNutritionAdvice(state, state.aiAdviceItems[0].id, now13);
+    expect(state.foodLogs.length).toBe(beforeCount + 1);
   });
 });
