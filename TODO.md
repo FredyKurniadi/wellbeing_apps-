@@ -93,7 +93,7 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 - [ ] Pengingat Penulis: Setiap kali menambahkan bacaan rohani/traktat baru, selalu nyatakan sumber/gerejanya secara eksplisit.
 - [ ] Penyederhanaan & pengembangan lanjutan **Prompt Studio** (masih terasa rumit, perlu diringkas/disempurnakan lebih lanjut)
 - [x] **Akun Admin, Whitelist Pengguna Buku Terkunci, & Kotak Saran Anonim (`v1.9.0`):** Kotak saran terbuka tanpa login/email (nama opsional), Google OAuth real (tanpa demo) yang menolak/tidak menyimpan akun selain Admin & daftar email terdaftar, serta panel Admin kelola pengguna (`allowed_users`) untuk akses buku terkunci (`isLocked`).
-- [ ] **Konfigurasi Firebase Auth & Firestore + `VITE_ADMIN_EMAIL` di Vercel:** Buat project Firebase, aktifkan Google Sign-In & Firestore (`suggestions`, `allowed_users`), lalu isi `VITE_FIREBASE_*` dan `VITE_ADMIN_EMAIL` di Vercel Environment Variables.
+- [x] **Konfigurasi Firebase Auth & Firestore + `VITE_ADMIN_EMAIL` di Vercel (`wellbeing-hub-app-f4204`):** Google Sign-In aktif, `wellbeing-apps.vercel.app` masuk *Authorised domains*, Firestore rules (`suggestions`, `allowed_users`) terpasang, dan seluruh `VITE_FIREBASE_*` + `VITE_ADMIN_EMAIL` tersimpan di Vercel Environment Variables.
 - [ ] Modul: Evaluasi Pertemanan & Keluarga (insight awal sudah dicatat di `DESIGN.md`)
 - [ ] *Future Enhancement (Keuangan)*: Perhitungan inflasi, *Present Value* (PV), dan *Discounted Cash Flow* (DCF).
 - [ ] *Future Enhancement (Platform)*: Akun berbayar dengan integrasi AI otomatis serta sinkronisasi otomatis ke bank & smartwatch.
