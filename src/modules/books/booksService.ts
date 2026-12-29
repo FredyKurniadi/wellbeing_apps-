@@ -490,6 +490,7 @@ export function addBook(
     newCategoryName?: string;
     author?: string;
     tags?: string[];
+    isLocked?: boolean;
     pages: Array<Omit<BookPage, 'pageNumber'>>;
   },
   now: Date = new Date()
@@ -542,6 +543,7 @@ export function addBook(
     categoryId: targetCategoryId,
     author: input.author?.trim() || undefined,
     tags,
+    isLocked: input.isLocked || undefined,
     pages: validPages,
     createdAt: isoNow,
     updatedAt: isoNow

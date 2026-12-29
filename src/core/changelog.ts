@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.8.0';
+export const APP_VERSION = '1.9.0';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.9.0',
+    date: '2026-12-29',
+    title: 'Kotak Saran Tanpa Login, Whitelist Pengguna Admin, & Buku Terkunci',
+    changes: [
+      'Kotak Saran & Akun (AccountFeedbackModal.tsx + authAndFeedbackService.ts): Menghapus mode demo. Siapa pun kini dapat mengirim saran ke Admin tanpa login dan tanpa email (nama bersifat opsional / Anonim).',
+      'Login Google OAuth hanya menyimpan sesi untuk Admin dan email yang didaftarkan Admin; email lain yang mencoba login ditolak dan tidak disimpan.',
+      'Admin memiliki panel Kelola Pengguna (tambah/hapus email whitelist) yang membuka akses buku terkunci (isLocked) di Perpustakaan Buku, beserta migrasi backup v15 → v16.'
+    ]
+  },
   {
     version: '1.8.0',
     date: '2026-12-29',

@@ -125,7 +125,7 @@ function HubGuide() {
           Pengaturan <strong>Light / Dark Mode</strong>,{' '}
           <strong>Export / Import Data (JSON)</strong>, <strong>Inbox Notifikasi Update</strong>{' '}
           (ikon lonceng), <strong>Video Tutorial per Versi &amp; Donasi</strong>,{' '}
-          <strong>Akun (OAuth) &amp; Kotak Saran ke Admin</strong>, dan tombol{' '}
+          <strong>Kotak Saran (tanpa login) &amp; Akun Akses Khusus</strong>, dan tombol{' '}
           <strong>Reset Semua Data</strong> (dengan konfirmasi) tersedia langsung di Beranda.
         </li>
         <li>
@@ -702,6 +702,10 @@ function BooksGuide() {
           Gunakan tombol <strong>+ Kategori</strong> dan <strong>+ Buku</strong> untuk menambah
           kategori atau buku baru (pisahkan antar halaman dengan <code>---</code>). Kategori kosong
           dapat dihapus kapan saja.
+        </li>
+        <li>
+          Buku bertanda <strong>Terkunci</strong> hanya dapat dibuka oleh Admin atau email Google
+          yang telah didaftarkan Admin melalui panel <em>Kelola Pengguna</em>.
         </li>
       </ul>
     </section>

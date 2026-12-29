@@ -5,11 +5,17 @@ import {
   ChevronLeft,
   ChevronRight,
   FolderPlus,
+  Lock,
   Plus,
   Search,
   Trash2,
   X
 } from 'lucide-react';
+import {
+  isFirebaseConfigured,
+  subscribeFirebaseAuth,
+  type AuthUserSession
+} from '@core/authAndFeedbackService';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ChristianReadingDisclaimer } from '@shared/ui/ChristianReadingDisclaimer';
 import { EmptyState } from '@shared/ui/EmptyState';
@@ -39,9 +45,20 @@ export function BooksScreen() {
   const [bookTitle, setBookTitle] = useState('');
   const [bookAuthor, setBookAuthor] = useState('');
   const [bookTags, setBookTags] = useState('');
+  const [bookIsLocked, setBookIsLocked] = useState(false);
   const [bookCatId, setBookCatId] = useState(state.categories[0]?.id ?? 'bkat_penginjilan');
   const [bookNewCat, setBookNewCat] = useState('');
   const [bookRawPages, setBookRawPages] = useState('');
+  const [authSession, setAuthSession] = useState<AuthUserSession | null>(null);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    return subscribeFirebaseAuth((s) => setAuthSession(s));
+  }, []);
+
+  const canOpenLockedBooks = Boolean(
+    authSession && (authSession.isAdmin || authSession.isWhitelisted)
+  );
 
   const [addCatOpen, setAddCatOpen] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -96,6 +113,7 @@ export function BooksScreen() {
       title: bookTitle,
       author: bookAuthor,
       tags: parsedTags.length > 0 ? parsedTags : undefined,
+      isLocked: bookIsLocked,
       categoryId: bookCatId === '__new__' ? undefined : bookCatId,
       newCategoryName: bookCatId === '__new__' ? bookNewCat : undefined,
       pages
@@ -109,6 +127,7 @@ export function BooksScreen() {
     setBookTitle('');
     setBookAuthor('');
     setBookTags('');
+    setBookIsLocked(false);
     setBookRawPages('');
     setBookNewCat('');
     setToast('Buku ditambahkan ke perpustakaan!');
@@ -390,20 +409,34 @@ export function BooksScreen() {
         />
       ) : (
         <div className="space-y-2">
-          {filteredBooks.map((book) => (
+          {filteredBooks.map((book) => {
+            const lockedOut = Boolean(book.isLocked && !canOpenLockedBooks);
+            return (
             <button
               key={book.id}
               type="button"
               onClick={() => {
+                if (lockedOut) {
+                  setToast('Buku terkunci. Login dengan email terdaftar di menu Akun & Kotak Saran.');
+                  return;
+                }
                 setActiveBook(book);
                 setPageIdx(0);
               }}
               className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left transition-colors active:bg-slate-50 dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="min-w-0 flex-1">
-                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
-                  {getCategoryName(book.categoryId)}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                    {getCategoryName(book.categoryId)}
+                  </span>
+                  {book.isLocked && (
+                    <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                      <Lock className="h-2.5 w-2.5" />
+                      <span>{lockedOut ? 'Terkunci' : 'Akses Khusus'}</span>
+                    </span>
+                  )}
+                </div>
                 <h3 className="mt-1 text-sm font-extrabold text-slate-900 dark:text-white">
                   {book.title}
                 </h3>
@@ -425,7 +458,8 @@ export function BooksScreen() {
               </div>
               <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -517,6 +551,17 @@ export function BooksScreen() {
             placeholder="Tag (opsional, pisahkan koma — otomatis dibuat jika kosong)"
             className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           />
+          {authSession?.isAdmin && (
+            <label className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] font-semibold text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-amber-200">
+              <input
+                type="checkbox"
+                checked={bookIsLocked}
+                onChange={(e) => setBookIsLocked(e.target.checked)}
+                className="h-4 w-4 rounded"
+              />
+              <span>Kunci Buku (Hanya untuk Admin &amp; email terdaftar)</span>
+            </label>
+          )}
           <div>
             <label className="mb-1 block text-[10px] text-slate-500">
               Isi Buku (pisahkan antar halaman dengan baris <code>---</code>):

@@ -347,9 +347,9 @@ Status rancangan bagian ini **`[ACCEPTED]`** (pondasi aplikasi telah diimplement
 
 ## 13. Rancangan Akun Admin & Pengguna, Kotak Saran ke Admin, & Hak Akses Khusus
 
-- **Autentikasi Akun Admin & Pengguna (OAuth / SSO) `[ACCEPTED]`:**
-  - Menggunakan Firebase Auth (Google OAuth) dengan mode fallback lokal (`AccountFeedbackModal.tsx` + `authAndFeedbackService.ts`). Admin dikenali melalui `VITE_ADMIN_EMAIL` / `VITE_ADMIN_EMAIL_HASH` di environment Vercel (tanpa menyimpan email pribadi di GitHub); email lainnya otomatis berstatus Pengguna.
-- **Kotak Saran ke Admin `[ACCEPTED]`:**
-  - Pengguna yang login dapat mengirimkan saran, masukan, atau laporan bug langsung ke Admin (tersimpan di Firestore `suggestions` / cache lokal) tanpa mengekspos kontak pribadi Admin ke publik. Admin dapat meninjau, mengubah status, dan menghapus saran masuk.
-- **Hak Akses Khusus (*Role / Permission* per Pengguna) `[PENDING]`:**
-  - Rencana lanjutan untuk memberikan hak akses khusus kepada pengguna tertentu (misalnya membuka akses buku khusus). *(Belum dikerjakan.)*
+- **Autentikasi Akun Admin & Whitelist Pengguna Khusus (Google OAuth) `[ACCEPTED]`:**
+  - Menggunakan Firebase Auth (Google OAuth) tanpa mode demo. Admin dikenali melalui `VITE_ADMIN_EMAIL` / `VITE_ADMIN_EMAIL_HASH` di environment Vercel (tanpa menyimpan email pribadi di GitHub).
+  - Selain Admin, siapa pun dapat mencoba login dengan email Google, namun jika email tersebut belum didaftarkan oleh Admin di daftar **Kelola Pengguna** (`allowed_users`), akun tidak dibuat dan tidak disimpan.
+  - Admin dapat menambah atau menghapus daftar email pengguna khusus tersebut untuk membuka buku-buku terkunci (`isLocked`) di Perpustakaan Buku.
+- **Kotak Saran ke Admin (Tanpa Login & Tanpa Email) `[ACCEPTED]`:**
+  - Siapa saja dapat mengirim saran, masukan, atau laporan bug ke Admin tanpa perlu login atau mengisi email (tersedia input nama opsional, default `Anonim`). Hanya Admin yang dapat melihat daftar saran masuk, mengubah status, dan menghapusnya.

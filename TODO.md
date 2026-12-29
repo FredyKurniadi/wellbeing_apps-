@@ -92,9 +92,8 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 - [x] Menulis konten **Argumen & Bukti Kebenaran Alkitab** di modul Baca Alkitab (tab *Argumen & Bukti*, terverifikasi dengan referensi sejarah, manuskrip, & arkeologi kredibel) & menyimpannya di Perpustakaan Buku.
 - [ ] Pengingat Penulis: Setiap kali menambahkan bacaan rohani/traktat baru, selalu nyatakan sumber/gerejanya secara eksplisit.
 - [ ] Penyederhanaan & pengembangan lanjutan **Prompt Studio** (masih terasa rumit, perlu diringkas/disempurnakan lebih lanjut)
-- [x] **Akun Admin & Pengguna + Kotak Saran (`v1.8.0`):** Autentikasi Google OAuth (Firebase Auth + fallback demo lokal) & **Kotak Saran ke Admin** (`AccountFeedbackModal.tsx` + `authAndFeedbackService.ts`; email Admin diatur via `VITE_ADMIN_EMAIL` di Vercel agar tidak muncul di GitHub).
-- [ ] **Konfigurasi Firebase Auth & Firestore (Opsional di Vercel):** Buat project Firebase, aktifkan Google Sign-In & Firestore `suggestions`, lalu isi `VITE_FIREBASE_*` dan `VITE_ADMIN_EMAIL` di Vercel Environment Variables.
-- [ ] **Hak Akses Khusus (`[PENDING]` di `DESIGN.md`):** Pemberian izin khusus per pengguna (mis. buku khusus pengguna tertentu) — dikerjakan nanti.
+- [x] **Akun Admin, Whitelist Pengguna Buku Terkunci, & Kotak Saran Anonim (`v1.9.0`):** Kotak saran terbuka tanpa login/email (nama opsional), Google OAuth real (tanpa demo) yang menolak/tidak menyimpan akun selain Admin & daftar email terdaftar, serta panel Admin kelola pengguna (`allowed_users`) untuk akses buku terkunci (`isLocked`).
+- [ ] **Konfigurasi Firebase Auth & Firestore + `VITE_ADMIN_EMAIL` di Vercel:** Buat project Firebase, aktifkan Google Sign-In & Firestore (`suggestions`, `allowed_users`), lalu isi `VITE_FIREBASE_*` dan `VITE_ADMIN_EMAIL` di Vercel Environment Variables.
 - [ ] Modul: Evaluasi Pertemanan & Keluarga (insight awal sudah dicatat di `DESIGN.md`)
 - [ ] *Future Enhancement (Keuangan)*: Perhitungan inflasi, *Present Value* (PV), dan *Discounted Cash Flow* (DCF).
 - [ ] *Future Enhancement (Platform)*: Akun berbayar dengan integrasi AI otomatis serta sinkronisasi otomatis ke bank & smartwatch.

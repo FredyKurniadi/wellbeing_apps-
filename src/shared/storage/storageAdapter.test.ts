@@ -191,4 +191,17 @@ describe('storageAdapter', () => {
     const fb = storage.getItem<unknown[]>('wellbeing_feedback_v1', []);
     expect(Array.isArray(fb)).toBe(true);
   });
+
+  it('memigrasikan backup v15 ke v16 (wellbeing_allowed_users_v1) dengan aman', () => {
+    const v15Backup = JSON.stringify({
+      version: 15,
+      data: {
+        wellbeing_allowed_users_v1: 'invalid'
+      }
+    });
+    const storage = new MemoryStorageAdapter();
+    importAllAppData(v15Backup, storage);
+    const allowed = storage.getItem<unknown[]>('wellbeing_allowed_users_v1', []);
+    expect(Array.isArray(allowed)).toBe(true);
+  });
 });

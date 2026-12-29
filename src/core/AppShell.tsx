@@ -27,7 +27,6 @@ import { appModuleRegistry, type FeatureModule } from '@core/moduleRegistry';
 import { AccountFeedbackModal } from '@core/AccountFeedbackModal';
 import {
   isFirebaseConfigured,
-  loadDemoSession,
   subscribeFirebaseAuth,
   type AuthUserSession
 } from '@core/authAndFeedbackService';
@@ -105,9 +104,7 @@ export function AppShell() {
   const [inboxChecking, setInboxChecking] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [authSession, setAuthSession] = useState<AuthUserSession | null>(() =>
-    isFirebaseConfigured() ? null : loadDemoSession()
-  );
+  const [authSession, setAuthSession] = useState<AuthUserSession | null>(null);
   const unreadInboxCount = countUnreadInbox(inboxState);
 
   useEffect(() => {
@@ -1068,8 +1065,8 @@ function HubView({
             <MessageSquarePlus className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             <span>
               {authSession
-                ? `Akun (${authSession.isAdmin ? 'Admin' : 'Pengguna'}) & Kotak Saran`
-                : 'Akun (OAuth) & Kotak Saran ke Admin'}
+                ? `Akun (${authSession.isAdmin ? 'Admin' : 'Akses Khusus'}) & Kotak Saran`
+                : 'Kotak Saran & Akun Akses Khusus'}
             </span>
           </button>
         </div>

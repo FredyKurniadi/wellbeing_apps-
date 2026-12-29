@@ -25,15 +25,14 @@ import { generateId } from '@shared/categories/categoryService';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
 
 export const FEEDBACK_STORAGE_KEY = 'wellbeing_feedback_v1';
-export const DEMO_USER_STORAGE_KEY = 'wellbeing_demo_account_v1';
+export const ALLOWED_USERS_STORAGE_KEY = 'wellbeing_allowed_users_v1';
 
 export type FeedbackCategory = 'feature' | 'improvement' | 'bug' | 'general';
 export type FeedbackStatus = 'new' | 'reviewed' | 'done';
 
 export interface FeedbackItem {
   id: string;
-  userId: string;
-  userName: string;
+  senderName: string;
   category: FeedbackCategory;
   title: string;
   message: string;
@@ -41,12 +40,19 @@ export interface FeedbackItem {
   createdAt: string;
 }
 
+export interface AllowedUserEmail {
+  id: string;
+  email: string;
+  note?: string;
+  addedAt: string;
+}
+
 export interface AuthUserSession {
   uid: string;
   displayName: string;
   email: string;
   isAdmin: boolean;
-  mode: 'firebase' | 'demo';
+  isWhitelisted: boolean;
 }
 
 export function isFirebaseConfigured(): boolean {
@@ -113,6 +119,142 @@ export async function isAdminEmail(
   return false;
 }
 
+export function loadLocalAllowedUsers(
+  storage: StorageAdapter = defaultStorage
+): AllowedUserEmail[] {
+  const saved = storage.getItem<AllowedUserEmail[] | null>(
+    ALLOWED_USERS_STORAGE_KEY,
+    null
+  );
+  return Array.isArray(saved) ? saved : [];
+}
+
+export function saveLocalAllowedUsers(
+  items: AllowedUserEmail[],
+  storage: StorageAdapter = defaultStorage
+): void {
+  storage.setItem(ALLOWED_USERS_STORAGE_KEY, items);
+}
+
+export async function loadAllowedUsers(
+  storage: StorageAdapter = defaultStorage
+): Promise<AllowedUserEmail[]> {
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      const snap = await getDocs(
+        query(collection(services.db, 'allowed_users'), orderBy('addedAt', 'desc'))
+      );
+      const list = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          email: String(data.email ?? '').toLowerCase(),
+          note: data.note ? String(data.note) : undefined,
+          addedAt: String(data.addedAt ?? '')
+        };
+      });
+      saveLocalAllowedUsers(list, storage);
+      return list;
+    } catch {
+      return loadLocalAllowedUsers(storage);
+    }
+  }
+  return loadLocalAllowedUsers(storage);
+}
+
+export async function isEmailWhitelisted(
+  email?: string | null,
+  storage: StorageAdapter = defaultStorage
+): Promise<boolean> {
+  const normalized = (email ?? '').trim().toLowerCase();
+  if (!normalized) return false;
+
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      const q = query(
+        collection(services.db, 'allowed_users'),
+        where('email', '==', normalized)
+      );
+      const snap = await getDocs(q);
+      if (!snap.empty) return true;
+    } catch {
+      // Fallback ke cache lokal jika offline
+    }
+  }
+
+  return loadLocalAllowedUsers(storage).some(
+    (u) => u.email.trim().toLowerCase() === normalized
+  );
+}
+
+export async function addAllowedUserEmail(
+  emailInput: string,
+  note?: string,
+  storage: StorageAdapter = defaultStorage
+): Promise<{ ok: boolean; item?: AllowedUserEmail; error?: string }> {
+  const email = emailInput.trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return { ok: false, error: 'Masukkan alamat email yang valid.' };
+  }
+
+  const existing = await loadAllowedUsers(storage);
+  if (existing.some((u) => u.email.toLowerCase() === email)) {
+    return { ok: false, error: 'Email tersebut sudah ada di daftar pengguna.' };
+  }
+
+  const addedAt = new Date().toISOString();
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      const ref = await addDoc(collection(services.db, 'allowed_users'), {
+        email,
+        note: note?.trim() || '',
+        addedAt
+      });
+      const item: AllowedUserEmail = {
+        id: ref.id,
+        email,
+        note: note?.trim() || undefined,
+        addedAt
+      };
+      saveLocalAllowedUsers([item, ...existing], storage);
+      return { ok: true, item };
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Gagal menyimpan email pengguna.'
+      };
+    }
+  }
+
+  const item: AllowedUserEmail = {
+    id: generateId('usr'),
+    email,
+    note: note?.trim() || undefined,
+    addedAt
+  };
+  saveLocalAllowedUsers([item, ...existing], storage);
+  return { ok: true, item };
+}
+
+export async function removeAllowedUserEmail(
+  id: string,
+  storage: StorageAdapter = defaultStorage
+): Promise<void> {
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      await deleteDoc(doc(services.db, 'allowed_users', id));
+    } catch {
+      // Tetap hapus dari cache lokal
+    }
+  }
+  const next = loadLocalAllowedUsers(storage).filter((u) => u.id !== id);
+  saveLocalAllowedUsers(next, storage);
+}
+
 export function loadLocalFeedbacks(
   storage: StorageAdapter = defaultStorage
 ): FeedbackItem[] {
@@ -127,23 +269,6 @@ export function saveLocalFeedbacks(
   storage.setItem(FEEDBACK_STORAGE_KEY, items);
 }
 
-export function loadDemoSession(
-  storage: StorageAdapter = defaultStorage
-): AuthUserSession | null {
-  return storage.getItem<AuthUserSession | null>(DEMO_USER_STORAGE_KEY, null);
-}
-
-export function saveDemoSession(
-  session: AuthUserSession | null,
-  storage: StorageAdapter = defaultStorage
-): void {
-  if (!session) {
-    storage.removeItem(DEMO_USER_STORAGE_KEY);
-  } else {
-    storage.setItem(DEMO_USER_STORAGE_KEY, session);
-  }
-}
-
 export function subscribeFirebaseAuth(
   callback: (session: AuthUserSession | null) => void
 ): () => void {
@@ -154,43 +279,66 @@ export function subscribeFirebaseAuth(
       callback(null);
       return;
     }
-    void isAdminEmail(user.email).then((isAdmin) => {
+    const email = user.email;
+    void (async () => {
+      const admin = await isAdminEmail(email);
+      const whitelisted = admin ? true : await isEmailWhitelisted(email);
+      if (!admin && !whitelisted) {
+        // Selain Admin & email terdaftar, tidak dapat membuat/menyimpan akun
+        await signOut(services.auth);
+        callback(null);
+        return;
+      }
       callback({
         uid: user.uid,
-        displayName: user.displayName || user.email || 'Pengguna',
-        email: user.email ?? '',
-        isAdmin,
-        mode: 'firebase'
+        displayName: user.displayName || email,
+        email,
+        isAdmin: admin,
+        isWhitelisted: whitelisted
       });
-    });
+    })();
   });
 }
 
 export async function signInWithGoogleOAuth(): Promise<{
   ok: boolean;
   session?: AuthUserSession;
+  rejectedUnauthorized?: boolean;
   error?: string;
 }> {
   const services = getFirebaseServices();
   if (!services) {
     return {
       ok: false,
-      error: 'Firebase OAuth belum dikonfigurasi pada environment Vercel.'
+      error:
+        'Firebase OAuth belum dikonfigurasi di Vercel (`VITE_FIREBASE_*` & `VITE_ADMIN_EMAIL`).'
     };
   }
   try {
     const provider = new GoogleAuthProvider();
     const cred = await signInWithPopup(services.auth, provider);
     const email = cred.user.email ?? '';
-    const isAdmin = await isAdminEmail(email);
+    const admin = await isAdminEmail(email);
+    const whitelisted = admin ? true : await isEmailWhitelisted(email);
+
+    if (!admin && !whitelisted) {
+      await signOut(services.auth);
+      return {
+        ok: false,
+        rejectedUnauthorized: true,
+        error:
+          'Email Anda belum didaftarkan oleh Admin. Akun tidak dibuat & tidak disimpan, dan buku terkunci tetap tidak dapat dibuka.'
+      };
+    }
+
     return {
       ok: true,
       session: {
         uid: cred.user.uid,
-        displayName: cred.user.displayName || email || 'Pengguna',
+        displayName: cred.user.displayName || email,
         email,
-        isAdmin,
-        mode: 'firebase'
+        isAdmin: admin,
+        isWhitelisted: whitelisted
       }
     };
   } catch (err) {
@@ -201,19 +349,23 @@ export async function signInWithGoogleOAuth(): Promise<{
   }
 }
 
-export async function signOutAccount(
-  storage: StorageAdapter = defaultStorage
-): Promise<void> {
-  saveDemoSession(null, storage);
+export async function signOutAccount(): Promise<void> {
   const services = getFirebaseServices();
   if (services) {
     await signOut(services.auth);
   }
 }
 
-export async function submitFeedbackItem(
-  session: AuthUserSession,
-  input: { category: FeedbackCategory; title: string; message: string },
+/**
+ * Mengirim saran ke Admin TANPA perlu login atau email. Nama bersifat opsional.
+ */
+export async function submitPublicFeedback(
+  input: {
+    senderName?: string;
+    category: FeedbackCategory;
+    title: string;
+    message: string;
+  },
   storage: StorageAdapter = defaultStorage
 ): Promise<{ ok: boolean; item?: FeedbackItem; error?: string }> {
   const title = input.title.trim();
@@ -221,15 +373,14 @@ export async function submitFeedbackItem(
   if (!title || !message) {
     return { ok: false, error: 'Judul dan isi saran wajib diisi.' };
   }
-
+  const senderName = input.senderName?.trim() || 'Anonim';
   const createdAt = new Date().toISOString();
   const services = getFirebaseServices();
 
-  if (services && session.mode === 'firebase') {
+  if (services) {
     try {
       const ref = await addDoc(collection(services.db, 'suggestions'), {
-        userId: session.uid,
-        userName: session.displayName,
+        senderName,
         category: input.category,
         title,
         message,
@@ -240,8 +391,7 @@ export async function submitFeedbackItem(
         ok: true,
         item: {
           id: ref.id,
-          userId: session.uid,
-          userName: session.displayName,
+          senderName,
           category: input.category,
           title,
           message,
@@ -259,8 +409,7 @@ export async function submitFeedbackItem(
 
   const localItem: FeedbackItem = {
     id: generateId('fb'),
-    userId: session.uid,
-    userName: session.displayName,
+    senderName,
     category: input.category,
     title,
     message,
@@ -272,24 +421,20 @@ export async function submitFeedbackItem(
   return { ok: true, item: localItem };
 }
 
-export async function loadFeedbacksForSession(
-  session: AuthUserSession,
+export async function loadAdminFeedbacks(
   storage: StorageAdapter = defaultStorage
 ): Promise<FeedbackItem[]> {
   const services = getFirebaseServices();
-  if (services && session.mode === 'firebase') {
+  if (services) {
     try {
-      const col = collection(services.db, 'suggestions');
-      const q = session.isAdmin
-        ? query(col, orderBy('createdAt', 'desc'))
-        : query(col, where('userId', '==', session.uid), orderBy('createdAt', 'desc'));
-      const snap = await getDocs(q);
+      const snap = await getDocs(
+        query(collection(services.db, 'suggestions'), orderBy('createdAt', 'desc'))
+      );
       return snap.docs.map((d) => {
         const data = d.data();
         return {
           id: d.id,
-          userId: String(data.userId ?? ''),
-          userName: String(data.userName ?? 'Pengguna'),
+          senderName: String(data.senderName ?? 'Anonim'),
           category: (data.category as FeedbackCategory) ?? 'general',
           title: String(data.title ?? ''),
           message: String(data.message ?? ''),
@@ -298,24 +443,24 @@ export async function loadFeedbacksForSession(
         };
       });
     } catch {
-      return [];
+      return loadLocalFeedbacks(storage);
     }
   }
-
-  const local = loadLocalFeedbacks(storage);
-  return session.isAdmin ? local : local.filter((item) => item.userId === session.uid);
+  return loadLocalFeedbacks(storage);
 }
 
 export async function updateFeedbackStatus(
   id: string,
   status: FeedbackStatus,
-  mode: 'firebase' | 'demo',
   storage: StorageAdapter = defaultStorage
 ): Promise<void> {
   const services = getFirebaseServices();
-  if (services && mode === 'firebase') {
-    await updateDoc(doc(services.db, 'suggestions', id), { status });
-    return;
+  if (services) {
+    try {
+      await updateDoc(doc(services.db, 'suggestions', id), { status });
+    } catch {
+      // Fallback ke lokal
+    }
   }
   const items = loadLocalFeedbacks(storage).map((it) =>
     it.id === id ? { ...it, status } : it
@@ -325,13 +470,15 @@ export async function updateFeedbackStatus(
 
 export async function deleteFeedbackItem(
   id: string,
-  mode: 'firebase' | 'demo',
   storage: StorageAdapter = defaultStorage
 ): Promise<void> {
   const services = getFirebaseServices();
-  if (services && mode === 'firebase') {
-    await deleteDoc(doc(services.db, 'suggestions', id));
-    return;
+  if (services) {
+    try {
+      await deleteDoc(doc(services.db, 'suggestions', id));
+    } catch {
+      // Fallback ke lokal
+    }
   }
   const items = loadLocalFeedbacks(storage).filter((it) => it.id !== id);
   saveLocalFeedbacks(items, storage);
