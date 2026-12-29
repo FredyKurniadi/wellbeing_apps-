@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.14';
+export const APP_VERSION = '1.10.15';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.15',
+    date: '2026-12-30',
+    title: 'Perjelas Kontras & Hal yang Tidak Diajarkan Gereja Direktori di Buku Perpustakaan',
+    changes: [
+      'Memperjelas di halaman akhir buku Bukti Injil dan Perbandingan Al-Quran & Injil (serta tab Argumen & Bukti) bagian mana yang bertentangan atau tidak diajarkan oleh 5 gereja spesifik di direktori Bandung (GRII, GKI Maulana Yusuf, GII Hok Im Tong, HKBP Bandung, GBI Sukawarna).'
+    ]
+  },
   {
     version: '1.10.14',
     date: '2026-12-30',
