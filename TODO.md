@@ -103,7 +103,8 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 ---
 
 ## Catatan Operasional: Lokasi Kredensial Lokal (Aman, Tidak di Repo)
-- Kredensial Trakteer (`wellbeinghub`) disimpan secara lokal di **Windows Credential Manager** pada laptop pemilik:
+- **Password Trakteer (`wellbeinghub`):** Tersimpan di **Google Password Manager** (Chrome).
+- **Kode PIN / Recovery Trakteer (`wellbeinghub`):** Tersimpan secara lokal di **Windows Credential Manager** pada laptop pemilik:
   1. Tekan **Start** → ketik **`Credential Manager`** (Pengelola Kredensial) → buka.
-  2. Pilih **Windows Credentials** → **Generic Credentials** → **`Trakteer_WellbeingHub`** (User: `wellbeinghub`).
+  2. Pilih **Windows Credentials** → **Generic Credentials** → **`Trakteer_PIN_Or_Recovery_WellbeingHub`** (User: `wellbeinghub`).
   3. Klik **Show** di bagian Password (memerlukan **PIN / Password login Windows**).
