@@ -295,10 +295,11 @@ function BibleGuide() {
           singkat beserta link sumber.
         </li>
         <li>
-          <strong>Tab Argumen &amp; Bukti (Draft):</strong> Berada setelah tab{' '}
-          <em>Panduan</em> untuk menampung kajian bukti historis, arkeologi, manuskrip, dan
-          apologetika kebenaran Alkitab (status saat ini: belum selesai; setiap penambahan konten
-          wajib mencantumkan sumber yang kredibel).
+          <strong>Tab Argumen &amp; Bukti:</strong> Berada setelah tab <em>Panduan</em>, berisi
+          kajian sejarah, manuskrip (Papirus 46, Papirus 75, Gulungan Yesaya Qumran 1QIsaᵃ),
+          arkeologi (Sir William Ramsay &amp; prasasti Tesalonika), serta argumen kebangkitan
+          Kristus (1 Korintus 15, Lukas 1:1–4, Yosefus, 1 Klemens 5) lengkap dengan daftar
+          referensinya.
         </li>
         <li>
           <strong>Tab Progres (Target, Hutang, &amp; Point):</strong> Atur jam baca harian dan
@@ -676,8 +677,9 @@ function BooksGuide() {
       <ul className="list-disc space-y-1.5 pl-4">
         <li>
           Tampilan awal menampilkan daftar <strong>Judul Buku</strong> per kategori (termasuk
-          buku bawaan <strong>BAGAIMANAKAN NASIBKU?</strong>, <strong>APA ITU WAKTU?</strong>,
-          dan <strong>Siapa Bilang Saya Orang Berdosa?</strong>).
+          buku bawaan <strong>BAGAIMANAKAN NASIBKU?</strong>, <strong>APA ITU WAKTU?</strong>,{' '}
+          <strong>Siapa Bilang Saya Orang Berdosa?</strong>, dan{' '}
+          <strong>Argumen &amp; Bukti Sejarah Kebenaran Injil Keselamatan</strong>).
         </li>
         <li>
           Gunakan kolom pencarian atau chip <strong>Tag</strong> untuk mencari buku berdasarkan{' '}

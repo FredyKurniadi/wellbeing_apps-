@@ -4,6 +4,7 @@ import {
   addBook,
   addBooksCategory,
   BUILTIN_EVANGELISM_BOOK,
+  BUILTIN_GOSPEL_EVIDENCE_BOOK,
   BUILTIN_SINNER_TRACT_BOOK,
   BUILTIN_TIME_TRACT_BOOK,
   createInitialBooksState,
@@ -32,6 +33,12 @@ describe('booksService', () => {
     expect(sinnerBook?.title).toBe('Siapa Bilang Saya Orang Berdosa?');
     expect(sinnerBook?.tags).toContain('dosa');
     expect(sinnerBook?.tags).toContain('grii');
+
+    const evidenceBook = state.items.find(
+      (b) => b.id === BUILTIN_GOSPEL_EVIDENCE_BOOK.id
+    );
+    expect(evidenceBook?.title).toContain('Argumen & Bukti');
+    expect(evidenceBook?.tags).toContain('arkeologi');
   });
 
   it('menambah kategori & buku baru serta melindungi kategori yang masih berisi buku', () => {

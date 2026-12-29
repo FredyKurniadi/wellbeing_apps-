@@ -5,6 +5,11 @@ import {
   type Category
 } from '@shared/categories/categoryService';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
+import {
+  GOSPEL_EVIDENCE_INTRO,
+  GOSPEL_EVIDENCE_SECTIONS,
+  GOSPEL_EVIDENCE_TITLE
+} from '@modules/bible_study/gospelEvidence';
 import type { BookItem, BookPage, BooksState } from './types';
 
 export const BOOKS_STORAGE_KEY = 'books_v1';
@@ -212,13 +217,52 @@ export const BUILTIN_SINNER_TRACT_BOOK: BookItem = {
   ]
 };
 
+export const BUILTIN_GOSPEL_EVIDENCE_BOOK: BookItem = {
+  id: 'book_argumen_bukti_injil',
+  title: GOSPEL_EVIDENCE_TITLE,
+  categoryId: 'bkat_penginjilan',
+  author: 'Kajian Sejarah, Manuskrip, & Arkeologi Terverifikasi',
+  tags: [
+    'apologetika',
+    'sejarah',
+    'manuskrip',
+    'arkeologi',
+    'kebangkitan',
+    'lukas',
+    'p46',
+    'p75',
+    'injil',
+    'alkitab'
+  ],
+  isBuiltIn: true,
+  createdAt: '2026-12-29T00:00:00.000Z',
+  updatedAt: '2026-12-29T00:00:00.000Z',
+  pages: [
+    {
+      pageNumber: 1,
+      header: 'PENGANTAR KAJIAN BUKTI INJIL',
+      title: GOSPEL_EVIDENCE_TITLE,
+      content: GOSPEL_EVIDENCE_INTRO
+    },
+    ...GOSPEL_EVIDENCE_SECTIONS.map((sec, idx) => ({
+      pageNumber: idx + 2,
+      title: sec.heading,
+      content: sec.body,
+      footer: sec.references?.length
+        ? `Sumber: ${sec.references.join(' | ')}`
+        : undefined
+    }))
+  ]
+};
+
 export function createInitialBooksState(): BooksState {
   return {
     categories: [...DEFAULT_BOOKS_CATEGORIES],
     items: [
       BUILTIN_EVANGELISM_BOOK,
       BUILTIN_TIME_TRACT_BOOK,
-      BUILTIN_SINNER_TRACT_BOOK
+      BUILTIN_SINNER_TRACT_BOOK,
+      BUILTIN_GOSPEL_EVIDENCE_BOOK
     ]
   };
 }
@@ -233,7 +277,8 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
     (b) =>
       b.id !== BUILTIN_EVANGELISM_BOOK.id &&
       b.id !== BUILTIN_TIME_TRACT_BOOK.id &&
-      b.id !== BUILTIN_SINNER_TRACT_BOOK.id
+      b.id !== BUILTIN_SINNER_TRACT_BOOK.id &&
+      b.id !== BUILTIN_GOSPEL_EVIDENCE_BOOK.id
   );
   return {
     categories:
@@ -242,6 +287,7 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
       BUILTIN_EVANGELISM_BOOK,
       BUILTIN_TIME_TRACT_BOOK,
       BUILTIN_SINNER_TRACT_BOOK,
+      BUILTIN_GOSPEL_EVIDENCE_BOOK,
       ...withoutBuiltins
     ]
   };

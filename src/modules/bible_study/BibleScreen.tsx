@@ -61,6 +61,11 @@ import {
   type ReadingGoal
 } from './bibleGuide';
 import {
+  GOSPEL_EVIDENCE_INTRO,
+  GOSPEL_EVIDENCE_SECTIONS,
+  GOSPEL_EVIDENCE_TITLE
+} from './gospelEvidence';
+import {
   addBibleEntry,
   calculateBibleProgress,
   computeBibleDebtAndPoints,
@@ -1900,36 +1905,48 @@ export function BibleScreen() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
               <div>
                 <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-                  Argumen &amp; Bukti Kebenaran Alkitab
+                  {GOSPEL_EVIDENCE_TITLE}
                 </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Bagian pengkajian bukti historis, manuskrip, arkeologi, dan apologetika.
+                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  {GOSPEL_EVIDENCE_INTRO}
                 </p>
               </div>
-              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                BELUM SELESAI (DRAFT)
+              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                TERREFERENSI
               </span>
             </div>
 
             <ChristianReadingDisclaimer
-              sourceLabel="Standar Kebenaran: Alkitab (Sumber kajian akan dicantumkan)"
+              sourceLabel="Standar Kebenaran: Alkitab · Referensi Sejarah, Manuskrip, & Arkeologi Terverifikasi"
               showEvidenceButton={false}
             />
 
-            <div className="space-y-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
-              <p className="font-bold text-slate-900 dark:text-white">
-                Catatan Status Penulisan:
-              </p>
-              <p>
-                Bacaan argumen dan bukti kebenaran Alkitab <strong>belum ditulis</strong> oleh
-                pembuat aplikasi dan masih berstatus <em>belum selesai</em>.
-              </p>
-              <p className="text-[11px] text-amber-800 dark:text-amber-300">
-                <strong>Pengingat untuk Penulis:</strong> Setiap kali menuliskan argumen atau
-                bukti di bagian ini, wajib menyertakan sumber yang kredibel (buku, jurnal,
-                narasumber teologi/sejarah, atau referensi akademis) agar pembaca dapat
-                memeriksa kebenarannya secara mandiri.
-              </p>
+            <div className="space-y-3">
+              {GOSPEL_EVIDENCE_SECTIONS.map((sec) => (
+                <article
+                  key={sec.heading}
+                  className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40"
+                >
+                  <h3 className="text-xs font-extrabold text-amber-800 dark:text-amber-300">
+                    {sec.heading}
+                  </h3>
+                  <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                    {sec.body}
+                  </p>
+                  {sec.references && sec.references.length > 0 && (
+                    <div className="border-t border-slate-200/80 pt-2 dark:border-slate-700/70">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        Sumber / Referensi:
+                      </p>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
+                        {sec.references.map((ref) => (
+                          <li key={ref}>{ref}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </article>
+              ))}
             </div>
           </div>
         </div>

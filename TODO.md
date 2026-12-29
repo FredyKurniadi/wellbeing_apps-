@@ -86,7 +86,7 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 - [x] Modul: Laporan dari Smart Band (`smart_band` — input manual/CSV opsional, template CSV download di panduan, readiness score & sleep debt deterministik, graceful fallback)
 - [x] Modul: Prompt Studio (`prompt_builder` — multi-pilih Framework/Skills/Rules/Pipelines/Format/Contoh ber-kategori, lampiran file, preset bawaan Laporan/LaTeX/Ibadah/Ask-First, share & import preset, generator komponen AI)
 - [x] Modul: Tracker Kesalahan / Dosa Harian (`mistake_tracker` — counter +1/-1 harian, pilihan custom, rekap frekuensi pengulangan, & pengingat evaluasi malam custom)
-- [ ] Menulis konten **Argumen & Bukti Kebenaran Alkitab** di modul Baca Alkitab (tab *Argumen & Bukti*, status saat ini: belum selesai) — wajib menyertakan sumber yang kredibel tiap kali menulis.
+- [x] Menulis konten **Argumen & Bukti Kebenaran Alkitab** di modul Baca Alkitab (tab *Argumen & Bukti*, terverifikasi dengan referensi sejarah, manuskrip, & arkeologi kredibel) & menyimpannya di Perpustakaan Buku.
 - [ ] Pengingat Penulis: Setiap kali menambahkan bacaan rohani/traktat baru, selalu nyatakan sumber/gerejanya secara eksplisit.
 - [ ] Penyederhanaan & pengembangan lanjutan **Prompt Studio** (masih terasa rumit, perlu diringkas/disempurnakan lebih lanjut)
 - [ ] Modul: Evaluasi Pertemanan & Keluarga (insight awal sudah dicatat di `DESIGN.md`)

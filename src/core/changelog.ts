@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.12';
+export const APP_VERSION = '1.6.13';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.13',
+    date: '2026-12-29',
+    title: 'Konten Terreferensi: Argumen & Bukti Sejarah Kebenaran Injil Keselamatan',
+    changes: [
+      'Baca Alkitab (Tab Argumen & Bukti) & Perpustakaan Buku: Mengisi bacaan lengkap "Argumen & Bukti Sejarah Kebenaran Injil Keselamatan" beserta sumber-sumber sejarah, manuskrip (P46, P75, 1QIsaᵃ), arkeologi (Sir William Ramsay & Politarchs Tesalonika), serta sumber klasik (1 Korintus 15, Lukas 1:1–4, Flavius Yosefus Antiquities 20.9.1, 1 Klemens 5).'
+    ]
+  },
   {
     version: '1.6.12',
     date: '2026-12-29',
