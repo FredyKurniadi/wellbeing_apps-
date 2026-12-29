@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.8';
+export const APP_VERSION = '1.10.9';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.9',
+    date: '2026-12-30',
+    title: 'Perbaikan Scrollbar Rumus LaTeX & Math di Dalam Teks Tebal',
+    changes: [
+      'Menghilangkan mini-scrollbar vertikal/horizontal pada rumus LaTeX inline di SimpleMarkdown.',
+      'Mendukung render rumus LaTeX di dalam teks tebal (**...**) dan miring (*...*), misalnya **Domain ($D_f$)**.'
+    ]
+  },
   {
     version: '1.10.8',
     date: '2026-12-30',

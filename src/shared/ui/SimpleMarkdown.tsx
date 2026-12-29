@@ -34,7 +34,7 @@ function renderInline(text: string): ReactNode[] {
       return (
         <span
           key={idx}
-          className="my-1 block max-w-full overflow-x-auto text-center"
+          className="my-1 block max-w-full overflow-x-auto overflow-y-hidden py-0.5 text-center no-scrollbar"
           dangerouslySetInnerHTML={{ __html: renderLatexHtml(tex, true) }}
         />
       );
@@ -49,7 +49,7 @@ function renderInline(text: string): ReactNode[] {
       return (
         <span
           key={idx}
-          className="inline-block max-w-full overflow-x-auto align-middle"
+          className="inline align-baseline"
           dangerouslySetInnerHTML={{ __html: renderLatexHtml(tex, false) }}
         />
       );
@@ -84,14 +84,14 @@ function renderInline(text: string): ReactNode[] {
     if (token.startsWith('**') && token.endsWith('**') && token.length >= 4) {
       return (
         <strong key={idx} className="font-bold text-slate-900 dark:text-white">
-          {token.slice(2, -2)}
+          {renderInline(token.slice(2, -2))}
         </strong>
       );
     }
     if (token.startsWith('*') && token.endsWith('*') && token.length >= 3) {
       return (
         <em key={idx} className="italic text-slate-800 dark:text-slate-200">
-          {token.slice(1, -1)}
+          {renderInline(token.slice(1, -1))}
         </em>
       );
     }
@@ -258,7 +258,7 @@ export function SimpleMarkdown({ content, resolveImageSrc }: SimpleMarkdownProps
         blocks.push(
           <div
             key={`math-${i}`}
-            className="overflow-x-auto py-2 text-center"
+            className="max-w-full overflow-x-auto overflow-y-hidden py-2 text-center no-scrollbar"
             dangerouslySetInnerHTML={{ __html: renderLatexHtml(tex, true) }}
           />
         );
@@ -280,7 +280,7 @@ export function SimpleMarkdown({ content, resolveImageSrc }: SimpleMarkdownProps
       blocks.push(
         <div
           key={`math-${i}`}
-          className="overflow-x-auto py-2 text-center"
+          className="max-w-full overflow-x-auto overflow-y-hidden py-2 text-center no-scrollbar"
           dangerouslySetInnerHTML={{
             __html: renderLatexHtml(mathLines.join('\n'), true)
           }}
