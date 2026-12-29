@@ -18,6 +18,7 @@ import {
   QURAN_GOSPEL_COMPARISON_SECTIONS,
   QURAN_GOSPEL_COMPARISON_TITLE
 } from '@modules/bible_study/gospelEvidence';
+import { BUILTIN_START_TO_TARGET_BOOK } from './fromStartToTargetBook';
 import type { BookItem, BookPage, BooksState } from './types';
 
 export const BOOKS_STORAGE_KEY = 'books_v1';
@@ -376,6 +377,7 @@ export const BUILTIN_CHURCH_DOCTRINES_BOOK: BookItem = {
   ]
 };
 
+export { BUILTIN_START_TO_TARGET_BOOK };
 export function createInitialBooksState(): BooksState {
   return {
     categories: [...DEFAULT_BOOKS_CATEGORIES],
@@ -385,7 +387,8 @@ export function createInitialBooksState(): BooksState {
       BUILTIN_SINNER_TRACT_BOOK,
       BUILTIN_GOSPEL_EVIDENCE_BOOK,
       BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
-      BUILTIN_CHURCH_DOCTRINES_BOOK
+      BUILTIN_CHURCH_DOCTRINES_BOOK,
+      BUILTIN_START_TO_TARGET_BOOK
     ]
   };
 }
@@ -403,7 +406,8 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
       b.id !== BUILTIN_SINNER_TRACT_BOOK.id &&
       b.id !== BUILTIN_GOSPEL_EVIDENCE_BOOK.id &&
       b.id !== BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK.id &&
-      b.id !== BUILTIN_CHURCH_DOCTRINES_BOOK.id
+      b.id !== BUILTIN_CHURCH_DOCTRINES_BOOK.id &&
+      b.id !== BUILTIN_START_TO_TARGET_BOOK.id
   );
   return {
     categories:
@@ -415,6 +419,7 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
       BUILTIN_GOSPEL_EVIDENCE_BOOK,
       BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
       BUILTIN_CHURCH_DOCTRINES_BOOK,
+      BUILTIN_START_TO_TARGET_BOOK,
       ...withoutBuiltins
     ]
   };

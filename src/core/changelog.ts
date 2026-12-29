@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.16';
+export const APP_VERSION = '1.10.17';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.17',
+    date: '2026-12-30',
+    title: 'Buku Baru: From Start to Target (Model Eksplorasi, Konteks, & Efisiensi Jalur)',
+    changes: [
+      'Menambahkan buku bawaan "From Start to Target: Model Umum Eksplorasi, Konteks, & Efisiensi Jalur" di Perpustakaan Buku (kategori Umum & Refleksi), lengkap dengan penjelasan sifat non-formal, orisinalitas, penerapan lintas bidang (Prompting, Penelitian, RL, Debugging, Pengambilan Keputusan), dan referensi literatur pembanding.'
+    ]
+  },
   {
     version: '1.10.16',
     date: '2026-12-30',

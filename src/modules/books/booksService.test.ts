@@ -8,6 +8,7 @@ import {
   BUILTIN_GOSPEL_EVIDENCE_BOOK,
   BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
   BUILTIN_SINNER_TRACT_BOOK,
+  BUILTIN_START_TO_TARGET_BOOK,
   BUILTIN_TIME_TRACT_BOOK,
   createInitialBooksState,
   deleteBook,
@@ -61,6 +62,13 @@ describe('booksService', () => {
     );
     expect(docBook?.title).toContain('Aliran Doktrin');
     expect(docBook?.tags).toContain('denominasi');
+
+    const startTargetBook = state.items.find(
+      (b) => b.id === BUILTIN_START_TO_TARGET_BOOK.id
+    );
+    expect(startTargetBook?.title).toContain('From Start to Target');
+    expect(startTargetBook?.pages).toHaveLength(7);
+    expect(startTargetBook?.tags).toContain('eksplorasi');
   });
 
   it('menambah kategori & buku baru serta melindungi kategori yang masih berisi buku', () => {
