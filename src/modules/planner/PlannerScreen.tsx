@@ -438,6 +438,27 @@ export function PlannerScreen() {
             </p>
           )}
 
+          {BUILTIN_TIME_TRACT_BOOK.pages[1] && (
+            <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-900/50 dark:bg-amber-950/20">
+              <span className="inline-block rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">
+                {BUILTIN_TIME_TRACT_BOOK.pages[1].header}
+              </span>
+              {BUILTIN_TIME_TRACT_BOOK.pages[1].title && (
+                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                  {BUILTIN_TIME_TRACT_BOOK.pages[1].title}
+                </h3>
+              )}
+              <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                {BUILTIN_TIME_TRACT_BOOK.pages[1].content}
+              </p>
+              {BUILTIN_TIME_TRACT_BOOK.pages[1].footer && (
+                <p className="text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                  {BUILTIN_TIME_TRACT_BOOK.pages[1].footer}
+                </p>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setMainTab('schedule')}

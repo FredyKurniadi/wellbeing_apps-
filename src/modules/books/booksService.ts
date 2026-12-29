@@ -167,6 +167,18 @@ export const BUILTIN_TIME_TRACT_BOOK: BookItem = {
         'Allahlah yang menciptakan waktu, namun demikian Ia sendiri melampaui waktu. Dialah satu-satunya yang dapat memberikan kita bijaksana ketika kita hidup di dalam waktu. Allah Sang Pemberi Hidup, juga telah menentukan keberadaan dan masa hidup kita, agar kita mencari Dia. Janganlah meremehkan kesempatan yang telah diberikan kepada kita.\n' +
         'Jangan menyia-nyiakan waktu yang telah diberikanNya. Kita harus belajar untuk menghitung hari-hari kita dengan hati yang bijaksana. Kiranya Tuhan Yesus Kristus menganugerahkan kita hati yang bijaksana.',
       footer: 'Diringkas dari: Time, A Gospel Tract by Rev. DR. Stephen Tong'
+    },
+    {
+      pageNumber: 2,
+      header: 'CATATAN TAMBAHAN PEMBUAT APLIKASI (BUKAN DARI BUKU SUMBER STEMI DI ATAS)',
+      title: 'Teladan Para Gembala: Segera Bergerak & Bersemangat Memberitakan Kristus',
+      content:
+        'Catatan ini bukan berasal langsung dari buku sumber STEMI di halaman sebelumnya, melainkan ditambahkan oleh pembuat aplikasi sebagai refleksi penggunaan waktu:\n\n' +
+        'Ketika para gembala di padang mendengar berita sukacita dari malaikat tentang kelahiran Juruselamat, mereka tidak menunda-nunda atau membiarkan waktu berlalu begitu saja—mereka langsung bergerak cepat:\n' +
+        '"Setelah malaikat-malaikat itu meninggalkan mereka dan kembali ke sorga, gembala-gembala itu berkata seorang kepada yang lain: \'Marilah kita pergi ke Betlehem untuk melihat apa yang terjadi di sana, seperti yang diberitahukan Tuhan kepada kita.\' Lalu mereka cepat-cepat berangkat dan menjumpai Maria dan Yusuf dan bayi itu, yang sedang berbaring di dalam palungan." (Lukas 2:15–16)\n\n' +
+        'Bukan hanya cepat bertindak, setelah melihat Yesus, para gembala itu pun bersemangat memberitakan kelahiran-Nya kepada orang lain dan memuliakan Allah:\n' +
+        '"Dan ketika mereka melihat-Nya, mereka memberitahukan apa yang telah dikatakan kepada mereka tentang Anak itu... Maka kembalilah gembala-gembala itu sambil memuji dan memuliakan Allah karena segala sesuatu yang mereka dengar dan mereka lihat, semuanya sesuai dengan apa yang telah dikatakan kepada mereka." (Lukas 2:17, 20)',
+      footer: 'Ditambahkan oleh pembuat aplikasi · Referensi: Lukas 2:15–17, 20'
     }
   ]
 };

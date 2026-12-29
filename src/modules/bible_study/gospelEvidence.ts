@@ -8,8 +8,11 @@ export const GOSPEL_EVIDENCE_TITLE =
   'Argumen & Bukti Sejarah Kebenaran Injil Keselamatan';
 
 export const CREDIBLE_SOURCE_WARNING: EvidenceSection = {
-  heading: 'Peringatan Penting: Standar Menilai Sumber Kredibel & Cara Bertanya yang Benar',
+  heading: 'Peringatan Penting: Penulisan AI, Standar Sumber Kredibel, & Cara Bertanya yang Benar',
   body:
+    'Penafian Penulis & Kepenulisan AI:\n' +
+    '• Seluruh teks kajian di bagian Argumen & Bukti ini disusun menggunakan bantuan AI berdasarkan rancangan pembuat aplikasi—BUKAN dibuat oleh GRII dan BUKAN pula pernyataan resmi dari gereja atau denominasi mana pun.\n' +
+    '• Penafian ini dicantumkan agar tidak menimbulkan kesalahpahaman atau pelemparan tanggung jawab kepada gereja mana pun apabila terdapat kekeliruan penulisan.\n\n' +
     'Sebelum menerima isi bacaan apa pun—termasuk tulisan di aplikasi ini—pembaca diperingatkan untuk menguji sumbernya secara mandiri:\n\n' +
     '1. Standar Menilai Kredibilitas Sumber:\n' +
     '• Dapat Dilacak ke Bukti Primer: Sumber kredibel merujuk pada naskah kuno fisik (beserta kode katalog/museumnya), artefak arkeologi, catatan sejarah sezaman, atau kajian akademis yang dapat diperiksa ulang—bukan sekadar "kata orang" atau kutipan tanpa asal-usul.\n' +
@@ -90,6 +93,20 @@ export const GOSPEL_EVIDENCE_SECTIONS: EvidenceSection[] = [
       '• Jika Yesus berbohong, mungkinkah Tuhan membiarkan Dia bangkit? Dalam teologi Kristen (Kis. 2:24, 32), kebangkitan adalah meterai dan pembenaran langsung dari Allah Bapa atas seluruh perkataan serta klaim Yesus.\n' +
       '• Jika Tuhan tidak ada, bagaimana mungkin ada mukjizat? Mukjizat pada hakikatnya mensyaratkan adanya Pencipta yang berdaulat atas hukum alam. Metode sejarah dapat memverifikasi fakta-fakta minimal (penyaliban Yesus di bawah Pontius Pilatus, keyakinan tulus para murid bahwa mereka melihat Yesus yang bangkit, serta pertobatan Yakobus dan Paulus). Kesimpulan bahwa Allah membangkitkan Yesus adalah langkah iman yang rasional dan selaras dengan bukti sejarah tersebut.',
     references: ['Alkitab: Kisah Para Rasul 2:24, 32; Roma 1:4']
+  },
+  {
+    heading: '7. Menguji dengan Tekun, Penyertaan Roh Kudus, & Keteguhan Pemberitaan Injil',
+    body:
+      '• Tuhan Menginginkan Umat-Nya Tidak Buta, Melainkan Menguji: Kekristenan tidak menuntut iman yang membuta. Firman Tuhan sendiri memerintahkan: "Ujilah segala sesuatu dan peganglah yang baik" (1 Tesalonika 5:21), memuji orang-orang Berea yang menyelidiki Kitab Suci setiap hari untuk memeriksa kebenarannya (Kisah Para Rasul 17:11), dan mengingatkan agar menguji setiap ajaran (1 Yohanes 4:1).\n' +
+      '• Janji bagi Pencari Kebenaran yang Tulus: Alkitab berjanji bahwa siapa yang sungguh-sungguh mencari kebenaran dan mau melakukan kehendak Tuhan tidak akan dibiarkan tersesat: "Apabila kamu mencari Aku, kamu akan menemukan Aku; apabila kamu menanyakan Aku dengan segenap hati" (Yeremia 29:13), "Carilah, maka kamu akan mendapat" (Matius 7:7–8), dan "Barangsiapa mau melakukan kehendak-Nya, ia akan tahu entah ajaran-Ku ini berasal dari Allah" (Yohanes 7:17).\n' +
+      '• Mencari Kebenaran dengan Tekun & Doa Memohon Roh Kudus: Mencari kebenaran bukanlah proses sekali selesai, melainkan perjalanan yang harus dijalani dengan tekun. Roh Kudus dijanjikan untuk memimpin ke dalam seluruh kebenaran (Yohanes 16:13).\n' +
+      '  Saran Doa: "Tuhan, jika Engkau ada dan menghendaki saya mengenal kebenaran-Mu, sertailah saya dengan Roh Kudus-Mu. Berikan saya ketekunan, kejujuran hati, dan hikmat untuk menguji setiap bukti, serta jagalah saya agar tidak tersesat."\n' +
+      '• Jalan Kekristenan Tidaklah Mudah, Namun Injil Tidak Dapat Dibungkam: Sama seperti para martir abad pertama, mengikut Kristus sering menuntut harga yang tidak mudah. Namun para penginjil dan gereja yang benar tidak perlu takut, karena Tuhan menghendaki Injil-Nya diberitakan ke seluruh dunia (Matius 24:14; 28:18–20). Tuhan tidak pernah tinggal diam ketika pemberitaan Injil coba dibungkam—bahkan jika pemberitanya dipenjara atau harus mati sekalipun, "firman Allah tidak terbelenggu" (2 Timotius 2:9) dan Injil akan terus diberitakan (Kisah Para Rasul 8:1–4; Filipi 1:12–14).',
+    references: [
+      'Alkitab: 1 Tesalonika 5:21; Kisah Para Rasul 17:11; 1 Yohanes 4:1',
+      'Alkitab: Yeremia 29:13; Matius 7:7–8; Yohanes 7:17; Yohanes 16:13',
+      'Alkitab: Matius 24:14; 2 Timotius 2:9; Kisah Para Rasul 8:1–4; Filipi 1:12–14'
+    ]
   }
 ];
 

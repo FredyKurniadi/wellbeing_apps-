@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.16';
+export const APP_VERSION = '1.6.17';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.17',
+    date: '2026-12-29',
+    title: 'Penafian Kepenulisan AI, Ayat Menguji & Ketekunan Mencari Kebenaran, serta Refleksi Gembala di Bacaan Waktu',
+    changes: [
+      'Tab Argumen & Bukti (Baca Alkitab) & Perpustakaan Buku: Menambahkan penafian bahwa teks disusun dengan bantuan AI (bukan dibuat oleh GRII/gereja lain), serta bagian baru tentang perintah menguji segala sesuatu (1 Tes. 5:21; Kis. 17:11; 1 Yoh. 4:1), janji bagi pencari kebenaran yang tekun (Yer. 29:13; Mat. 7:7–8; Yoh. 7:17; 16:13), saran doa memohon Roh Kudus, dan keteguhan pemberitaan Injil walau menghadapi penganiayaan (2 Tim. 2:9; Mat. 24:14).',
+      'Bacaan "APA ITU WAKTU?" (Jadwal & Todo serta Perpustakaan Buku): Menambahkan catatan tambahan pembuat aplikasi (ditandai terpisah dari buku sumber STEMI) mengenai teladan para gembala yang segera bergerak dan bersemangat memberitakan kelahiran Kristus (Lukas 2:15–17, 20).'
+    ]
+  },
   {
     version: '1.6.16',
     date: '2026-12-29',
