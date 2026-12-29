@@ -5,6 +5,8 @@ import {
   ArrowRightLeft,
   ArrowUp,
   Ban,
+  Bell,
+  BellOff,
   CalendarClock,
   CalendarPlus,
   CheckCircle2,
@@ -20,6 +22,16 @@ import {
 } from 'lucide-react';
 import { addCategory, type Category } from '@shared/categories/categoryService';
 import { formatDisplayDate, getTodayIsoDate } from '@shared/date/dateUtils';
+import {
+  getNotificationPermission,
+  loadNotificationPrefs,
+  requestBrowserNotificationPermission,
+  saveNotificationPrefs,
+  showLocalNotification,
+  triggerDuePlannerNotifications,
+  type NotificationPrefs,
+  type ReminderLeadMinutes
+} from '@shared/notifications/localNotificationService';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ChristianReadingDisclaimer } from '@shared/ui/ChristianReadingDisclaimer';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
@@ -88,6 +100,12 @@ export function PlannerScreen() {
   const [mainTab, setMainTab] = useState<MainTab>('schedule');
   const [scheduleSubView, setScheduleSubView] = useState<SubView>('active');
   const [todoSubView, setTodoSubView] = useState<SubView>('active');
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() =>
+    loadNotificationPrefs()
+  );
+  const [notifPermission, setNotifPermission] = useState<
+    NotificationPermission | 'unsupported'
+  >(() => getNotificationPermission());
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [actionSchedule, setActionSchedule] = useState<ScheduleItem | null>(null);
   const [actionTodo, setActionTodo] = useState<TodoItem | null>(null);
@@ -359,6 +377,32 @@ export function PlannerScreen() {
 
   const now = new Date();
 
+  useEffect(() => {
+    saveNotificationPrefs(notifPrefs);
+    if (notifPrefs.enabled && notifPermission === 'granted') {
+      void triggerDuePlannerNotifications(state);
+    }
+  }, [notifPrefs, notifPermission, state]);
+
+  const handleEnableNotifications = async () => {
+    const perm = await requestBrowserNotificationPermission();
+    setNotifPermission(perm);
+    if (perm === 'granted') {
+      setNotifPrefs((prev) => ({ ...prev, enabled: true }));
+      void showLocalNotification(
+        'Notifikasi Jadwal & Todo Aktif',
+        `Pengingat akan muncul ${notifPrefs.leadMinutes === 0 ? 'tepat waktu' : `${notifPrefs.leadMinutes} menit sebelum jadwal`}.`,
+        'wellbeing_notif_enabled'
+      );
+      setToast('Notifikasi Jadwal & Todo diaktifkan!');
+    } else if (perm === 'denied') {
+      setNotifPrefs((prev) => ({ ...prev, enabled: false }));
+      setToast('Izin notifikasi ditolak browser. Aktifkan di Pengaturan Situs Chrome.');
+    } else {
+      setToast('Browser/perangkat ini belum mendukung Web Notification.');
+    }
+  };
+
   return (
     <div className="space-y-4">
       {toast && (
@@ -366,6 +410,89 @@ export function PlannerScreen() {
           {toast}
         </div>
       )}
+
+      {/* Pengaturan Notifikasi Jadwal & Todo */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            {notifPrefs.enabled && notifPermission === 'granted' ? (
+              <Bell className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <BellOff className="h-4 w-4 shrink-0 text-slate-400" />
+            )}
+            <div className="min-w-0">
+              <p className="font-bold text-slate-900 dark:text-white">
+                Notifikasi Jadwal &amp; Todo
+              </p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                {notifPermission === 'unsupported'
+                  ? 'Perangkat/browser belum mendukung notifikasi web.'
+                  : notifPermission === 'denied'
+                    ? 'Izin notifikasi diblokir. Izinkan di Pengaturan Situs Chrome.'
+                    : notifPrefs.enabled && notifPermission === 'granted'
+                      ? `Aktif (${notifPrefs.leadMinutes === 0 ? 'tepat waktu' : `${notifPrefs.leadMinutes} mnt sebelum jadwal`})`
+                      : 'Nonaktif — aktifkan untuk pengingat jadwal & todo saat aplikasi terbuka.'}
+              </p>
+            </div>
+          </div>
+          {notifPrefs.enabled && notifPermission === 'granted' ? (
+            <button
+              type="button"
+              onClick={() => setNotifPrefs((prev) => ({ ...prev, enabled: false }))}
+              className="shrink-0 rounded-xl border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+            >
+              Matikan
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={notifPermission === 'unsupported'}
+              onClick={() => void handleEnableNotifications()}
+              className="shrink-0 rounded-xl bg-sky-600 px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-40"
+            >
+              Aktifkan
+            </button>
+          )}
+        </div>
+
+        {notifPrefs.enabled && notifPermission === 'granted' && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+            <label className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+              <span>Ingatkan:</span>
+              <select
+                value={notifPrefs.leadMinutes}
+                onChange={(e) =>
+                  setNotifPrefs((prev) => ({
+                    ...prev,
+                    leadMinutes: Number(e.target.value) as ReminderLeadMinutes
+                  }))
+                }
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800"
+              >
+                <option value={0}>Tepat waktu</option>
+                <option value={5}>5 mnt sebelum</option>
+                <option value={10}>10 mnt sebelum</option>
+                <option value={15}>15 mnt sebelum</option>
+                <option value={30}>30 mnt sebelum</option>
+              </select>
+            </label>
+            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-200">
+              <input
+                type="checkbox"
+                checked={notifPrefs.todoDailyReminder}
+                onChange={(e) =>
+                  setNotifPrefs((prev) => ({
+                    ...prev,
+                    todoDailyReminder: e.target.checked
+                  }))
+                }
+                className="h-3.5 w-3.5 accent-sky-600"
+              />
+              <span>Pengingat Todo Harian</span>
+            </label>
+          </div>
+        )}
+      </div>
 
       {/* Main 3-Tab Switcher: Apa Itu Waktu? | Jadwal | Todo */}
       <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">

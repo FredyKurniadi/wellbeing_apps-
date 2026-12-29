@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.11';
+export const APP_VERSION = '1.10.12';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.12',
+    date: '2026-12-30',
+    title: 'Notifikasi Pengingat Jadwal & Todo (Web / PWA)',
+    changes: [
+      'Menambahkan layanan notifikasi lokal bersama di src/shared/notifications/localNotificationService.ts (deduplikasi per hari & jendela pengingat 0–30 menit sebelum jadwal).',
+      'Menambahkan pengaturan Notifikasi Jadwal & Todo (Aktifkan/Matikan, waktu pengingat, & pengingat Todo harian) di modul Jadwal & Todo serta penjadwal otomatis di AppShell.'
+    ]
+  },
   {
     version: '1.10.11',
     date: '2026-12-30',

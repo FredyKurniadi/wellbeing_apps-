@@ -52,6 +52,7 @@ import { computeBibleDebtAndPoints, loadBibleState } from '@modules/bible_study/
 import { isEveningReminderDue, loadMistakeTrackerState } from '@modules/mistake_tracker/mistakeTrackerService';
 import { isScheduleOverdue, loadPlannerState } from '@modules/planner/plannerService';
 import { getTodayIsoDate } from '@shared/date/dateUtils';
+import { triggerDuePlannerNotifications } from '@shared/notifications/localNotificationService';
 import {
   BIBLE_ROUTINE_STEPS,
   EVENING_ROUTINE_STEPS,
@@ -128,6 +129,16 @@ export function AppShell() {
 
   useEffect(() => {
     void handleCheckRemoteUpdates();
+  }, []);
+
+  // Pengingat notifikasi lokal untuk Jadwal & Todo saat aplikasi terbuka / berjalan di latar belakang PWA
+  useEffect(() => {
+    const checkReminders = () => {
+      void triggerDuePlannerNotifications(loadPlannerState());
+    };
+    checkReminders();
+    const timer = window.setInterval(checkReminders, 30_000);
+    return () => window.clearInterval(timer);
   }, []);
   const activeUsageRef = useRef<{ moduleId: string; startMs: number } | null>(null);
   const navStateRef = useRef({
@@ -587,11 +598,15 @@ function HubView({
     const mistakeDue = isEveningReminderDue(loadMistakeTrackerState(), now) ? 1 : 0;
     const bibleDue = computeBibleDebtAndPoints(loadBibleState(), now).reminderDueToday ? 1 : 0;
     const plannerState = loadPlannerState();
-    const plannerDue = plannerState.schedules.filter(
-      (s) =>
-        s.status === 'scheduled' &&
-        (isScheduleOverdue(s, now) || s.date === todayIso)
-    ).length;
+    const plannerDue =
+      plannerState.schedules.filter(
+        (s) =>
+          s.status === 'scheduled' &&
+          (isScheduleOverdue(s, now) || s.date === todayIso)
+      ).length +
+      plannerState.todos.filter(
+        (t) => t.status === 'active' && t.priority === 'high'
+      ).length;
 
     return {
       mistake_tracker: mistakeDue,
