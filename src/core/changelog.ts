@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.12';
+export const APP_VERSION = '1.10.13';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.13',
+    date: '2026-12-30',
+    title: 'Kategori Kolaborasi / Request Aplikasi dengan Verifikasi Medsos Publik',
+    changes: [
+      'Menambahkan opsi "Kolaborasi / Request Buat Aplikasi atau Website" di Kotak Saran.',
+      'Mewajibkan pengisian username LinkedIn atau Instagram yang bersifat publik (tidak private) agar Admin dapat memverifikasi keaslian ajakan/request.'
+    ]
+  },
   {
     version: '1.10.12',
     date: '2026-12-30',

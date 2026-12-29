@@ -32,16 +32,20 @@ export const ALLOWED_USERS_STORAGE_KEY = 'wellbeing_allowed_users_v1';
 export type FeedbackCategory =
   | 'account_request'
   | 'donation_confirmation'
+  | 'collab_or_project'
   | 'feature'
   | 'improvement'
   | 'bug'
   | 'general';
+export type SocialPlatform = 'linkedin' | 'instagram';
 export type FeedbackStatus = 'new' | 'reviewed' | 'done';
 
 export interface FeedbackItem {
   id: string;
   senderName: string;
   senderEmail?: string;
+  socialPlatform?: SocialPlatform;
+  socialUsername?: string;
   category: FeedbackCategory;
   title: string;
   message: string;
@@ -469,10 +473,21 @@ export async function signOutAccount(): Promise<void> {
 /**
  * Mengirim saran ke Admin TANPA perlu login atau email. Nama bersifat opsional.
  */
+function normalizeSocialUsername(raw: string | undefined): string {
+  return (raw ?? '')
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?(?:linkedin\.com\/in|instagram\.com)\//i, '')
+    .replace(/^@+/, '')
+    .replace(/\/+$/, '')
+    .trim();
+}
+
 export async function submitPublicFeedback(
   input: {
     senderName?: string;
     senderEmail?: string;
+    socialPlatform?: SocialPlatform;
+    socialUsername?: string;
     category: FeedbackCategory;
     title: string;
     message: string;
@@ -482,10 +497,23 @@ export async function submitPublicFeedback(
   const title = input.title.trim();
   const message = input.message.trim();
   const senderEmail = input.senderEmail?.trim().toLowerCase() || '';
+  const socialPlatform: SocialPlatform | undefined =
+    input.socialPlatform === 'instagram' || input.socialPlatform === 'linkedin'
+      ? input.socialPlatform
+      : undefined;
+  const socialUsername = normalizeSocialUsername(input.socialUsername);
+
   if (input.category === 'account_request' && (!senderEmail || !senderEmail.includes('@'))) {
     return {
       ok: false,
       error: 'Untuk Request Daftar Akun, wajib mengisi alamat email Google yang valid.'
+    };
+  }
+  if (input.category === 'collab_or_project' && (!socialPlatform || !socialUsername)) {
+    return {
+      ok: false,
+      error:
+        'Untuk kolaborasi atau request buat aplikasi/website, wajib sertakan username LinkedIn atau Instagram yang bersifat publik (tidak private).'
     };
   }
   if (senderEmail && !senderEmail.includes('@')) {
@@ -500,7 +528,7 @@ export async function submitPublicFeedback(
 
   if (services) {
     try {
-      const ref = await addDoc(collection(services.db, 'suggestions'), {
+      const payload: Record<string, unknown> = {
         senderName,
         senderEmail,
         category: input.category,
@@ -508,13 +536,20 @@ export async function submitPublicFeedback(
         message,
         status: 'new' as FeedbackStatus,
         createdAt
-      });
+      };
+      if (socialPlatform && socialUsername) {
+        payload.socialPlatform = socialPlatform;
+        payload.socialUsername = socialUsername;
+      }
+      const ref = await addDoc(collection(services.db, 'suggestions'), payload);
       return {
         ok: true,
         item: {
           id: ref.id,
           senderName,
           senderEmail: senderEmail || undefined,
+          socialPlatform: socialUsername ? socialPlatform : undefined,
+          socialUsername: socialUsername || undefined,
           category: input.category,
           title,
           message,
@@ -534,6 +569,8 @@ export async function submitPublicFeedback(
     id: generateId('fb'),
     senderName,
     senderEmail: senderEmail || undefined,
+    socialPlatform: socialUsername ? socialPlatform : undefined,
+    socialUsername: socialUsername || undefined,
     category: input.category,
     title,
     message,
@@ -560,6 +597,11 @@ export async function loadAdminFeedbacks(
           id: d.id,
           senderName: String(data.senderName ?? 'Anonim'),
           senderEmail: data.senderEmail ? String(data.senderEmail) : undefined,
+          socialPlatform:
+            data.socialPlatform === 'instagram' || data.socialPlatform === 'linkedin'
+              ? data.socialPlatform
+              : undefined,
+          socialUsername: data.socialUsername ? String(data.socialUsername) : undefined,
           category: (data.category as FeedbackCategory) ?? 'general',
           title: String(data.title ?? ''),
           message: String(data.message ?? ''),

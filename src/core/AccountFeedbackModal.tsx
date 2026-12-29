@@ -32,7 +32,8 @@ import {
   type BookAccessGrant,
   type FeedbackCategory,
   type FeedbackItem,
-  type FeedbackStatus
+  type FeedbackStatus,
+  type SocialPlatform
 } from '@core/authAndFeedbackService';
 import { loadLockedBooksFromFirestore } from '@modules/books/lockedBooksService';
 import type { BookItem } from '@modules/books/types';
@@ -47,6 +48,7 @@ interface AccountFeedbackModalProps {
 const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
   account_request: 'Request Daftar Akun (Akses Buku)',
   donation_confirmation: 'Konfirmasi Donasi (Email Akses Buku)',
+  collab_or_project: 'Kolaborasi / Request Buat Aplikasi atau Website',
   feature: 'Usul Fitur',
   improvement: 'Perbaikan UX',
   bug: 'Laporan Bug',
@@ -76,6 +78,8 @@ export function AccountFeedbackModal({
   // Public Feedback / Account Request Form
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
+  const [socialPlatform, setSocialPlatform] = useState<SocialPlatform>('linkedin');
+  const [socialUsername, setSocialUsername] = useState('');
   const [category, setCategory] = useState<FeedbackCategory>('improvement');
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
@@ -166,6 +170,8 @@ export function AccountFeedbackModal({
     const res = await submitPublicFeedback({
       senderName,
       senderEmail: submittedEmail || undefined,
+      socialPlatform: category === 'collab_or_project' ? socialPlatform : undefined,
+      socialUsername: category === 'collab_or_project' ? socialUsername : undefined,
       category,
       title,
       message
@@ -174,6 +180,7 @@ export function AccountFeedbackModal({
       setError(res.error ?? 'Gagal mengirim pesan.');
       return;
     }
+    setSocialUsername('');
     if (submittedEmail) {
       setLookupEmail(submittedEmail);
     }
@@ -442,6 +449,34 @@ export function AccountFeedbackModal({
                 }
                 className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
+              {category === 'collab_or_project' && (
+                <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 dark:border-amber-900/50 dark:bg-amber-950/25">
+                  <p className="text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+                    <strong>Wajib verifikasi publik:</strong> Cantumkan username LinkedIn atau Instagram Anda yang bersifat <strong>publik (tidak private)</strong> agar Admin dapat mengecek keaslian ajakan kolaborasi/project.
+                  </p>
+                  <div className="flex gap-1.5">
+                    <select
+                      value={socialPlatform}
+                      onChange={(e) => setSocialPlatform(e.target.value as SocialPlatform)}
+                      className="min-h-[36px] rounded-xl border border-amber-200 bg-white px-2.5 text-[11px] font-semibold dark:border-amber-800/60 dark:bg-slate-900 dark:text-white"
+                    >
+                      <option value="linkedin">LinkedIn</option>
+                      <option value="instagram">Instagram</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={socialUsername}
+                      onChange={(e) => setSocialUsername(e.target.value)}
+                      placeholder={
+                        socialPlatform === 'linkedin'
+                          ? 'Username LinkedIn publik (wajib)'
+                          : 'Username Instagram publik (wajib, tanpa @)'
+                      }
+                      className="min-h-[36px] flex-1 rounded-xl border border-amber-200 bg-white px-3 text-xs dark:border-amber-800/60 dark:bg-slate-900 dark:text-white"
+                    />
+                  </div>
+                </div>
+              )}
               <input
                 type="text"
                 value={title}
@@ -786,6 +821,25 @@ export function AccountFeedbackModal({
                             <p className="whitespace-pre-line text-[11px] text-slate-600 dark:text-slate-300">
                               {fb.message}
                             </p>
+                            {fb.socialUsername && fb.socialPlatform && (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[10px] font-semibold text-slate-500">
+                                  Profil {fb.socialPlatform === 'linkedin' ? 'LinkedIn' : 'Instagram'}:
+                                </span>
+                                <a
+                                  href={
+                                    fb.socialPlatform === 'linkedin'
+                                      ? `https://www.linkedin.com/in/${encodeURIComponent(fb.socialUsername)}`
+                                      : `https://www.instagram.com/${encodeURIComponent(fb.socialUsername)}`
+                                  }
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900 underline dark:bg-amber-950/60 dark:text-amber-200"
+                                >
+                                  @{fb.socialUsername}
+                                </a>
+                              </div>
+                            )}
                             {fb.senderEmail && (
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-[10px] font-semibold text-slate-500">

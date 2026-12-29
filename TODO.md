@@ -92,6 +92,8 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 - [x] Menulis konten **Argumen & Bukti Kebenaran Alkitab** di modul Baca Alkitab (tab *Argumen & Bukti*, terverifikasi dengan referensi sejarah, manuskrip, & arkeologi kredibel) & menyimpannya di Perpustakaan Buku.
 - [ ] Pengingat Penulis: Setiap kali menambahkan bacaan rohani/traktat baru, selalu nyatakan sumber/gerejanya secara eksplisit.
 - [ ] Penyederhanaan & pengembangan lanjutan **Prompt Studio** (masih terasa rumit, perlu diringkas/disempurnakan lebih lanjut)
+- [ ] Pengembangan lanjutan aplikasi **Pemasukan & Pengeluaran**
+- [ ] Pengembangan lanjutan aplikasi **Smart Band**
 - [x] **Akun Admin, Whitelist Pengguna Buku Terkunci, & Kotak Saran Anonim (`v1.9.0`):** Kotak saran terbuka tanpa login/email (nama opsional), Google OAuth real (tanpa demo) yang menolak/tidak menyimpan akun selain Admin & daftar email terdaftar, serta panel Admin kelola pengguna (`allowed_users`) untuk akses buku terkunci (`isLocked`).
 - [x] **Konfigurasi Firebase Auth & Firestore + `VITE_ADMIN_EMAIL` di Vercel (`wellbeing-hub-app-f4204`):** Google Sign-In aktif, `wellbeing-apps.vercel.app` masuk *Authorised domains*, Firestore rules (`suggestions`, `allowed_users`) terpasang, dan seluruh `VITE_FIREBASE_*` + `VITE_ADMIN_EMAIL` tersimpan di Vercel Environment Variables.
 - [x] **Buku Terkunci Online-Only & Parser Matematika (`v1.10.8`):** `lockedBooksService.ts`, upgrade `SimpleMarkdown` (`<details>`, `<a id>`, anchor jump, gambar), serta tombol Upload Folder Modul Admin di `BooksScreen.tsx` (tidak tertanam di bundle / `localStorage`).

@@ -106,4 +106,33 @@ describe('authAndFeedbackService', () => {
     await hideReplyForUser(req.item!.id, storage);
     expect(await loadRepliesForEmail('sari@example.com', storage)).toHaveLength(0);
   });
+
+  it('mewajibkan username LinkedIn/Instagram publik untuk kategori kolaborasi atau request buat aplikasi', async () => {
+    const storage = new MemoryStorageAdapter();
+
+    const missingSocial = await submitPublicFeedback(
+      {
+        category: 'collab_or_project',
+        title: 'Ajakan Kolaborasi Web',
+        message: 'Ingin ajak buat web.'
+      },
+      storage
+    );
+    expect(missingSocial.ok).toBe(false);
+
+    const validCollab = await submitPublicFeedback(
+      {
+        senderName: 'Raka',
+        category: 'collab_or_project',
+        socialPlatform: 'instagram',
+        socialUsername: 'https://www.instagram.com/@raka.dev/',
+        title: 'Request Buat Website',
+        message: 'Mari diskusi.'
+      },
+      storage
+    );
+    expect(validCollab.ok).toBe(true);
+    expect(validCollab.item?.socialPlatform).toBe('instagram');
+    expect(validCollab.item?.socialUsername).toBe('raka.dev');
+  });
 });
