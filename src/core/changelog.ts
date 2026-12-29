@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.7.1';
+export const APP_VERSION = '1.7.2';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.7.2',
+    date: '2026-12-29',
+    title: 'Direktori Info Gereja Bandung (GRII, GKI, GII, HKBP, GBI) & Filter Kota',
+    changes: [
+      'Baca Alkitab (Tab Info Gereja): Mengisi daftar gereja bawaan untuk kota Bandung (GRII Bandung, GKI Maulana Yusuf, GII Hok Im Tong Dago & Gardujati, HKBP Bandung Riau Martadinata, dan GBI Sukawarna) lengkap dengan alamat, website resmi, akun Instagram, dan jadwal ibadah, serta filter berdasarkan kota.'
+    ]
+  },
   {
     version: '1.7.1',
     date: '2026-12-29',

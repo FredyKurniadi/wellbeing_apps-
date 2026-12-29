@@ -92,6 +92,7 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 - [x] Menulis konten **Argumen & Bukti Kebenaran Alkitab** di modul Baca Alkitab (tab *Argumen & Bukti*, terverifikasi dengan referensi sejarah, manuskrip, & arkeologi kredibel) & menyimpannya di Perpustakaan Buku.
 - [ ] Pengingat Penulis: Setiap kali menambahkan bacaan rohani/traktat baru, selalu nyatakan sumber/gerejanya secara eksplisit.
 - [ ] Penyederhanaan & pengembangan lanjutan **Prompt Studio** (masih terasa rumit, perlu diringkas/disempurnakan lebih lanjut)
+- [ ] **Akun Admin & Pengguna (`[PENDING]` di `DESIGN.md`):** Autentikasi OAuth/SSO untuk membedakan Admin & Pengguna, fitur **Kotak Saran ke Admin**, serta **hak akses khusus** (mis. buku khusus pengguna tertentu).
 - [ ] Modul: Evaluasi Pertemanan & Keluarga (insight awal sudah dicatat di `DESIGN.md`)
 - [ ] *Future Enhancement (Keuangan)*: Perhitungan inflasi, *Present Value* (PV), dan *Discounted Cash Flow* (DCF).
 - [ ] *Future Enhancement (Platform)*: Akun berbayar dengan integrasi AI otomatis serta sinkronisasi otomatis ke bank & smartwatch.

@@ -10,10 +10,12 @@ import {
   deleteBibleCategory,
   deleteBibleEntry,
   deleteChurchInfo,
+  loadBibleState,
   normalizeInstagramUrl,
   queryBibleEntryGroups,
   updateChurchInfo
 } from './bibleService';
+import { MemoryStorageAdapter } from '@shared/storage/storageAdapter';
 import type { BibleStudyState } from './types';
 
 describe('bibleCatalog', () => {
@@ -204,5 +206,9 @@ describe('bibleService', () => {
 
     state = deleteChurchInfo(state, added.church!.id);
     expect(state.churches).toHaveLength(0);
+
+    const loaded = loadBibleState(new MemoryStorageAdapter());
+    expect(loaded.churches?.length).toBeGreaterThanOrEqual(6);
+    expect(loaded.churches?.some((c) => c.city === 'Bandung')).toBe(true);
   });
 });

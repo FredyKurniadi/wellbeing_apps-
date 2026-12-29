@@ -82,11 +82,13 @@ export interface ChurchInfoItem {
   id: string;
   name: string;
   denomination?: string;
+  city?: string;
   instagramUrl?: string;
   websiteUrl?: string;
   location?: string;
   schedules: ChurchScheduleItem[];
   notes?: string;
+  isBuiltIn?: boolean;
   createdAt: string;
   updatedAt: string;
 }

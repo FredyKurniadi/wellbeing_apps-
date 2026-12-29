@@ -342,3 +342,16 @@ Status rancangan bagian ini **`[ACCEPTED]`** (pondasi aplikasi telah diimplement
   - Rencana produksi video: dibuat menggunakan AI yang mengontrol laptop untuk merekam alur penggunaan aplikasi (memperhatikan kapasitas *storage* laptop), lalu diunggah ke **1 Playlist YouTube khusus** agar hemat storage hosting. *(Status: rencana/belum direkam; dicatat di `TODO.md`.)*
 - **Bagian Donasi Sukarela (*Support / Buy Me a Coffee*):**
   - Di web Vercel (dan dapat ditautkan dari *App Shell* / *Side Drawer*), tersedia halaman/tombol donasi sukarela (mis. *Buy Me a Coffee*, Saweria, Trakteer, atau QRIS) bagi pengguna yang ingin mendukung pengembangan aplikasi.
+
+---
+
+## 13. Rancangan Akun Admin & Pengguna, Kotak Saran ke Admin, & Hak Akses Khusus `[PENDING]`
+
+Status rancangan bagian ini **`[PENDING]`** (rencana lanjutan, belum diimplementasikan).
+
+- **Autentikasi Akun Admin & Pengguna (OAuth / SSO):**
+  - Menggunakan penyedia autentikasi seperti Firebase Auth / Supabase Auth (Login Google / Email) untuk membedakan akun **Admin** (pembuat aplikasi) dan akun **Pengguna**.
+- **Kotak Saran ke Admin:**
+  - Pengguna yang login dapat mengirimkan saran, masukan, atau laporan bug langsung dari dalam aplikasi menuju dashboard/inbox Admin (tanpa mengekspos kontak pribadi Admin ke publik).
+- **Hak Akses Khusus (*Role / Permission* per Pengguna):**
+  - Mendukung pemberian hak akses khusus kepada pengguna tertentu—misalnya membuka akses **buku atau bacaan khusus** yang hanya tampil untuk pengguna yang diberi izin oleh Admin.

@@ -303,8 +303,9 @@ function BibleGuide() {
           naskah, saksi mata, dan catatan sejarawan abad ke-1–2 seperti Tacitus &amp; Yosefus).
         </li>
         <li>
-          <strong>Tab Info Gereja:</strong> Simpan daftar akun Instagram (dapat diklik langsung),
-          website, lokasi, dan berbagai jadwal ibadah dari gereja mana pun sebagai catatan pribadi.
+          <strong>Tab Info Gereja:</strong> Direktori gereja lintas denominasi (wilayah Bandung:
+          GRII, GKI, GII, HKBP, GBI) lengkap dengan filter kota, alamat, website resmi, akun
+          Instagram, dan jadwal ibadah.
         </li>
         <li>
           <strong>Tab Progres (Target, Hutang, &amp; Point):</strong> Atur jam baca harian dan

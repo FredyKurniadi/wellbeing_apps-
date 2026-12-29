@@ -17,6 +17,7 @@ import {
   savePlannerState
 } from '@modules/planner/plannerService';
 import { BIBLE_BOOKS, getBibleBookById } from './bibleCatalog';
+import { BUILTIN_CHURCHES } from './churchDirectory';
 import type {
   BibleEntryDateGroup,
   BibleProgressSummary,
@@ -46,11 +47,19 @@ export function loadBibleState(
     null
   );
   if (!saved || !Array.isArray(saved.categories) || !Array.isArray(saved.entries)) {
-    return { categories: [...DEFAULT_BIBLE_CATEGORIES], entries: [], churches: [] };
+    return {
+      categories: [...DEFAULT_BIBLE_CATEGORIES],
+      entries: [],
+      churches: [...BUILTIN_CHURCHES]
+    };
   }
+  const builtInIds = new Set(BUILTIN_CHURCHES.map((c) => c.id));
+  const customChurches = Array.isArray(saved.churches)
+    ? saved.churches.filter((c) => !builtInIds.has(c.id))
+    : [];
   return {
     ...saved,
-    churches: Array.isArray(saved.churches) ? saved.churches : []
+    churches: [...BUILTIN_CHURCHES, ...customChurches]
   };
 }
 

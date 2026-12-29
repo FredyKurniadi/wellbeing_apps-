@@ -285,8 +285,9 @@ export function BibleScreen() {
     'gospel'
   );
 
-  // Info Gereja (Instagram & Jadwal Ibadah) state
+  // Info Gereja (Direktori Kurasi + Filter Kota) state
   const [churchSearch, setChurchSearch] = useState('');
+  const [churchCityFilter, setChurchCityFilter] = useState<string>('all');
   const [churchSheetOpen, setChurchSheetOpen] = useState(false);
   const [editingChurch, setEditingChurch] = useState<ChurchInfoItem | null>(null);
   const [churchName, setChurchName] = useState('');
@@ -299,21 +300,6 @@ export function BibleScreen() {
     Array<{ id?: string; label: string; day: string; time: string; note?: string }>
   >([{ label: 'Kebaktian Umum 1', day: 'Minggu', time: '09:00 WIB', note: '' }]);
   const [churchError, setChurchError] = useState<string | null>(null);
-
-  const openAddChurch = () => {
-    setEditingChurch(null);
-    setChurchName('');
-    setChurchDenom('');
-    setChurchIg('');
-    setChurchWeb('');
-    setChurchLoc('');
-    setChurchNotes('');
-    setChurchSchedules([
-      { label: 'Kebaktian Umum 1', day: 'Minggu', time: '09:00 WIB', note: '' }
-    ]);
-    setChurchError(null);
-    setChurchSheetOpen(true);
-  };
 
   const openEditChurch = (c: ChurchInfoItem) => {
     setEditingChurch(c);
@@ -2156,14 +2142,20 @@ export function BibleScreen() {
         </div>
       )}
 
-      {/* TAB: INFO GEREJA (INSTAGRAM & JADWAL IBADAH) */}
+      {/* TAB: INFO GEREJA (DIREKTORI KURASI + FILTER KOTA) */}
       {activeTab === 'churches' && (() => {
+        const allChurches = state.churches ?? [];
+        const cities = Array.from(
+          new Set(allChurches.map((c) => c.city).filter((x): x is string => Boolean(x)))
+        ).sort();
         const q = churchSearch.trim().toLowerCase();
-        const churches = (state.churches ?? []).filter((c) => {
+        const churches = allChurches.filter((c) => {
+          if (churchCityFilter !== 'all' && c.city !== churchCityFilter) return false;
           if (!q) return true;
           return (
             c.name.toLowerCase().includes(q) ||
             (c.denomination ?? '').toLowerCase().includes(q) ||
+            (c.city ?? '').toLowerCase().includes(q) ||
             (c.location ?? '').toLowerCase().includes(q) ||
             c.schedules.some(
               (s) =>
@@ -2176,43 +2168,48 @@ export function BibleScreen() {
 
         return (
           <div className="space-y-3 pb-16">
-            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                    Instagram &amp; Jadwal Ibadah Berbagai Gereja
-                  </h2>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                    Catatan pribadi Anda untuk mengakses akun Instagram dan jam ibadah berbagai gereja. Tidak terikat pada satu denominasi tertentu.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={openAddChurch}
-                  className="flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-amber-600 px-3 text-xs font-bold text-white"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>Gereja</span>
-                </button>
+            <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  Direktori Gereja (Website, Instagram, Alamat &amp; Jadwal)
+                </h2>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  Daftar gereja lintas denominasi (saat ini tersedia wilayah Bandung: GRII, GKI, GII, HKBP, GBI). Jadwal dapat berubah sewaktu-waktu sesuai warta resmi masing-masing gereja.
+                </p>
               </div>
 
-              <div className="relative mt-2.5">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="search"
-                  value={churchSearch}
-                  onChange={(e) => setChurchSearch(e.target.value)}
-                  placeholder="Cari nama gereja, aliran, lokasi, atau hari..."
-                  className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <select
+                  value={churchCityFilter}
+                  onChange={(e) => setChurchCityFilter(e.target.value)}
+                  className="min-h-[38px] rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  aria-label="Filter Kota Gereja"
+                >
+                  <option value="all">Semua Kota ({allChurches.length})</option>
+                  {cities.map((city) => (
+                    <option key={city} value={city}>
+                      Kota {city}
+                    </option>
+                  ))}
+                </select>
+                <div className="relative sm:col-span-2">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="search"
+                    value={churchSearch}
+                    onChange={(e) => setChurchSearch(e.target.value)}
+                    placeholder="Cari nama gereja, aliran (HKBP/GKI/GRII/GII/GBI), atau alamat..."
+                    className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
               </div>
             </div>
 
             {churches.length === 0 ? (
               <EmptyState
                 icon={<BookOpen className="h-6 w-6" />}
-                title="Belum ada data gereja"
-                description="Ketuk + Gereja untuk menyimpan akun Instagram dan jadwal ibadah gereja yang ingin Anda ikuti."
+                title="Tidak ada gereja yang cocok"
+                description="Ubah filter kota atau kata kunci pencarian Anda."
               />
             ) : (
               <div className="space-y-2.5">
@@ -2223,36 +2220,51 @@ export function BibleScreen() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {c.city && (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                              {c.city}
+                            </span>
+                          )}
+                          {c.denomination && (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                              {c.denomination}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="mt-1 text-sm font-extrabold text-slate-900 dark:text-white">
                           {c.name}
                         </h3>
-                        {(c.denomination || c.location) && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {[c.denomination, c.location].filter(Boolean).join(' · ')}
+                        {c.location && (
+                          <p className="mt-0.5 flex items-start gap-1 text-[11px] text-slate-600 dark:text-slate-300">
+                            <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-amber-600" />
+                            <span>{c.location}</span>
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openEditChurch(c)}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                          aria-label={`Edit ${c.name}`}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setState((prev) => deleteChurchInfo(prev, c.id));
-                            setToast('Info gereja dihapus.');
-                          }}
-                          className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                          aria-label={`Hapus ${c.name}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      {!c.isBuiltIn && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEditChurch(c)}
+                            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            aria-label={`Edit ${c.name}`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setState((prev) => deleteChurchInfo(prev, c.id));
+                              setToast('Info gereja dihapus.');
+                            }}
+                            className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                            aria-label={`Hapus ${c.name}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {(c.instagramUrl || c.websiteUrl) && (
