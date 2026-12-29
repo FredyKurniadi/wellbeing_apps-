@@ -515,10 +515,11 @@ export function StudyScreen() {
       linkedMaterialId: track.linkedMaterialId || undefined
     });
     if (!imported.ok || !imported.track) {
+      const errMsg =
+        imported.error ?? 'Output Gemini belum sesuai format modul; cek di kotak Paste di bawah.';
       setRawModuleImport(res.text);
-      setModuleImportError(
-        imported.error ?? 'Output Gemini belum sesuai format modul; cek di kotak Paste di bawah.'
-      );
+      setModuleImportError(errMsg);
+      setToast(errMsg);
       return;
     }
     setState(imported.state);
@@ -2053,7 +2054,7 @@ export function StudyScreen() {
                     <span>Kembali ke Peta Jalan Sesi</span>
                   </button>
 
-                  <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                  <div className="min-w-0 space-y-4 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
                       <div>
                         <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
@@ -2094,9 +2095,9 @@ export function StudyScreen() {
                     {activeModule.sections.map((sec, idx) => (
                       <section
                         key={idx}
-                        className="space-y-2 border-b border-slate-100 pb-4 last:border-b-0 dark:border-slate-800"
+                        className="min-w-0 space-y-2 border-b border-slate-100 pb-4 last:border-b-0 dark:border-slate-800"
                       >
-                        <h4 className="text-sm font-bold text-violet-700 dark:text-violet-400">
+                        <h4 className="break-words text-sm font-bold text-violet-700 dark:text-violet-400">
                           {sec.judul}
                         </h4>
                         <SimpleMarkdown content={sec.isiMarkdown} />
@@ -2191,7 +2192,7 @@ export function StudyScreen() {
                                 handleCopySessionPrompt(activeTrack, nextRoadmapItem.sesiKe);
                               }
                             }}
-                            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 text-xs font-bold text-white active:bg-violet-700"
+                            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-center text-xs font-bold text-white active:bg-violet-700"
                           >
                             {nextAlreadyImported ? (
                               <BookOpen className="h-4 w-4" />
@@ -2206,15 +2207,22 @@ export function StudyScreen() {
                           </button>
 
                           {!nextAlreadyImported && (
-                            <GeminiActionButton
-                              label={`Buat Materi Sesi ${nextRoadmapItem.sesiKe} via Gemini`}
-                              loadingLabel={`Membuat Sesi ${nextRoadmapItem.sesiKe}...`}
-                              loading={loadingSessionNum === nextRoadmapItem.sesiKe}
-                              disabled={loadingSessionNum !== null}
-                              onAction={() =>
-                                handleGenerateSessionViaGemini(activeTrack, nextRoadmapItem.sesiKe)
-                              }
-                            />
+                            <>
+                              <GeminiActionButton
+                                label={`Buat Materi Sesi ${nextRoadmapItem.sesiKe} via Gemini`}
+                                loadingLabel={`Membuat Sesi ${nextRoadmapItem.sesiKe}...`}
+                                loading={loadingSessionNum === nextRoadmapItem.sesiKe}
+                                disabled={loadingSessionNum !== null}
+                                onAction={() =>
+                                  handleGenerateSessionViaGemini(activeTrack, nextRoadmapItem.sesiKe)
+                                }
+                              />
+                              {moduleImportError && (
+                                <p className="rounded-lg bg-rose-50 p-2.5 text-xs font-medium text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
+                                  {moduleImportError}
+                                </p>
+                              )}
+                            </>
                           )}
                         </div>
                       )}
@@ -2243,7 +2251,7 @@ export function StudyScreen() {
                 </span>
               </button>
 
-              <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0 space-y-2.5 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                   {activeTrack.title}
                 </h2>

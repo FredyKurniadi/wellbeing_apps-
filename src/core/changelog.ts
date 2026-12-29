@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.6';
+export const APP_VERSION = '1.10.7';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.7',
+    date: '2026-12-30',
+    title: 'Perbaikan Parser JSON, Markdown/LaTeX, & Layout Modul Belajar',
+    changes: [
+      'Memperbaiki ekstraksi JSON modul agar tidak terpotong oleh blok kode (```python) di dalam isi_markdown dan menjaga perintah LaTeX (\\frac, \\theta, \\beta) tetap utuh.',
+      'Memperbaiki render SimpleMarkdown agar literal \\n menjadi baris baru, mendukung *italic* dan $$...$$ inline, serta mencegah teks/rumus memanjang keluar layar HP.',
+      'Menampilkan pesan error & toast secara jelas di halaman Reader jika generate materi sesi berikutnya via Gemini gagal.'
+    ]
+  },
   {
     version: '1.10.6',
     date: '2026-12-30',

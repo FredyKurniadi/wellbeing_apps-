@@ -24,12 +24,18 @@ function extractJsonCandidate(rawText: string, markerName: string): string {
     'i'
   );
   const markerMatch = trimmed.match(markerRegex);
-  const inner = markerMatch ? markerMatch[1].trim() : trimmed;
+  let inner = markerMatch ? markerMatch[1].trim() : trimmed;
 
-  const fenceMatch = inner.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fenceMatch) return fenceMatch[1].trim();
+  // Strip hanya outer markdown code fence agar ```python di dalam isi_markdown tidak memotong JSON
+  if (inner.startsWith('```')) {
+    inner = inner.replace(/^```(?:json)?\s*\r?\n?/i, '');
+    const lastFence = inner.lastIndexOf('```');
+    if (lastFence !== -1) {
+      inner = inner.slice(0, lastFence).trim();
+    }
+  }
 
-  // Fallback: ambil objek JSON terluar dari '{' pertama ke '}' terakhir
+  // Ambil objek JSON terluar dari '{' pertama ke '}' terakhir
   const firstBrace = inner.indexOf('{');
   const lastBrace = inner.lastIndexOf('}');
   if (firstBrace !== -1 && lastBrace > firstBrace) {
@@ -392,14 +398,31 @@ function safeParseAiJsonObject(candidate: string): Record<string, unknown> {
     return JSON.parse(candidate) as Record<string, unknown>;
   } catch {
     // Perbaiki koma berlebih di akhir objek/array serta newline & backslash LaTeX di dalam string JSON
-    let repaired = candidate.replace(/,\s*([}\]])/g, '$1');
+    const repaired = candidate.replace(/,\s*([}\]])/g, '$1');
     let out = '';
     let inString = false;
     let escaped = false;
     for (let i = 0; i < repaired.length; i++) {
       const ch = repaired[i];
       if (escaped) {
-        if ('"\\/bfnrtu'.includes(ch)) {
+        const rest = repaired.slice(i);
+        if ('"\\/u'.includes(ch)) {
+          out += '\\' + ch;
+        } else if (ch === 'f' || ch === 'b') {
+          // Dalam JSON Markdown/LaTeX, \f dan \b hampir selalu perintah LaTeX (\frac, \beta, \begin)
+          out += '\\\\' + ch;
+        } else if (ch === 't' && /^[a-zA-Z]/.test(rest.slice(1))) {
+          out += '\\\\t';
+        } else if (ch === 'r' && /^[a-mo-zA-Z]/.test(rest.slice(1))) {
+          out += '\\\\r';
+        } else if (
+          ch === 'n' &&
+          /^(?:abla|eq|eg|exists|atural|otin|parallel|subset|ewline|oindent|ormalsize|(?:u|i)(?![a-zA-Z]))/.test(
+            rest.slice(1)
+          )
+        ) {
+          out += '\\\\n';
+        } else if ('bfnrt'.includes(ch)) {
           out += '\\' + ch;
         } else {
           out += '\\\\' + ch;
@@ -536,7 +559,13 @@ export function parseImportedModuleJson(
         const judul = String(item.judul ?? item.title ?? '').trim();
         const isiMarkdown = String(
           item.isi_markdown ?? item.isi ?? item.content ?? ''
-        ).trim();
+        )
+          .replace(/\r\n/g, '\n')
+          .replace(/\u0008/g, '\\b')
+          .replace(/\u000c/g, '\\f')
+          .replace(/([^\n])\t(?=[a-zA-Z])/g, '$1\\t')
+          .replace(/\r(?=[a-mo-zA-Z])/g, '\\r')
+          .trim();
         return judul && isiMarkdown ? { judul, isiMarkdown } : null;
       })
       .filter((x): x is ModuleSection => Boolean(x));
@@ -641,7 +670,7 @@ Berikut konteks kurikulum, sesi yang sudah diselesaikan, dan target sesi berikut
   const postPrompt = `INSTRUKSI KETAT FORMAT OUTPUT:
 1. Lanjutkan langsung materi **Sesi ${targetSessionNumber}** tanpa mengulang isi sesi sebelumnya (cukup hubungkan singkat dengan prasyarat dari sesi sebelumnya).
 2. DILARANG menulis teks pengantar atau penutup di luar blok JSON.
-3. Dalam \`isi_markdown\`, gunakan Markdown rapi. Jika materi melibatkan matematika, gunakan LaTeX (\`$...$\` inline atau \`$$...$$\` display); jika melibatkan coding, gunakan blok kode berlabel bahasa (\`\`\`python ... \`\`\`). Pastikan backslash di-escape ganda di dalam JSON (\`\\\\frac\`, \`\\\\n\`).
+3. Dalam \`isi_markdown\`, gunakan Markdown rapi. Jika materi melibatkan matematika, gunakan LaTeX (\`$...$\` inline atau \`$$...$$\` display); jika melibatkan coding, gunakan blok kode berlabel bahasa (\`\`\`python ... \`\`\`). Untuk baris baru di dalam string JSON gunakan \`\\n\`, dan untuk perintah LaTeX gunakan backslash ganda (\`\\\\frac\`, \`\\\\times\`, \`\\\\theta\`).
 4. Kembalikan **HANYA 1 blok kode JSON valid** (\`\`\`json ... \`\`\`) dengan struktur persis seperti berikut:
 
 \`\`\`json

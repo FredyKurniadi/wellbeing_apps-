@@ -370,4 +370,33 @@ describe('studyService', () => {
     const blocked = deleteStudyCategory(state, 'scat_general');
     expect(blocked.ok).toBe(false);
   });
+
+  it('parses module JSON containing nested python code blocks and unescaped LaTeX', () => {
+    const geminiOutput = `\`\`\`json
+{
+  "format": "wellbeing_module_v1",
+  "judul_kurikulum": "Kalkulus & Python",
+  "target_kedalaman": "Kuliah S1",
+  "sesi": {
+    "nomor": 2,
+    "judul": "Turunan & Gradien",
+    "durasi_menit": 25
+  },
+  "bagian_materi": [
+    {
+      "judul": "1. Rumus & Kode",
+      "isi_markdown": "Rumus: $\\frac{df}{dx} = \\beta \\theta$ dan kode:\\n\`\`\`python\\nprint('ok')\\n\`\`\`"
+    }
+  ]
+}
+\`\`\``;
+    const res = importStudyAiOutput(emptyState, geminiOutput, now);
+    expect(res.ok).toBe(true);
+    expect(res.sessionNumber).toBe(2);
+    const md = res.track?.modules[0].sections[0].isiMarkdown ?? '';
+    expect(md).toContain('\\frac{df}{dx}');
+    expect(md).toContain('\\beta');
+    expect(md).toContain('\\theta');
+    expect(md).toContain('```python');
+  });
 });

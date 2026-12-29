@@ -20,11 +20,24 @@ function renderLatexHtml(tex: string, displayMode: boolean): string {
 }
 
 function renderInline(text: string): ReactNode[] {
-  // Split inline math ($...$ or \(...\)), inline code `...`, and bold **...**
+  // Split display/inline math ($$...$$, \[...\], \(...\), $...$), inline code `...`, bold **...**, dan italic *...*
   const tokens = text.split(
-    /(\\\([\s\S]+?\\\)|\$[^$\n]+?\$|`[^`]+`|\*\*[^*]+\*\*)/g
+    /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$|`[^`]+`|\*\*[^*]+\*\*|\*[^*\n]+?\*)/g
   );
   return tokens.map((token, idx) => {
+    if (
+      (token.startsWith('$$') && token.endsWith('$$') && token.length >= 4) ||
+      (token.startsWith('\\[') && token.endsWith('\\]') && token.length >= 4)
+    ) {
+      const tex = token.slice(2, -2);
+      return (
+        <span
+          key={idx}
+          className="my-1 block max-w-full overflow-x-auto text-center"
+          dangerouslySetInnerHTML={{ __html: renderLatexHtml(tex, true) }}
+        />
+      );
+    }
     if (
       (token.startsWith('\\(') && token.endsWith('\\)')) ||
       (token.startsWith('$') && token.endsWith('$') && token.length >= 2)
@@ -35,7 +48,7 @@ function renderInline(text: string): ReactNode[] {
       return (
         <span
           key={idx}
-          className="inline-block align-middle"
+          className="inline-block max-w-full overflow-x-auto align-middle"
           dangerouslySetInnerHTML={{ __html: renderLatexHtml(tex, false) }}
         />
       );
@@ -44,7 +57,7 @@ function renderInline(text: string): ReactNode[] {
       return (
         <code
           key={idx}
-          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[12px] text-violet-700 dark:bg-slate-800 dark:text-violet-300"
+          className="break-words rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[12px] text-violet-700 dark:bg-slate-800 dark:text-violet-300"
         >
           {token.slice(1, -1)}
         </code>
@@ -55,6 +68,13 @@ function renderInline(text: string): ReactNode[] {
         <strong key={idx} className="font-bold text-slate-900 dark:text-white">
           {token.slice(2, -2)}
         </strong>
+      );
+    }
+    if (token.startsWith('*') && token.endsWith('*') && token.length >= 3) {
+      return (
+        <em key={idx} className="italic text-slate-800 dark:text-slate-200">
+          {token.slice(1, -1)}
+        </em>
       );
     }
     return token;
@@ -73,7 +93,7 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+    <div className="max-w-full overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
       <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-3 py-1.5 text-[11px] text-slate-400">
         <span className="font-mono font-semibold uppercase">
           {language || 'code'}
@@ -87,7 +107,7 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
           <span>{copied ? 'Tersalin' : 'Salin'}</span>
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 font-mono text-xs leading-relaxed text-slate-100">
+      <pre className="max-w-full overflow-x-auto p-3 font-mono text-xs leading-relaxed text-slate-100">
         <code>{code}</code>
       </pre>
     </div>
@@ -103,12 +123,27 @@ function parseTableRow(line: string): string[] {
     .map((cell) => cell.trim());
 }
 
+function normalizeMarkdownInput(raw: string): string {
+  return raw
+    .replace(/\r\n/g, '\n')
+    .replace(/\u0008/g, '\\b')
+    .replace(/\u000c/g, '\\f')
+    .replace(/([^\n])\t(?=[a-zA-Z])/g, '$1\\t')
+    .replace(/\r(?=[a-mo-zA-Z])/g, '\\r')
+    // Ubah literal "\n" (hasil double-escape dari JSON AI) menjadi baris baru asli,
+    // tanpa merusak perintah LaTeX seperti \nabla, \neq, \nu, \neg, \not, \ni, \newline
+    .replace(
+      /\\n(?!(?:abla|eq|eg|exists|atural|otin|parallel|subset|ewline|oindent|ormalsize|(?:u|i)(?![a-zA-Z])))/g,
+      '\n'
+    );
+}
+
 /**
  * Renderer Markdown + LaTeX (KaTeX) + Code Block ringan untuk materi belajar offline.
  * Mendukung heading, list, tabel, blok kode (dengan tombol salin), serta math inline/display.
  */
 export function SimpleMarkdown({ content }: SimpleMarkdownProps) {
-  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  const lines = normalizeMarkdownInput(content).split('\n');
   const blocks: ReactNode[] = [];
   let i = 0;
 
@@ -354,5 +389,9 @@ export function SimpleMarkdown({ content }: SimpleMarkdownProps) {
     );
   }
 
-  return <div className="space-y-3">{blocks}</div>;
+  return (
+    <div className="min-w-0 max-w-full space-y-3 break-words [overflow-wrap:anywhere]">
+      {blocks}
+    </div>
+  );
 }
