@@ -21,6 +21,7 @@ import {
   RefreshCw,
   Save,
   Search,
+  Share2,
   SlidersHorizontal,
   Sparkles,
   Tags,
@@ -42,6 +43,11 @@ import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterChips } from '@shared/ui/FilterChips';
 import { SimpleMarkdown } from '@shared/ui/SimpleMarkdown';
+import {
+  addLessonLearntItem,
+  loadLessonLearntState,
+  saveLessonLearntState
+} from '@modules/lesson_learnt/lessonLearntService';
 import {
   BIBLE_BOOKS,
   buildBiblePassageUrl,
@@ -126,6 +132,8 @@ export function BibleScreen() {
   const [devotionData, setDevotionData] = useState<ScrapedDevotionResult | null>(null);
   const [devotionLoading, setDevotionLoading] = useState(false);
   const [devotionError, setDevotionError] = useState<string | null>(null);
+  const [devotionLearned, setDevotionLearned] = useState('');
+  const [devotionCommitment, setDevotionCommitment] = useState('');
   const [devotionReflection, setDevotionReflection] = useState('');
 
   // Quick Note via Hold / Tap on Verse
@@ -1576,42 +1584,104 @@ export function BibleScreen() {
                   })}
                 </div>
 
-                <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                  <label className="block text-xs font-bold text-slate-800 dark:text-white">
-                    Refleksi &amp; Doa Pribadi
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={devotionReflection}
-                    onChange={(e) => setDevotionReflection(e.target.value)}
-                    placeholder="Apa pesan Tuhan & aplikasi praktis untuk hari ini?"
-                    className="w-full rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
-                  />
-                  <div className="flex gap-2">
+                <div className="space-y-2.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-white">
+                      Yang Didapat dari Renungan
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={devotionLearned}
+                      onChange={(e) => setDevotionLearned(e.target.value)}
+                      placeholder="Kebenaran atau pesan firman yang Anda tangkap..."
+                      className="w-full rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-white">
+                      Komitmen Hari Ini
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={devotionCommitment}
+                      onChange={(e) => setDevotionCommitment(e.target.value)}
+                      placeholder="Langkah ketaatan / aplikasi nyata yang mau dilakukan..."
+                      className="w-full rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => {
+                        const combined = [
+                          devotionLearned.trim() ? `Yang Didapat: ${devotionLearned.trim()}` : '',
+                          devotionCommitment.trim()
+                            ? `Komitmen: ${devotionCommitment.trim()}`
+                            : ''
+                        ]
+                          .filter(Boolean)
+                          .join('\n') || devotionReflection.trim();
+
+                        if (!combined) {
+                          setToast('Isi minimal Yang Didapat atau Komitmen terlebih dahulu.');
+                          return;
+                        }
+
+                        setDevotionReflection(combined);
                         setState((prev) =>
-                          saveDevotionReflection(prev, devotionDate, devotionReflection, {
+                          saveDevotionReflection(prev, devotionDate, combined, {
                             passageRef: devotionData.passageRef,
                             title: devotionData.title
                           })
                         );
-                        setToast('Refleksi renungan tersimpan!');
+
+                        // Otomatis masuk ke Lesson Learnt kategori "Renungan"
+                        const llState = loadLessonLearntState();
+                        const renunganCat = llState.categories.find(
+                          (c) => c.name.toLowerCase() === 'renungan'
+                        );
+                        const llRes = addLessonLearntItem(llState, {
+                          content: combined,
+                          categoryId: renunganCat?.id,
+                          newCategoryName: renunganCat ? undefined : 'Renungan',
+                          date: devotionDate,
+                          source: 'Renungan Harian',
+                          situation: `${devotionData.title}${
+                            devotionData.passageRef ? ` (${devotionData.passageRef})` : ''
+                          }`,
+                          actionPlan: devotionCommitment.trim() || undefined,
+                          notes: devotionData.sourceUrl
+                            ? `Sumber renungan: ${devotionData.sourceUrl}`
+                            : undefined
+                        });
+                        if (llRes.ok) {
+                          saveLessonLearntState(llRes.state);
+                          setToast('Tersimpan di Renungan & otomatis masuk ke Lesson Learnt (Kategori Renungan)!');
+                        } else {
+                          setToast('Refleksi renungan tersimpan!');
+                        }
                       }}
-                      className="min-h-[40px] flex-1 rounded-xl bg-emerald-600 text-xs font-bold text-white"
+                      className="min-h-[40px] flex-1 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white"
                     >
-                      Simpan Refleksi
+                      Simpan &amp; Masuk Lesson Learnt
                     </button>
                     <button
                       type="button"
                       onClick={() => {
+                        const combined = [
+                          devotionLearned.trim() ? `Yang Didapat: ${devotionLearned.trim()}` : '',
+                          devotionCommitment.trim()
+                            ? `Komitmen: ${devotionCommitment.trim()}`
+                            : ''
+                        ]
+                          .filter(Boolean)
+                          .join('\n') || devotionReflection;
                         setState((prev) =>
                           saveDevotionOffline(prev, devotionDate, {
                             passageRef: devotionData.passageRef,
                             title: devotionData.title,
                             paragraphs: devotionData.paragraphs,
-                            reflection: devotionReflection
+                            reflection: combined
                           })
                         );
                         setToast('Isi renungan disimpan untuk dibaca offline!');
@@ -1619,7 +1689,45 @@ export function BibleScreen() {
                       className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-amber-600 px-3 text-xs font-bold text-white"
                     >
                       <Save className="h-3.5 w-3.5" />
-                      <span>Simpan Renungan</span>
+                      <span>Simpan Offline</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const shareText = [
+                          'Yuk luangkan waktu sejenak membaca renungan hari ini!',
+                          '',
+                          `*${devotionData.title}* (${devotionData.dateLabel || devotionDate})`,
+                          devotionData.passageRef ? `Bacaan: ${devotionData.passageRef}` : '',
+                          '',
+                          'Baca renungan lengkapnya di sini:',
+                          devotionData.sourceUrl || buildSabdaDevotionUrl(devotionDate)
+                        ]
+                          .filter((line, i, arr) => !(line === '' && arr[i - 1] === ''))
+                          .join('\n');
+
+                        if (typeof navigator !== 'undefined' && navigator.share) {
+                          try {
+                            await navigator.share({
+                              title: devotionData.title,
+                              text: shareText
+                            });
+                            return;
+                          } catch {
+                            // fallback ke copy clipboard
+                          }
+                        }
+                        const ok = await copyTextToClipboard(shareText);
+                        setToast(
+                          ok
+                            ? 'Ajakan & link sumber renungan tersalin! Siap dibagikan.'
+                            : 'Gagal menyalin teks ajakan.'
+                        );
+                      }}
+                      className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-indigo-300 bg-indigo-50 px-3 text-xs font-bold text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      <span>Share Renungan</span>
                     </button>
                   </div>
                 </div>

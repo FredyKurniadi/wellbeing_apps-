@@ -288,8 +288,11 @@ function BibleGuide() {
         </li>
         <li>
           <strong>Tab Renungan:</strong> Muat e-Santapan Harian SABDA per tanggal dengan checkbox
-          per paragraf. Isi renungan tidak disimpan otomatis kecuali Anda menekan{' '}
-          <strong>Simpan Renungan</strong>.
+          per paragraf. Isi <strong>Yang Didapat</strong> dan <strong>Komitmen</strong> lalu tekan{' '}
+          <strong>Simpan &amp; Masuk Lesson Learnt</strong> agar otomatis tercatat di Lesson
+          Learnt (kategori <em>Renungan</em>), gunakan <strong>Simpan Offline</strong> untuk
+          menyimpan bacaan, atau ketuk <strong>Share Renungan</strong> untuk membagikan ajakan
+          singkat beserta link sumber.
         </li>
         <li>
           <strong>Tab Progres (Target, Hutang, &amp; Point):</strong> Atur jam baca harian dan

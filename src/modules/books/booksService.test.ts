@@ -4,6 +4,7 @@ import {
   addBook,
   addBooksCategory,
   BUILTIN_EVANGELISM_BOOK,
+  BUILTIN_TIME_TRACT_BOOK,
   createInitialBooksState,
   deleteBook,
   deleteBooksCategory,
@@ -21,6 +22,10 @@ describe('booksService', () => {
     expect(book?.pages[6].header).toBe('Berikut ini sebuah saran doa:');
     expect(book?.pages[9].footer).toContain('Tuhan memberkati Saudara.');
     expect(book?.pages[10].content).toContain('Pusat Literatur Kristen Momentum');
+
+    const timeBook = state.items.find((b) => b.id === BUILTIN_TIME_TRACT_BOOK.id);
+    expect(timeBook?.title).toBe('APA ITU WAKTU?');
+    expect(timeBook?.author).toContain('STEMI');
   });
 
   it('menambah kategori & buku baru serta melindungi kategori yang masih berisi buku', () => {

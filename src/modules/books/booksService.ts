@@ -122,10 +122,48 @@ export const BUILTIN_EVANGELISM_BOOK: BookItem = {
   ]
 };
 
+export const BUILTIN_TIME_TRACT_BOOK: BookItem = {
+  id: 'book_apa_itu_waktu',
+  title: 'APA ITU WAKTU?',
+  categoryId: 'bkat_penginjilan',
+  author: 'STEPHEN TONG EVANGELISTIC MINISTRIES INTERNATIONAL (STEMI)',
+  isBuiltIn: true,
+  createdAt: '2026-12-29T00:00:00.000Z',
+  updatedAt: '2026-12-29T00:00:00.000Z',
+  pages: [
+    {
+      pageNumber: 1,
+      header: 'STEMI • STEPHEN TONG EVANGELISTIC MINISTRIES INTERNATIONAL',
+      title: 'APA ITU WAKTU?',
+      content:
+        '"Ajarlah kami menghitung hari-hari kami sedemikian, hingga kami beroleh hati yang bijaksana." (Mazmur 90:12)\n\n' +
+        'Pepatah Barat mengatakan "Waktu adalah uang". Tetapi pengertian ini sesungguhnya sangat dangkal. Pepatah Cina mengatakan bahwa seinci Waktu tidak dapat dibeli dengan seinci emas. Penekanannya adalah sekalipun Waktu dianggap berharga seperti emas, tidaklah mungkin seseorang menggantikan Waktu dengan emas. Sangatlah dangkal mempersamakan Waktu dengan uang.\n\n' +
+        'Tiga definisi Waktu yaitu:\n\n' +
+        '1. Waktu adalah kehidupan\n' +
+        'Masa hidup kita tidak mungkin lebih lama daripada Waktu yang kita miliki. Maka, menyia-nyiakan Waktu berarti menyia-nyiakan hidup.\n' +
+        'Saya sering bertanya kepada orang, "Apakah kamu percaya kepada Yesus Kristus? Pernahkah kamu mendengarkan Injil Yesus Kristus?"\n' +
+        'Bersediakah kamu datang ke gereja untuk menyembah Tuhan dan mendengarkan Injil?\n' +
+        'Jawaban mereka seringkali, "Saya bersedia, tetapi saya terlalu sibuk. Saya tidak punya waktu!"\n' +
+        'Mereka hidup dalam kurun waktu, dan telah menggunakan waktu. Tetapi mereka mengatakan tidak punya waktu. Bukankah ini hal yang bertentangan? Mengapa mereka kekurangan waktu? Mengapa mereka tidak dapat mengatur waktu mereka dan menyisihkan waktu untuk mendengarkan Firman Tuhan dan menghadiri kebaktian?\n' +
+        'Kapankah kita memiliki cukup waktu? Apakah kita akan menunggu sampai sakit menjelang ajal sebelum dapat menemukan waktu? Dengan tidak berkeinginan untuk meluangkan waktu sejenak memikirkan hidup, itulah sebabnya waktu dan hidup diserahkan kepada uang. Inilah model kehidupan yang dijalani banyak orang masa kini. Apakah kita salah seorang dari mereka?\n\n' +
+        '2. Waktu adalah kesempatan\n' +
+        'Kesempatan tidak datang setiap waktu. Tetapi semua kesempatan ditemukan di dalam waktu. Tidak seorangpun tahu berapa banyak waktu yang telah dan akan dilewatkannya di dunia. Sebagian orang merencanakan beberapa hal dan tiba-tiba malamnya meninggal dunia. Jika sebentar lagi kita meninggal dunia, siapkah Anda?\n' +
+        'Waktu adalah kesempatan. Adakah kesempatan bagi kita untuk bertobat, untuk mendengarkan firman Tuhan, untuk menerima anugerah Tuhan? Pernahkah kita, dengan gerakan Roh Kudus dan disadarkan Alkitab, menyadari betapa cemarnya hidup kita? Sudahkah kita mendengar berita anugerah, bahwa dosa kita dapat diampuni? Begitu banyak kesempatan bagi kita untuk datang ke hadapan Tuhan Yesus. Mengapa kita menolakNya terus? Allah tidak boleh dipermainkan. Dia telah bermurah hati dan bersabar, memberikan kesempatan untuk bertobat dan takluk kepadaNya. Sudahkah kita mengambil kesempatan itu?\n\n' +
+        '3. Waktu adalah catatan\n' +
+        'Jangan berpikir bahwa tidak seorangpun mengetahui dosa-dosa kita. Jangan lupa, waktu adalah catatan! Allah Sang Pencipta mencatat setiap momen dalam hidup kita.\n' +
+        'Doa Musa dalam Mazmur 90:12 sangatlah mengagumkan. Dia menghubungkan waktu dengan bijaksana, dan mengetahui bahwa dia harus mencari pengertian dari Tuhan yang melampaui waktu. Orang bijaksana hidup dalam waktu. Namun orang bodoh menyia-nyiakan waktu hidupnya dengan kejahatan.\n' +
+        'Bagaimanakan kita menilai waktu kita? Dengan apakah kita mengisi waktu? Di atas dasar apakah kita menghidupi hidup kita? Apakah hidup kita dipimpin dan diarahkan oleh kebijaksanaan; dari manakah kebijaksanaan itu?\n' +
+        'Allahlah yang menciptakan waktu, namun demikian Ia sendiri melampaui waktu. Dialah satu-satunya yang dapat memberikan kita bijaksana ketika kita hidup di dalam waktu. Allah Sang Pemberi Hidup, juga telah menentukan keberadaan dan masa hidup kita, agar kita mencari Dia. Janganlah meremehkan kesempatan yang telah diberikan kepada kita.\n' +
+        'Jangan menyia-nyiakan waktu yang telah diberikanNya. Kita harus belajar untuk menghitung hari-hari kita dengan hati yang bijaksana. Kiranya Tuhan Yesus Kristus menganugerahkan kita hati yang bijaksana.',
+      footer: 'Diringkas dari: Time, A Gospel Tract by Rev. DR. Stephen Tong'
+    }
+  ]
+};
+
 export function createInitialBooksState(): BooksState {
   return {
     categories: [...DEFAULT_BOOKS_CATEGORIES],
-    items: [BUILTIN_EVANGELISM_BOOK]
+    items: [BUILTIN_EVANGELISM_BOOK, BUILTIN_TIME_TRACT_BOOK]
   };
 }
 
@@ -134,19 +172,16 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
   if (!saved || !Array.isArray(saved.categories)) {
     return createInitialBooksState();
   }
-  const hasBuiltin = Array.isArray(saved.items)
-    ? saved.items.some((b) => b.id === BUILTIN_EVANGELISM_BOOK.id)
-    : false;
+  const existingItems = Array.isArray(saved.items) ? saved.items : [];
+  const withoutBuiltins = existingItems.filter(
+    (b) =>
+      b.id !== BUILTIN_EVANGELISM_BOOK.id &&
+      b.id !== BUILTIN_TIME_TRACT_BOOK.id
+  );
   return {
     categories:
       saved.categories.length > 0 ? saved.categories : [...DEFAULT_BOOKS_CATEGORIES],
-    items: Array.isArray(saved.items)
-      ? hasBuiltin
-        ? saved.items.map((b) =>
-            b.id === BUILTIN_EVANGELISM_BOOK.id ? BUILTIN_EVANGELISM_BOOK : b
-          )
-        : [BUILTIN_EVANGELISM_BOOK, ...saved.items]
-      : [BUILTIN_EVANGELISM_BOOK]
+    items: [BUILTIN_EVANGELISM_BOOK, BUILTIN_TIME_TRACT_BOOK, ...withoutBuiltins]
   };
 }
 

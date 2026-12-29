@@ -25,6 +25,7 @@ import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterChips, type FilterChipOption } from '@shared/ui/FilterChips';
 import { loadSharedProfileState } from '@shared/profile/profileService';
+import { BUILTIN_TIME_TRACT_BOOK } from '@modules/books/booksService';
 import {
   addMinutesToHHmm,
   addTodoItem,
@@ -60,7 +61,7 @@ import type {
   TodoPriority
 } from './types';
 
-type MainTab = 'schedule' | 'todo';
+type MainTab = 'time_wisdom' | 'schedule' | 'todo';
 type SubView = 'active' | 'history';
 const NEW_CAT = '__new__';
 
@@ -365,35 +366,88 @@ export function PlannerScreen() {
         </div>
       )}
 
-      {/* Main 2-Tab Switcher: Jadwal vs Todo */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+      {/* Main 3-Tab Switcher: Apa Itu Waktu? | Jadwal | Todo */}
+      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+        <button
+          type="button"
+          onClick={() => setMainTab('time_wisdom')}
+          className={`flex min-h-[42px] items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-bold transition-colors ${
+            mainTab === 'time_wisdom'
+              ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
+              : 'text-slate-600 dark:text-slate-300'
+          }`}
+        >
+          <span>Apa Itu Waktu?</span>
+        </button>
         <button
           type="button"
           onClick={() => setMainTab('schedule')}
-          className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-colors ${
+          className={`flex min-h-[42px] items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-bold transition-colors ${
             mainTab === 'schedule'
               ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
               : 'text-slate-600 dark:text-slate-300'
           }`}
         >
-          <CalendarClock className="h-4 w-4 text-sky-600" />
+          <CalendarClock className="h-3.5 w-3.5 shrink-0 text-sky-600" />
           <span>Jadwal ({scheduleLists.upcoming.length})</span>
         </button>
         <button
           type="button"
           onClick={() => setMainTab('todo')}
-          className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-colors ${
+          className={`flex min-h-[42px] items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-bold transition-colors ${
             mainTab === 'todo'
               ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
               : 'text-slate-600 dark:text-slate-300'
           }`}
         >
-          <ListTodo className="h-4 w-4 text-emerald-600" />
+          <ListTodo className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
           <span>Todo ({todoLists.active.length})</span>
         </button>
       </div>
 
+      {/* TAB 1: BUKU "APA ITU WAKTU?" (STEMI) */}
+      {mainTab === 'time_wisdom' && (
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2">
+              <span className="rounded-md bg-sky-100 px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                STEMI
+              </span>
+              <span className="text-[10px] font-semibold text-slate-500">
+                Traktat Pengantar Penjadwalan
+              </span>
+            </div>
+            <h2 className="mt-1.5 text-base font-extrabold text-slate-900 dark:text-white">
+              {BUILTIN_TIME_TRACT_BOOK.title}
+            </h2>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {BUILTIN_TIME_TRACT_BOOK.author}
+            </p>
+          </div>
+
+          <div className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+            {BUILTIN_TIME_TRACT_BOOK.pages[0]?.content}
+          </div>
+
+          {BUILTIN_TIME_TRACT_BOOK.pages[0]?.footer && (
+            <p className="rounded-xl bg-slate-50 p-2.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
+              {BUILTIN_TIME_TRACT_BOOK.pages[0].footer}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setMainTab('schedule')}
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-sky-600 text-xs font-bold text-white active:bg-sky-700"
+          >
+            <CalendarClock className="h-4 w-4" />
+            <span>Mulai Buat Jadwal Sekarang &rarr;</span>
+          </button>
+        </section>
+      )}
+
       {/* Compact Filter Toggle & Category Button */}
+      {mainTab !== 'time_wisdom' && (
       <div className="flex items-center gap-1.5">
         <button
           type="button"
@@ -429,6 +483,7 @@ export function PlannerScreen() {
           <span>Kategori</span>
         </button>
       </div>
+      )}
 
       {filtersOpen && (
         <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-2.5">
@@ -1003,16 +1058,18 @@ export function PlannerScreen() {
       )}
 
       {/* Floating Add Button */}
-      <button
-        type="button"
-        onClick={mainTab === 'schedule' ? openAddSchedule : openAddTodo}
-        className={`fixed bottom-6 right-4 z-20 flex h-14 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white shadow-lg active:scale-95 sm:right-[calc(50%-15rem)] ${
-          mainTab === 'schedule' ? 'bg-sky-600' : 'bg-emerald-600'
-        }`}
-      >
-        <Plus className="h-5 w-5" />
-        <span>{mainTab === 'schedule' ? 'Jadwal' : 'Todo'}</span>
-      </button>
+      {mainTab !== 'time_wisdom' && (
+        <button
+          type="button"
+          onClick={mainTab === 'schedule' ? openAddSchedule : openAddTodo}
+          className={`fixed bottom-6 right-4 z-20 flex h-14 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white shadow-lg active:scale-95 sm:right-[calc(50%-15rem)] ${
+            mainTab === 'schedule' ? 'bg-sky-600' : 'bg-emerald-600'
+          }`}
+        >
+          <Plus className="h-5 w-5" />
+          <span>{mainTab === 'schedule' ? 'Jadwal' : 'Todo'}</span>
+        </button>
+      )}
 
       {/* ADD SCHEDULE SHEET */}
       <BottomSheet

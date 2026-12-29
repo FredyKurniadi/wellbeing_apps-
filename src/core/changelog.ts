@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.10';
+export const APP_VERSION = '1.6.11';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.11',
+    date: '2026-12-29',
+    title: 'Buku "Apa Itu Waktu?" (STEMI) di Jadwal/Todo & Refleksi Renungan -> Lesson Learnt + Share',
+    changes: [
+      'Menambahkan buku/traktat "APA ITU WAKTU?" (STEMI — Stephen Tong Evangelistic Ministries International) sebagai tab pertama di modul Jadwal & Todo (tepat sebelum tab Jadwal) serta di Perpustakaan Buku.',
+      'Menambahkan kolom Yang Didapat & Komitmen di Tab Renungan (Baca Alkitab) yang otomatis masuk ke modul Lesson Learnt (kategori Renungan) saat disimpan, serta tombol Share Renungan berisi ajakan singkat & link sumber.'
+    ]
+  },
   {
     version: '1.6.10',
     date: '2026-12-29',
