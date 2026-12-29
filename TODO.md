@@ -48,10 +48,10 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 ## Fase 4: Deploy PWA Publik & Halaman Donasi (Target Menjelang Tahun Baru)
 - [x] Menambahkan bagian/halaman **Dukung / Sumbangan (Donasi)** dan **Video Tutorial per Versi** di *App Shell* (`SupportAndTutorialsModal.tsx`, link publik via `VITE_DONATION_URL` & `VITE_YOUTUBE_PLAYLIST_URL`).
 - [x] **Sistem Update & Inbox Notifikasi (`v1.7.0`):** Membangun `inboxService.ts`, `InboxModal.tsx`, `public/releases.json`, dan `public/tutorials.json` (mendukung override feed Firebase via `VITE_RELEASES_FEED_URL` & `VITE_TUTORIALS_FEED_URL`).
-- [ ] **Konfigurasi Akun Eksternal (Pengguna):** Login Vercel untuk import & deploy repo `FredyKurniadi/wellbeing_apps-`, isi `VITE_DONATION_URL` (Saweria/Buy Me a Coffee), dan opsional Firebase feed jika diperlukan.
+- [ ] **Konfigurasi Link Publik (Opsional):** Isi `VITE_DONATION_URL` (Saweria/Buy Me a Coffee), `VITE_YOUTUBE_PLAYLIST_URL`, dan opsional Firebase feed di Vercel Environment Variables (`https://vercel.com/fredykurniadi/wellbeing-apps`).
 - [ ] **Video Tutorial per Versi Aplikasi:** Merekam video tutorial penggunaan per versi aplikasi menggunakan AI *computer-use* (jika storage laptop mencukupi), mengunggahnya ke **1 Playlist YouTube khusus**, dan memasukkan URL-nya ke `public/tutorials.json`.
 - [ ] Export backup JSON dari mode dev lokal (ikon hard drive di pojok kanan atas) jika sudah ada data yang ingin dipertahankan.
-- [ ] Deploy hasil build (`npm run build` → folder `dist/`) ke hosting statis gratis ber-HTTPS (Vercel / Cloudflare Pages / GitHub Pages) agar siapa pun bisa *install* PWA ke HP.
+- [x] Deploy hasil build (`npm run build` → folder `dist/`) ke Vercel ber-HTTPS (`https://wellbeing-apps.vercel.app/`, auto-deploy dari `main`).
 - [ ] Buka URL HTTPS sekali di Chrome HP Android → ketuk `⋮` → **Tambahkan ke layar utama / Install app** agar berjalan 100% offline tanpa laptop menyala.
 - [ ] Import kembali file backup JSON ke aplikasi PWA yang sudah ter-install (karena `localStorage` terpisah per alamat/origin).
 
