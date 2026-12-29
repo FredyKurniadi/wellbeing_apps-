@@ -17,6 +17,7 @@ import {
   getFirestore,
   orderBy,
   query,
+  setDoc,
   updateDoc,
   where,
   type Firestore
@@ -221,13 +222,13 @@ export async function addAllowedUserEmail(
   const services = getFirebaseServices();
   if (services) {
     try {
-      const ref = await addDoc(collection(services.db, 'allowed_users'), {
+      await setDoc(doc(services.db, 'allowed_users', email), {
         email,
         note: note?.trim() || '',
         addedAt
       });
       const item: AllowedUserEmail = {
-        id: ref.id,
+        id: email,
         email,
         note: note?.trim() || undefined,
         addedAt
