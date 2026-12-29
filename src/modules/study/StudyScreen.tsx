@@ -491,6 +491,40 @@ export function StudyScreen() {
     }
   };
 
+  const handleGenerateSessionViaGemini = async (
+    track: NonNullable<typeof activeTrack>,
+    sessionNum: number
+  ) => {
+    setModuleImportError(null);
+    setGeminiStudyLoading(true);
+    const prompt = buildNextSessionPrompt({
+      track,
+      targetSessionNumber: sessionNum
+    });
+    const res = await callGeminiStateless(prompt);
+    setGeminiStudyLoading(false);
+    if (!res.ok || !res.text) {
+      setModuleImportError(res.error ?? `Gagal membuat materi Sesi ${sessionNum} via Gemini.`);
+      setToast(res.error ?? 'Gagal menghubungi Gemini.');
+      return;
+    }
+    const imported = importStudyAiOutput(state, res.text, new Date(), {
+      categoryId: track.categoryId || undefined,
+      linkedMaterialId: track.linkedMaterialId || undefined
+    });
+    if (!imported.ok || !imported.track) {
+      setRawModuleImport(res.text);
+      setModuleImportError(
+        imported.error ?? 'Output Gemini belum sesuai format modul; cek di kotak Paste di bawah.'
+      );
+      return;
+    }
+    setState(imported.state);
+    setSelectedTrackId(imported.track.id);
+    setReadingSessionNum(imported.sessionNumber ?? sessionNum);
+    setToast(`Materi Sesi ${sessionNum} selesai dibuat Gemini & siap dibaca!`);
+  };
+
   const handleImportModule = () => {
     setModuleImportError(null);
     const meta = {
@@ -2145,28 +2179,41 @@ export function StudyScreen() {
                       </button>
 
                       {nextRoadmapItem && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (nextAlreadyImported) {
-                              setReadingSessionNum(nextRoadmapItem.sesiKe);
-                            } else {
-                              handleCopySessionPrompt(activeTrack, nextRoadmapItem.sesiKe);
-                            }
-                          }}
-                          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 text-xs font-bold text-white active:bg-violet-700"
-                        >
-                          {nextAlreadyImported ? (
-                            <BookOpen className="h-4 w-4" />
-                          ) : (
-                            <Copy className="h-4 w-4" />
+                        <div className="space-y-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (nextAlreadyImported) {
+                                setReadingSessionNum(nextRoadmapItem.sesiKe);
+                              } else {
+                                handleCopySessionPrompt(activeTrack, nextRoadmapItem.sesiKe);
+                              }
+                            }}
+                            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 text-xs font-bold text-white active:bg-violet-700"
+                          >
+                            {nextAlreadyImported ? (
+                              <BookOpen className="h-4 w-4" />
+                            ) : (
+                              <Copy className="h-4 w-4" />
+                            )}
+                            <span>
+                              {nextAlreadyImported
+                                ? `Baca Sesi ${nextRoadmapItem.sesiKe}: ${nextRoadmapItem.judul}`
+                                : `Next: Salin Prompt Sesi ${nextRoadmapItem.sesiKe} (${nextRoadmapItem.judul})`}
+                            </span>
+                          </button>
+
+                          {!nextAlreadyImported && (
+                            <GeminiActionButton
+                              label={`Buat Materi Sesi ${nextRoadmapItem.sesiKe} via Gemini`}
+                              loadingLabel={`Membuat Sesi ${nextRoadmapItem.sesiKe}...`}
+                              loading={geminiStudyLoading}
+                              onAction={() =>
+                                handleGenerateSessionViaGemini(activeTrack, nextRoadmapItem.sesiKe)
+                              }
+                            />
                           )}
-                          <span>
-                            {nextAlreadyImported
-                              ? `Baca Sesi ${nextRoadmapItem.sesiKe}: ${nextRoadmapItem.judul}`
-                              : `Next: Salin Prompt Sesi ${nextRoadmapItem.sesiKe} (${nextRoadmapItem.judul})`}
-                          </span>
-                        </button>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -2246,35 +2293,48 @@ export function StudyScreen() {
                     return (
                       <div
                         key={r.sesiKe}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700"
+                        className="space-y-2 rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700"
                       >
-                        <div className="min-w-0 flex-1">
-                          <p className="font-bold text-slate-900 dark:text-white">
-                            Sesi {r.sesiKe}: {r.judul} {imported?.completed ? '✓' : ''}
-                          </p>
-                          {r.ringkasan && (
-                            <p className="text-[11px] text-slate-500">{r.ringkasan}</p>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-bold text-slate-900 dark:text-white">
+                              Sesi {r.sesiKe}: {r.judul} {imported?.completed ? '✓' : ''}
+                            </p>
+                            {r.ringkasan && (
+                              <p className="text-[11px] text-slate-500">{r.ringkasan}</p>
+                            )}
+                          </div>
+                          {imported && (
+                            <button
+                              type="button"
+                              onClick={() => setReadingSessionNum(r.sesiKe)}
+                              className="min-h-[36px] shrink-0 rounded-lg bg-slate-900 px-3.5 text-[11px] font-semibold text-white dark:bg-sky-600"
+                            >
+                              Baca
+                            </button>
                           )}
                         </div>
-                        {imported ? (
-                          <button
-                            type="button"
-                            onClick={() => setReadingSessionNum(r.sesiKe)}
-                            className="min-h-[36px] shrink-0 rounded-lg bg-slate-900 px-3.5 text-[11px] font-semibold text-white dark:bg-sky-600"
-                          >
-                            Baca
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleCopySessionPrompt(activeTrack, r.sesiKe)
-                            }
-                            className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-violet-600 px-2.5 text-[11px] font-semibold text-white active:bg-violet-700"
-                          >
-                            <Copy className="h-3 w-3" />
-                            <span>Prompt Sesi {r.sesiKe}</span>
-                          </button>
+                        {!imported && (
+                          <div className="space-y-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopySessionPrompt(activeTrack, r.sesiKe)
+                              }
+                              className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-3 text-[11px] font-bold text-white active:bg-violet-700"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                              <span>Salin Prompt Sesi {r.sesiKe}</span>
+                            </button>
+                            <GeminiActionButton
+                              label={`Buat Materi Sesi ${r.sesiKe} via Gemini`}
+                              loadingLabel={`Membuat Sesi ${r.sesiKe}...`}
+                              loading={geminiStudyLoading}
+                              onAction={() =>
+                                handleGenerateSessionViaGemini(activeTrack, r.sesiKe)
+                              }
+                            />
+                          </div>
                         )}
                       </div>
                     );

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Barcode,
@@ -100,6 +100,7 @@ export function NutritionScreen() {
   const [activeTab, setActiveTab] = useState<NutritionSubTab>('log');
   const [toast, setToast] = useState<string | null>(null);
   const [stickyBanner, setStickyBanner] = useState<string | null>(null);
+  const adviceSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     saveNutritionState(state);
@@ -451,12 +452,26 @@ export function NutritionScreen() {
       )}
 
       {stickyBanner && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
-          <span>{stickyBanner}</span>
+        <div
+          onClick={() => {
+            setActiveTab('impact_rec');
+            window.setTimeout(() => {
+              adviceSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 60);
+          }}
+          className="sticky top-16 z-40 flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-emerald-400 bg-emerald-50/95 px-3 py-2.5 text-xs font-semibold text-emerald-900 shadow-lg backdrop-blur-xs dark:border-emerald-700 dark:bg-emerald-950/95 dark:text-emerald-100"
+        >
+          <span className="flex-1">
+            {stickyBanner}{' '}
+            <span className="underline">Ketuk untuk lihat &rarr;</span>
+          </span>
           <button
             type="button"
-            onClick={() => setStickyBanner(null)}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-200/70 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100"
+            onClick={(e) => {
+              e.stopPropagation();
+              setStickyBanner(null);
+            }}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-200/80 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100"
             aria-label="Tutup notifikasi"
           >
             <X className="h-3.5 w-3.5" />
@@ -1155,7 +1170,10 @@ export function NutritionScreen() {
           </section>
 
           {/* Kepatuhan Saran */}
-          <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+          <section
+            ref={adviceSectionRef}
+            className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
+          >
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
