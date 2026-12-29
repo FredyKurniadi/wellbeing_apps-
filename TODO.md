@@ -99,3 +99,11 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 - [ ] Modul: Evaluasi Pertemanan & Keluarga (insight awal sudah dicatat di `DESIGN.md`)
 - [ ] *Future Enhancement (Keuangan)*: Perhitungan inflasi, *Present Value* (PV), dan *Discounted Cash Flow* (DCF).
 - [ ] *Future Enhancement (Platform)*: Akun berbayar dengan integrasi AI otomatis serta sinkronisasi otomatis ke bank & smartwatch.
+
+---
+
+## Catatan Operasional: Lokasi Kredensial Lokal (Aman, Tidak di Repo)
+- Kredensial Trakteer (`wellbeinghub`) disimpan secara lokal di **Windows Credential Manager** pada laptop pemilik:
+  1. Tekan **Start** → ketik **`Credential Manager`** (Pengelola Kredensial) → buka.
+  2. Pilih **Windows Credentials** → **Generic Credentials** → **`Trakteer_WellbeingHub`** (User: `wellbeinghub`).
+  3. Klik **Show** di bagian Password (memerlukan **PIN / Password login Windows**).
