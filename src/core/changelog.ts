@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.14';
+export const APP_VERSION = '1.6.15';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.15',
+    date: '2026-12-29',
+    title: 'Standar Ilmu Sejarah (Historiografi) pada Bacaan Perbandingan Injil vs. Al-Quran',
+    changes: [
+      'Menambahkan bagian pembuka "Standar Ilmu Sejarah untuk Menilai Kebenaran Masa Lampau (dan Mengapa Logis)" — mencakup Proximity (kedekatan waktu & tempat), Sumber Primer vs. Sekunder, Multiple Attestation, Criterion of Embarrassment, dan Konsistensi Arkeologi — pada bacaan Perbandingan Injil vs. Al-Quran di Baca Alkitab dan Perpustakaan Buku.'
+    ]
+  },
   {
     version: '1.6.14',
     date: '2026-12-29',
