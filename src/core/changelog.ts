@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.13';
+export const APP_VERSION = '1.10.14';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.14',
+    date: '2026-12-30',
+    title: 'Perbandingan Spesifik dengan Gereja di Direktori Aplikasi',
+    changes: [
+      'Menambahkan perbandingan eksplisit antara tulisan di aplikasi dengan 5 gereja spesifik di direktori Bandung (GRII Bandung, GKI Maulana Yusuf, GII Hok Im Tong, HKBP Bandung, GBI Sukawarna) beserta alamat, website, dan Instagram-nya agar pembaca tahu aplikasi ini tidak mewakili/berasal dari gereja tertentu di daftar.'
+    ]
+  },
   {
     version: '1.10.13',
     date: '2026-12-30',

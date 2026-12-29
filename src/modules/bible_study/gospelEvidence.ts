@@ -52,7 +52,14 @@ export const CHURCH_TEACHING_CONTRAST: EvidenceSection = {
     '• Kontras dengan bacaan ini: Kebangkitan Yesus dipandang sebagai peristiwa sejarah nyata yang menjadi penentu sah atau sia-sianya iman Kristen (1 Kor. 15:14), sambil tetap menghormati sesama manusia secara bermartabat.\n\n' +
     '3. Kesiapan Menanggung Salib vs. Teologi Kemakmuran & Kenyamanan:\n' +
     '• Sebagian gereja menekankan bahwa iman identik dengan kelimpahan materi, kenyamanan, dan bebas penderitaan (theology of glory), atau memilih diam agar aman secara sosial/politik.\n' +
-    '• Kontras dengan bacaan ini: Jalan mengikut Kristus tidak selalu mudah (seperti para martir abad pertama), namun pemberita Injil yang benar dipanggil untuk tetap teguh memberitakan kebenaran tanpa takut karena Tuhan sendiri menjaga firman-Nya (2 Tim. 2:9).'
+    '• Kontras dengan bacaan ini: Jalan mengikut Kristus tidak selalu mudah (seperti para martir abad pertama), namun pemberita Injil yang benar dipanggil untuk tetap teguh memberitakan kebenaran tanpa takut karena Tuhan sendiri menjaga firman-Nya (2 Tim. 2:9).\n\n' +
+    '4. Perbandingan dengan Gereja Spesifik di Direktori Aplikasi (Bandung):\n' +
+    '• GRII Bandung (griibandung.org | @griibdg — Reformed Injili): Tidak pernah menerbitkan tulisan apologetika/perbandingan kitab suci AI di aplikasi ini. Hanya 3 bacaan traktat STEMI/Momentum yang dikutip dengan sumber jelas; bagian analisis sejarah, perbandingan Al-Quran, dan pendapat penulis bukan terbitan GRII.\n' +
+    '• GKI Maulana Yusuf Bandung (gkimy.or.id | @gkimy20 — Gereja Kristen Indonesia): Beraliran Protestan arus utama/ekumenis dengan liturgi dan ajaran resmi Sinode GKI; tulisan di aplikasi ini tidak mewakili ajaran maupun pernyataan resmi GKI.\n' +
+    '• GII Hok Im Tong Dago & Gardujati (giihitdago.com / hokimtong.org | @giihitdago / @giihit — Gereja Injili Indonesia): Gereja Injili dengan tradisi penginjilan & pemuridan lokal; materi analisis penulis/AI di aplikasi ini bukan berasal dari GII Hok Im Tong.\n' +
+    '• HKBP Bandung (hkbpbandung.org | @nhkbpbandung — Lutheran): Berakar pada tradisi Konfesi HKBP dan ajaran Lutheran yang memiliki liturgi serta penekanan sakramen khas; berbeda dari format catatan aplikasi ini dan tidak berafiliasi dengan pembuat aplikasi.\n' +
+    '• GBI Sukawarna Bandung (gbisukawarna.org | @gbisukawarna — Pentakosta/Karismatik): Menekankan pembaruan karismatik, pujian kontemporer, dan karunia Roh Kudus; berbeda penekanan dari sebagian catatan historis/Reformed di aplikasi ini dan tidak terkait dengan pembuat aplikasi.\n' +
+    '→ Daftar gereja di aplikasi disediakan semata-mata sebagai informasi direktori ibadah agar pembaca yang ingin bertanya atau beribadah dapat menghubungi gereja lokal secara langsung.'
 };
 
 export const GOSPEL_EVIDENCE_INTRO =
@@ -286,6 +293,20 @@ export const CHURCH_DOCTRINES_SECTIONS: EvidenceSection[] = [
     references: [
       'Alkitab: Roma 14:1–13',
       'Aforisma klasik gereja (Rupertus Meldenius / tradisi Protestan): "In essentials, unity; in non-essentials, liberty; in all things, charity."'
+    ]
+  },
+  {
+    heading: '5. Perbandingan dengan Gereja-Gereja Spesifik di Direktori Aplikasi Ini',
+    body:
+      'Agar pembaca tidak salah mengira bahwa seluruh tulisan di aplikasi ini berasal dari salah satu gereja yang tercantum di tab Info Gereja, berikut posisi masing-masing gereja dibandingkan tulisan ini:\n' +
+      '• GRII Bandung (Jl. Dr. Cipto No. 7 | griibandung.org | @griibdg): Beraliran Reformed Injili. Hanya 3 traktat STEMI/Momentum yang dikutip secara eksplisit dengan sumber; tulisan analisis sejarah, perbandingan Al-Quran, dan pendapat penulis bukan materi resmi GRII.\n' +
+      '• GKI Maulana Yusuf Bandung (Jl. Maulana Yusuf No. 20 | gkimy.or.id | @gkimy20): Beraliran Protestan arus utama (GKI). Pendekatan apologetika perbandingan di aplikasi ini tidak disusun maupun disahkan oleh GKI.\n' +
+      '• GII Hok Im Tong Dago & Gardujati (giihitdago.com / hokimtong.org | @giihitdago / @giihit): Beraliran Injili. Seluruh isi argumen dan refleksi pribadi/AI di aplikasi ini bukan terbitan GII Hok Im Tong.\n' +
+      '• HKBP Bandung (Jl. LLRE Martadinata No. 74 | hkbpbandung.org | @nhkbpbandung): Beraliran Lutheran (Konfesi HKBP). Memiliki tradisi liturgi, katekisasi, dan tata gereja tersendiri serta tidak terlibat dengan aplikasi ini.\n' +
+      '• GBI Sukawarna Bandung (Jl. Aruna No. 19 | gbisukawarna.org | @gbisukawarna): Beraliran Pentakosta/Karismatik. Memiliki penekanan ibadah dan pelayanan karismatik yang berbeda dari gaya catatan historis di aplikasi ini, dan tidak berafiliasi dengan aplikasi ini.\n\n' +
+      'Pembuat aplikasi tidak terikat atau bekerja sama secara resmi dengan gereja mana pun di daftar tersebut; alamat, website, dan Instagram dicantumkan murni untuk membantu pembaca menemukan gereja lokal.',
+    references: [
+      'Direktori Gereja Bandung di aplikasi (churchDirectory.ts): GRII Bandung, GKI Maulana Yusuf, GII Hok Im Tong, HKBP Bandung, GBI Sukawarna'
     ]
   }
 ];
