@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.9.0';
+export const APP_VERSION = '1.9.1';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.9.1',
+    date: '2026-12-29',
+    title: 'Tombol & Link Buka/Update Vercel di Modal Versi',
+    changes: [
+      'Menambahkan tautan & tombol "Buka & Update Sekarang" (https://wellbeing-apps.vercel.app/) di dalam modal Versi Aplikasi (ChangelogModal.tsx) untuk memicu pembaruan Service Worker dan membuka versi web terbaru secara langsung.'
+    ]
+  },
   {
     version: '1.9.0',
     date: '2026-12-29',
