@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.9.1';
+export const APP_VERSION = '1.10.0';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.0',
+    date: '2026-12-29',
+    title: 'Request Akun lewat Saran, Balasan Admin (In-App & Email), & Hapus Histori Balasan',
+    changes: [
+      'Kotak Saran (AccountFeedbackModal.tsx + authAndFeedbackService.ts): Menambahkan kategori "Request Daftar Akun (Akses Buku)" dengan kolom Email agar pengguna bisa meminta akses buku terkunci.',
+      'Admin dapat mendaftarkan email pemohon dalam 1 klik, membalas langsung di aplikasi, membalas manual ke email via tombol mailto:, serta menghapus pesan/saran.',
+      'Pengguna dapat mengecek balasan Admin berdasarkan email yang dikirim dan menghapus histori balasan Admin tersebut kapan saja.'
+    ]
+  },
   {
     version: '1.9.1',
     date: '2026-12-29',

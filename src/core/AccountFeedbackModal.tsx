@@ -3,7 +3,9 @@ import {
   Lock,
   LogIn,
   LogOut,
+  Mail,
   MessageSquarePlus,
+  Reply,
   ShieldCheck,
   Trash2,
   UserPlus
@@ -12,10 +14,13 @@ import { BottomSheet } from '@shared/ui/BottomSheet';
 import {
   addAllowedUserEmail,
   deleteFeedbackItem,
+  hideReplyForUser,
   isFirebaseConfigured,
   loadAdminFeedbacks,
   loadAllowedUsers,
+  loadRepliesForEmail,
   removeAllowedUserEmail,
+  replyToFeedback,
   signInWithGoogleOAuth,
   signOutAccount,
   submitPublicFeedback,
@@ -35,6 +40,7 @@ interface AccountFeedbackModalProps {
 }
 
 const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
+  account_request: 'Request Daftar Akun (Akses Buku)',
   feature: 'Usul Fitur',
   improvement: 'Perbaikan UX',
   bug: 'Laporan Bug',
@@ -61,15 +67,21 @@ export function AccountFeedbackModal({
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Public Feedback Form (tanpa login / tanpa email)
+  // Public Feedback / Account Request Form
   const [senderName, setSenderName] = useState('');
+  const [senderEmail, setSenderEmail] = useState('');
   const [category, setCategory] = useState<FeedbackCategory>('improvement');
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
 
-  // Admin Whitelist Form
+  // Cek Balasan Admin (untuk pengguna)
+  const [lookupEmail, setLookupEmail] = useState('');
+  const [userReplies, setUserReplies] = useState<FeedbackItem[]>([]);
+
+  // Admin Whitelist & Reply drafts
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserNote, setNewUserNote] = useState('');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
   const refreshAdminData = async (activeSession: AuthUserSession | null) => {
     if (!activeSession?.isAdmin) {
@@ -90,6 +102,10 @@ export function AccountFeedbackModal({
   useEffect(() => {
     if (open) {
       void refreshAdminData(session);
+      if (session?.email && !lookupEmail) {
+        setLookupEmail(session.email);
+        void loadRepliesForEmail(session.email).then(setUserReplies);
+      }
     }
   }, [open, session]);
 
@@ -127,35 +143,54 @@ export function AccountFeedbackModal({
   const handleSubmitFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const submittedEmail = senderEmail.trim().toLowerCase();
     const res = await submitPublicFeedback({
       senderName,
+      senderEmail: submittedEmail || undefined,
       category,
       title,
       message
     });
     if (!res.ok) {
-      setError(res.error ?? 'Gagal mengirim saran.');
+      setError(res.error ?? 'Gagal mengirim pesan.');
       return;
     }
+    if (submittedEmail) {
+      setLookupEmail(submittedEmail);
+    }
     setSenderName('');
+    setSenderEmail('');
     setTitle('');
     setMessage('');
-    setToast('Saran berhasil dikirim ke Admin!');
+    setToast(
+      category === 'account_request'
+        ? 'Request akun dikirim ke Admin! Cek balasan secara berkala atau lewat email.'
+        : 'Saran berhasil dikirim ke Admin!'
+    );
     if (session?.isAdmin) {
       await refreshAdminData(session);
     }
   };
 
-  const handleAddAllowedUser = async (e: React.FormEvent) => {
+  const handleCheckReplies = async (e: React.FormEvent) => {
     e.preventDefault();
+    const list = await loadRepliesForEmail(lookupEmail);
+    setUserReplies(list);
+    if (list.length === 0) {
+      setToast('Belum ada balasan Admin untuk email tersebut.');
+    }
+  };
+
+  const handleAddAllowedUser = async (
+    emailToAdd: string,
+    noteToAdd?: string
+  ) => {
     setError(null);
-    const res = await addAllowedUserEmail(newUserEmail, newUserNote);
+    const res = await addAllowedUserEmail(emailToAdd, noteToAdd);
     if (!res.ok) {
       setError(res.error ?? 'Gagal menambah pengguna.');
       return;
     }
-    setNewUserEmail('');
-    setNewUserNote('');
     setToast('Email pengguna ditambahkan ke daftar akses buku terkunci.');
     await refreshAdminData(session);
   };
@@ -164,7 +199,7 @@ export function AccountFeedbackModal({
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Kotak Saran & Akun Akses Khusus"
+      title="Kotak Saran, Request Akun & Akses"
     >
       <div className="space-y-3 text-xs">
         <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
@@ -177,7 +212,7 @@ export function AccountFeedbackModal({
                 : 'text-slate-600 dark:text-slate-300'
             }`}
           >
-            Kirim Saran
+            Saran &amp; Request Akun
           </button>
           <button
             type="button"
@@ -203,55 +238,131 @@ export function AccountFeedbackModal({
           </div>
         )}
 
-        {/* TAB 1: KOTAK SARAN PUBLIK (TANPA LOGIN / TANPA EMAIL) */}
+        {/* TAB 1: KOTAK SARAN & REQUEST AKUN (TANPA LOGIN) */}
         {tab === 'feedback' && (
-          <form
-            onSubmit={(e) => void handleSubmitFeedback(e)}
-            className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
-          >
-            <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
-              <MessageSquarePlus className="h-4 w-4 text-indigo-600" />
-              <span>Kirim Saran ke Admin (Tanpa Perlu Login / Email)</span>
+          <div className="space-y-3">
+            <form
+              onSubmit={(e) => void handleSubmitFeedback(e)}
+              className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
+                <MessageSquarePlus className="h-4 w-4 text-indigo-600" />
+                <span>Kirim Saran atau Request Daftar Akun</span>
+              </div>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value as FeedbackCategory)}
+                className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                {Object.entries(CATEGORY_LABELS).map(([val, lbl]) => (
+                  <option key={val} value={val}>
+                    {lbl}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                value={senderName}
+                onChange={(e) => setSenderName(e.target.value)}
+                placeholder="Nama Anda (opsional — kosongkan jika anonim)"
+                className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <input
+                type="email"
+                value={senderEmail}
+                onChange={(e) => setSenderEmail(e.target.value)}
+                placeholder={
+                  category === 'account_request'
+                    ? 'Email Google Anda (wajib untuk didaftarkan Admin)'
+                    : 'Email (opsional — isi jika ingin dibalas Admin)'
+                }
+                className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <input
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Judul singkat pesan / permintaan"
+                className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <textarea
+                rows={3}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Tuliskan saran, kendala, atau alasan permohonan akses buku..."
+                className="w-full rounded-xl border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="submit"
+                className="min-h-[42px] w-full rounded-xl bg-indigo-600 font-bold text-white"
+              >
+                {category === 'account_request'
+                  ? 'Kirim Request Akun ke Admin'
+                  : 'Kirim Saran'}
+              </button>
+            </form>
+
+            {/* Histori Balasan Admin (Bisa Dihapus oleh Pengguna) */}
+            <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+              <p className="font-bold text-slate-900 dark:text-white">
+                Cek Balasan dari Admin
+              </p>
+              <form
+                onSubmit={(e) => void handleCheckReplies(e)}
+                className="flex gap-1.5"
+              >
+                <input
+                  type="email"
+                  value={lookupEmail}
+                  onChange={(e) => setLookupEmail(e.target.value)}
+                  placeholder="Masukkan email yang Anda kirimkan"
+                  className="min-h-[36px] flex-1 rounded-xl border border-slate-200 bg-white px-3 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[36px] rounded-xl bg-slate-900 px-3 text-[11px] font-bold text-white dark:bg-indigo-600"
+                >
+                  Cek
+                </button>
+              </form>
+
+              {userReplies.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {userReplies.map((r) => (
+                    <div
+                      key={r.id}
+                      className="space-y-1.5 rounded-xl border border-indigo-200 bg-white p-3 dark:border-indigo-900/50 dark:bg-slate-900"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-bold text-slate-900 dark:text-white">
+                          Re: {r.title}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void hideReplyForUser(r.id).then(() => {
+                              setUserReplies((prev) =>
+                                prev.filter((x) => x.id !== r.id)
+                              );
+                              setToast('Histori balasan dihapus.');
+                            })
+                          }
+                          className="p-1 text-rose-500"
+                          aria-label="Hapus histori balasan"
+                          title="Hapus histori balasan"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <p className="whitespace-pre-line rounded-lg bg-indigo-50/70 p-2 text-[11px] text-indigo-950 dark:bg-indigo-950/30 dark:text-indigo-200">
+                        {r.adminReply}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <input
-              type="text"
-              value={senderName}
-              onChange={(e) => setSenderName(e.target.value)}
-              placeholder="Nama Anda (opsional — kosongkan jika anonim)"
-              className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as FeedbackCategory)}
-              className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            >
-              {Object.entries(CATEGORY_LABELS).map(([val, lbl]) => (
-                <option key={val} value={val}>
-                  {lbl}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Judul singkat saran / masukan"
-              className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-            <textarea
-              rows={3}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Tuliskan saran, masukan, atau kendala yang Anda alami..."
-              className="w-full rounded-xl border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-            <button
-              type="submit"
-              className="min-h-[42px] w-full rounded-xl bg-indigo-600 font-bold text-white"
-            >
-              Kirim Saran
-            </button>
-          </form>
+          </div>
         )}
 
         {/* TAB 2: AKUN & KELOLA PENGGUNA (GOOGLE OAUTH) */}
@@ -271,9 +382,8 @@ export function AccountFeedbackModal({
 
                 {!firebaseReady && (
                   <p className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-                    Firebase OAuth belum dikonfigurasi di Vercel (`VITE_FIREBASE_*` &amp;
-                    `VITE_ADMIN_EMAIL`). Hubungkan project Firebase untuk mengaktifkan
-                    login Google secara live.
+                    Firebase OAuth belum dikonfigurasi (`VITE_FIREBASE_*` &amp;
+                    `VITE_ADMIN_EMAIL`).
                   </p>
                 )}
 
@@ -331,7 +441,13 @@ export function AccountFeedbackModal({
                         <span>Kelola Pengguna (Akses Buku Terkunci)</span>
                       </div>
                       <form
-                        onSubmit={(e) => void handleAddAllowedUser(e)}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleAddAllowedUser(newUserEmail, newUserNote).then(() => {
+                            setNewUserEmail('');
+                            setNewUserNote('');
+                          });
+                        }}
                         className="space-y-1.5"
                       >
                         <input
@@ -397,22 +513,22 @@ export function AccountFeedbackModal({
                       )}
                     </div>
 
-                    {/* Kotak Saran Masuk (Hanya Admin) */}
+                    {/* Kotak Saran & Request Masuk (Hanya Admin) */}
                     <div className="space-y-2">
                       <p className="font-bold text-slate-800 dark:text-slate-100">
-                        Kotak Saran Masuk ({feedbacks.length})
+                        Kotak Saran &amp; Request Masuk ({feedbacks.length})
                       </p>
                       {loading ? (
                         <p className="text-[11px] text-slate-500">Memuat saran...</p>
                       ) : feedbacks.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-slate-200 p-3 text-center text-[11px] text-slate-500 dark:border-slate-700">
-                          Belum ada saran masuk.
+                          Belum ada saran atau request masuk.
                         </p>
                       ) : (
                         feedbacks.map((fb) => (
                           <div
                             key={fb.id}
-                            className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
+                            className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
@@ -428,6 +544,84 @@ export function AccountFeedbackModal({
                             <p className="whitespace-pre-line text-[11px] text-slate-600 dark:text-slate-300">
                               {fb.message}
                             </p>
+                            {fb.senderEmail && (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-[10px] font-semibold text-slate-500">
+                                  Email: {fb.senderEmail}
+                                </span>
+                                {fb.category === 'account_request' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void handleAddAllowedUser(
+                                        fb.senderEmail!,
+                                        fb.senderName
+                                      )
+                                    }
+                                    className="rounded-lg bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white"
+                                  >
+                                    + Daftarkan Email
+                                  </button>
+                                )}
+                                <a
+                                  href={`mailto:${encodeURIComponent(
+                                    fb.senderEmail
+                                  )}?subject=${encodeURIComponent(
+                                    `Re: [Wellbeing Hub] ${fb.title}`
+                                  )}&body=${encodeURIComponent(
+                                    `Halo ${fb.senderName},\n\nMenanggapi pesan Anda ("${fb.title}"):\n`
+                                  )}`}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2 py-0.5 text-[10px] font-bold text-white"
+                                >
+                                  <Mail className="h-3 w-3" />
+                                  <span>Balas via Email</span>
+                                </a>
+                              </div>
+                            )}
+
+                            {fb.adminReply && (
+                              <p className="rounded-lg bg-indigo-50/70 p-2 text-[11px] text-indigo-950 dark:bg-indigo-950/30 dark:text-indigo-200">
+                                <strong>Balasan In-App:</strong> {fb.adminReply}
+                              </p>
+                            )}
+
+                            {/* Form Balasan In-App Admin */}
+                            <div className="flex gap-1.5">
+                              <input
+                                type="text"
+                                value={replyDrafts[fb.id] ?? ''}
+                                onChange={(e) =>
+                                  setReplyDrafts((prev) => ({
+                                    ...prev,
+                                    [fb.id]: e.target.value
+                                  }))
+                                }
+                                placeholder="Tulis balasan in-app..."
+                                className="min-h-[32px] flex-1 rounded-lg border border-slate-200 px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void replyToFeedback(
+                                    fb.id,
+                                    replyDrafts[fb.id] ?? ''
+                                  ).then((res) => {
+                                    if (!res.ok) {
+                                      setError(res.error ?? 'Gagal membalas.');
+                                      return;
+                                    }
+                                    setReplyDrafts((prev) => ({ ...prev, [fb.id]: '' }));
+                                    setToast('Balasan tersimpan.');
+                                    void refreshAdminData(session);
+                                  })
+                                }
+                                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-indigo-600 px-2.5 text-[10px] font-bold text-white"
+                              >
+                                <Reply className="h-3 w-3" />
+                                <span>Balas</span>
+                              </button>
+                            </div>
+
                             <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
                               <span className="text-[10px] text-slate-500">
                                 Pengirim: {fb.senderName}
@@ -455,7 +649,7 @@ export function AccountFeedbackModal({
                                     )
                                   }
                                   className="p-1 text-rose-500"
-                                  aria-label="Hapus saran"
+                                  aria-label="Hapus pesan atau saran"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>

@@ -27,16 +27,25 @@ import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdap
 export const FEEDBACK_STORAGE_KEY = 'wellbeing_feedback_v1';
 export const ALLOWED_USERS_STORAGE_KEY = 'wellbeing_allowed_users_v1';
 
-export type FeedbackCategory = 'feature' | 'improvement' | 'bug' | 'general';
+export type FeedbackCategory =
+  | 'account_request'
+  | 'feature'
+  | 'improvement'
+  | 'bug'
+  | 'general';
 export type FeedbackStatus = 'new' | 'reviewed' | 'done';
 
 export interface FeedbackItem {
   id: string;
   senderName: string;
+  senderEmail?: string;
   category: FeedbackCategory;
   title: string;
   message: string;
   status: FeedbackStatus;
+  adminReply?: string;
+  adminRepliedAt?: string;
+  replyHiddenByUser?: boolean;
   createdAt: string;
 }
 
@@ -362,6 +371,7 @@ export async function signOutAccount(): Promise<void> {
 export async function submitPublicFeedback(
   input: {
     senderName?: string;
+    senderEmail?: string;
     category: FeedbackCategory;
     title: string;
     message: string;
@@ -370,8 +380,18 @@ export async function submitPublicFeedback(
 ): Promise<{ ok: boolean; item?: FeedbackItem; error?: string }> {
   const title = input.title.trim();
   const message = input.message.trim();
+  const senderEmail = input.senderEmail?.trim().toLowerCase() || '';
+  if (input.category === 'account_request' && (!senderEmail || !senderEmail.includes('@'))) {
+    return {
+      ok: false,
+      error: 'Untuk Request Daftar Akun, wajib mengisi alamat email Google yang valid.'
+    };
+  }
+  if (senderEmail && !senderEmail.includes('@')) {
+    return { ok: false, error: 'Format email tidak valid.' };
+  }
   if (!title || !message) {
-    return { ok: false, error: 'Judul dan isi saran wajib diisi.' };
+    return { ok: false, error: 'Judul dan isi pesan wajib diisi.' };
   }
   const senderName = input.senderName?.trim() || 'Anonim';
   const createdAt = new Date().toISOString();
@@ -381,6 +401,7 @@ export async function submitPublicFeedback(
     try {
       const ref = await addDoc(collection(services.db, 'suggestions'), {
         senderName,
+        senderEmail,
         category: input.category,
         title,
         message,
@@ -392,6 +413,7 @@ export async function submitPublicFeedback(
         item: {
           id: ref.id,
           senderName,
+          senderEmail: senderEmail || undefined,
           category: input.category,
           title,
           message,
@@ -410,6 +432,7 @@ export async function submitPublicFeedback(
   const localItem: FeedbackItem = {
     id: generateId('fb'),
     senderName,
+    senderEmail: senderEmail || undefined,
     category: input.category,
     title,
     message,
@@ -435,10 +458,14 @@ export async function loadAdminFeedbacks(
         return {
           id: d.id,
           senderName: String(data.senderName ?? 'Anonim'),
+          senderEmail: data.senderEmail ? String(data.senderEmail) : undefined,
           category: (data.category as FeedbackCategory) ?? 'general',
           title: String(data.title ?? ''),
           message: String(data.message ?? ''),
           status: (data.status as FeedbackStatus) ?? 'new',
+          adminReply: data.adminReply ? String(data.adminReply) : undefined,
+          adminRepliedAt: data.adminRepliedAt ? String(data.adminRepliedAt) : undefined,
+          replyHiddenByUser: Boolean(data.replyHiddenByUser),
           createdAt: String(data.createdAt ?? '')
         };
       });
@@ -447,6 +474,111 @@ export async function loadAdminFeedbacks(
     }
   }
   return loadLocalFeedbacks(storage);
+}
+
+export async function replyToFeedback(
+  id: string,
+  replyText: string,
+  storage: StorageAdapter = defaultStorage
+): Promise<{ ok: boolean; error?: string }> {
+  const trimmed = replyText.trim();
+  if (!trimmed) {
+    return { ok: false, error: 'Isi balasan tidak boleh kosong.' };
+  }
+  const adminRepliedAt = new Date().toISOString();
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      await updateDoc(doc(services.db, 'suggestions', id), {
+        adminReply: trimmed,
+        adminRepliedAt,
+        replyHiddenByUser: false,
+        status: 'reviewed'
+      });
+    } catch {
+      // Fallback ke lokal
+    }
+  }
+  const items = loadLocalFeedbacks(storage).map((it) =>
+    it.id === id
+      ? {
+          ...it,
+          adminReply: trimmed,
+          adminRepliedAt,
+          replyHiddenByUser: false,
+          status: 'reviewed' as FeedbackStatus
+        }
+      : it
+  );
+  saveLocalFeedbacks(items, storage);
+  return { ok: true };
+}
+
+export async function loadRepliesForEmail(
+  emailInput: string,
+  storage: StorageAdapter = defaultStorage
+): Promise<FeedbackItem[]> {
+  const normalized = emailInput.trim().toLowerCase();
+  if (!normalized || !normalized.includes('@')) return [];
+
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      const q = query(
+        collection(services.db, 'suggestions'),
+        where('senderEmail', '==', normalized)
+      );
+      const snap = await getDocs(q);
+      const list = snap.docs
+        .map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            senderName: String(data.senderName ?? 'Anonim'),
+            senderEmail: data.senderEmail ? String(data.senderEmail) : undefined,
+            category: (data.category as FeedbackCategory) ?? 'general',
+            title: String(data.title ?? ''),
+            message: String(data.message ?? ''),
+            status: (data.status as FeedbackStatus) ?? 'new',
+            adminReply: data.adminReply ? String(data.adminReply) : undefined,
+            adminRepliedAt: data.adminRepliedAt ? String(data.adminRepliedAt) : undefined,
+            replyHiddenByUser: Boolean(data.replyHiddenByUser),
+            createdAt: String(data.createdAt ?? '')
+          };
+        })
+        .filter((it) => Boolean(it.adminReply) && !it.replyHiddenByUser);
+      if (list.length > 0) return list;
+    } catch {
+      // Fallback ke lokal
+    }
+  }
+
+  return loadLocalFeedbacks(storage).filter(
+    (it) =>
+      (it.senderEmail ?? '').toLowerCase() === normalized &&
+      Boolean(it.adminReply) &&
+      !it.replyHiddenByUser
+  );
+}
+
+export async function hideReplyForUser(
+  id: string,
+  storage: StorageAdapter = defaultStorage
+): Promise<void> {
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      await updateDoc(doc(services.db, 'suggestions', id), {
+        replyHiddenByUser: true
+      });
+    } catch {
+      // Fallback ke lokal
+    }
+  }
+  const items = loadLocalFeedbacks(storage).map((it) =>
+    it.id === id ? { ...it, replyHiddenByUser: true } : it
+  );
+  saveLocalFeedbacks(items, storage);
 }
 
 export async function updateFeedbackStatus(

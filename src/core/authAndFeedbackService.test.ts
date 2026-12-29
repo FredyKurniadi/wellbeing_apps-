@@ -4,11 +4,14 @@ import {
   addAllowedUserEmail,
   computeSha256Hex,
   deleteFeedbackItem,
+  hideReplyForUser,
   isAdminEmail,
   isEmailWhitelisted,
   loadAdminFeedbacks,
   loadAllowedUsers,
+  loadRepliesForEmail,
   removeAllowedUserEmail,
+  replyToFeedback,
   submitPublicFeedback,
   updateFeedbackStatus
 } from './authAndFeedbackService';
@@ -66,5 +69,41 @@ describe('authAndFeedbackService', () => {
 
     await deleteFeedbackItem(anon.item!.id, storage);
     expect(await loadAdminFeedbacks(storage)).toHaveLength(1);
+  });
+
+  it('mendukung request daftar akun dengan email, balasan admin, dan hapus histori balasan oleh pengguna', async () => {
+    const storage = new MemoryStorageAdapter();
+
+    const missingEmail = await submitPublicFeedback(
+      {
+        category: 'account_request',
+        title: 'Minta Akses Buku',
+        message: 'Saya ingin akses buku terkunci.'
+      },
+      storage
+    );
+    expect(missingEmail.ok).toBe(false);
+
+    const req = await submitPublicFeedback(
+      {
+        senderName: 'Sari',
+        senderEmail: 'sari@example.com',
+        category: 'account_request',
+        title: 'Request Akses Buku',
+        message: 'Mohon daftarkan email saya.'
+      },
+      storage
+    );
+    expect(req.ok).toBe(true);
+
+    const rep = await replyToFeedback(req.item!.id, 'Sudah didaftarkan, silakan login!', storage);
+    expect(rep.ok).toBe(true);
+
+    const replies = await loadRepliesForEmail('sari@example.com', storage);
+    expect(replies).toHaveLength(1);
+    expect(replies[0].adminReply).toContain('Sudah didaftarkan');
+
+    await hideReplyForUser(req.item!.id, storage);
+    expect(await loadRepliesForEmail('sari@example.com', storage)).toHaveLength(0);
   });
 });
