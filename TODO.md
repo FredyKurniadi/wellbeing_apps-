@@ -46,9 +46,10 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 ---
 
 ## Fase 4: Deploy PWA Publik & Halaman Donasi (Target Menjelang Tahun Baru)
-- [ ] Menambahkan bagian/halaman **Dukung / Sumbangan (Donasi)** di *App Shell* / *Side Drawer* dan web Vercel (mis. *Buy Me a Coffee* / QRIS / Saweria).
-- [ ] **Sistem Update, Inbox Notifikasi, & Konten Dinamis (`[PENDING]` di `DESIGN.md`):** Merancang & mengimplementasikan bagian **Inbox** notifikasi update di aplikasi serta pengambilan konten/metadata rilis dari Vercel API / Firebase.
-- [ ] **Video Tutorial per Versi Aplikasi:** Merekam video tutorial penggunaan per versi aplikasi menggunakan AI *computer-use* (jika storage laptop mencukupi), mengunggahnya ke **1 Playlist YouTube khusus**, dan menampilkannya di web Vercel berdasarkan versi aplikasi.
+- [x] Menambahkan bagian/halaman **Dukung / Sumbangan (Donasi)** dan **Video Tutorial per Versi** di *App Shell* (`SupportAndTutorialsModal.tsx`, link publik via `VITE_DONATION_URL` & `VITE_YOUTUBE_PLAYLIST_URL`).
+- [x] **Sistem Update & Inbox Notifikasi (`v1.7.0`):** Membangun `inboxService.ts`, `InboxModal.tsx`, `public/releases.json`, dan `public/tutorials.json` (mendukung override feed Firebase via `VITE_RELEASES_FEED_URL` & `VITE_TUTORIALS_FEED_URL`).
+- [ ] **Konfigurasi Akun Eksternal (Pengguna):** Login Vercel untuk import & deploy repo `FredyKurniadi/wellbeing_apps-`, isi `VITE_DONATION_URL` (Saweria/Buy Me a Coffee), dan opsional Firebase feed jika diperlukan.
+- [ ] **Video Tutorial per Versi Aplikasi:** Merekam video tutorial penggunaan per versi aplikasi menggunakan AI *computer-use* (jika storage laptop mencukupi), mengunggahnya ke **1 Playlist YouTube khusus**, dan memasukkan URL-nya ke `public/tutorials.json`.
 - [ ] Export backup JSON dari mode dev lokal (ikon hard drive di pojok kanan atas) jika sudah ada data yang ingin dipertahankan.
 - [ ] Deploy hasil build (`npm run build` → folder `dist/`) ke hosting statis gratis ber-HTTPS (Vercel / Cloudflare Pages / GitHub Pages) agar siapa pun bisa *install* PWA ke HP.
 - [ ] Buka URL HTTPS sekali di Chrome HP Android → ketuk `⋮` → **Tambahkan ke layar utama / Install app** agar berjalan 100% offline tanpa laptop menyala.

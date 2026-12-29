@@ -1,0 +1,14 @@
+{
+  "playlistUrl": "",
+  "tutorials": [
+    {
+      "id": "tut_v1_7_0_overview",
+      "version": "1.7.0",
+      "title": "Panduan Lengkap Instalasi PWA di HP, Update Otomatis, & Inbox",
+      "duration": "Rencana (Belum Direkam)",
+      "youtubeUrl": "",
+      "status": "planned",
+      "notes": "Menjelaskan cara install dari Vercel ke layar utama HP Android, backup JSON awal, serta cara menerima update otomatis tanpa export/import."
+    }
+  ]
+}

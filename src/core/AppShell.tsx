@@ -3,16 +3,19 @@ import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import {
   ArrowLeft,
+  Bell,
   BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
   Clock,
+  Coffee,
   ExternalLink,
   HardDrive,
   HelpCircle,
   History,
   Moon,
+  PlaySquare,
   Settings2,
   Sparkles,
   Sun,
@@ -24,6 +27,18 @@ import { BackupModal } from '@core/BackupModal';
 import { APP_VERSION } from '@core/changelog';
 import { ChangelogModal } from '@core/ChangelogModal';
 import { GuideModal } from '@core/GuideModal';
+import { InboxModal } from '@core/InboxModal';
+import {
+  countUnreadInbox,
+  fetchRemoteReleaseFeed,
+  loadInboxState,
+  markAllInboxRead,
+  markInboxMessageRead,
+  mergeRemoteReleases,
+  saveInboxState,
+  type InboxState
+} from '@core/inboxService';
+import { SupportAndTutorialsModal } from '@core/SupportAndTutorialsModal';
 import { TutorialOverlay } from '@core/TutorialOverlay';
 import { computeBibleDebtAndPoints, loadBibleState } from '@modules/bible_study/bibleService';
 import { isEveningReminderDue, loadMistakeTrackerState } from '@modules/mistake_tracker/mistakeTrackerService';
@@ -77,6 +92,28 @@ export function AppShell() {
   const [usageState, setUsageState] = useState<UsageTrackerState>(() =>
     loadUsageTrackerState()
   );
+  const [inboxState, setInboxState] = useState<InboxState>(() => loadInboxState());
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [inboxChecking, setInboxChecking] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const unreadInboxCount = countUnreadInbox(inboxState);
+
+  useEffect(() => {
+    saveInboxState(inboxState);
+  }, [inboxState]);
+
+  const handleCheckRemoteUpdates = async () => {
+    setInboxChecking(true);
+    const feed = await fetchRemoteReleaseFeed();
+    if (feed) {
+      setInboxState((prev) => mergeRemoteReleases(prev, feed).state);
+    }
+    setInboxChecking(false);
+  };
+
+  useEffect(() => {
+    void handleCheckRemoteUpdates();
+  }, []);
   const activeUsageRef = useRef<{ moduleId: string; startMs: number } | null>(null);
   const navStateRef = useRef({
     selectedModuleId,
@@ -326,6 +363,20 @@ export function AppShell() {
               </button>
               <button
                 type="button"
+                onClick={() => setInboxOpen(true)}
+                className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:active:bg-slate-700"
+                aria-label="Inbox & Notifikasi Update"
+                title="Inbox & Update"
+              >
+                <Bell className="h-5 w-5" />
+                {unreadInboxCount > 0 && (
+                  <span className="absolute -right-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-rose-600 px-1 py-0.5 text-[10px] font-extrabold text-white">
+                    {unreadInboxCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
                 data-tutorial="version-btn"
                 onClick={() => setChangelogOpen(true)}
                 className="flex h-11 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
@@ -408,6 +459,9 @@ export function AppShell() {
             onToggleTheme={() => setThemeMode((m) => toggleThemeMode(m))}
             onOpenBackup={() => setBackupOpen(true)}
             onOpenGuide={() => setGuideOpen(true)}
+            onOpenSupport={() => setSupportOpen(true)}
+            onOpenInbox={() => setInboxOpen(true)}
+            unreadInboxCount={unreadInboxCount}
             onStartTutorial={() => handleStartTutorial('hub')}
           />
         )}
@@ -422,6 +476,21 @@ export function AppShell() {
       <ChangelogModal
         open={changelogOpen}
         onClose={() => setChangelogOpen(false)}
+      />
+
+      <InboxModal
+        open={inboxOpen}
+        onClose={() => setInboxOpen(false)}
+        inbox={inboxState}
+        checking={inboxChecking}
+        onCheckUpdates={() => void handleCheckRemoteUpdates()}
+        onMarkRead={(id) => setInboxState((prev) => markInboxMessageRead(prev, id))}
+        onMarkAllRead={() => setInboxState((prev) => markAllInboxRead(prev))}
+      />
+
+      <SupportAndTutorialsModal
+        open={supportOpen}
+        onClose={() => setSupportOpen(false)}
       />
 
       <GuideModal
@@ -450,6 +519,9 @@ interface HubViewProps {
   onToggleTheme: () => void;
   onOpenBackup: () => void;
   onOpenGuide: () => void;
+  onOpenSupport: () => void;
+  onOpenInbox: () => void;
+  unreadInboxCount: number;
   onStartTutorial: () => void;
 }
 
@@ -461,6 +533,9 @@ function HubView({
   onToggleTheme,
   onOpenBackup,
   onOpenGuide,
+  onOpenSupport,
+  onOpenInbox,
+  unreadInboxCount,
   onStartTutorial
 }: HubViewProps) {
   const [routineState, setRoutineState] = useState<DailyRoutineState>(() =>
@@ -939,6 +1014,26 @@ function HubView({
             <HardDrive className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
             <span>Export / Import</span>
           </button>
+          <button
+            type="button"
+            onClick={onOpenInbox}
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-800 active:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+          >
+            <Bell className="h-4 w-4 text-rose-600 dark:text-rose-400" />
+            <span>Inbox ({unreadInboxCount})</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSupport}
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 text-xs font-semibold text-amber-900 active:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+          >
+            <Coffee className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <span>Video &amp; Donasi</span>
+          </button>
+        </div>
+        <div className="flex items-center justify-center gap-1.5 pt-1 text-[10px] text-slate-500">
+          <PlaySquare className="h-3.5 w-3.5 text-rose-500" />
+          <span>Video tutorial per versi &amp; panduan install PWA di HP tersedia di Video &amp; Donasi</span>
         </div>
       </section>
     </div>

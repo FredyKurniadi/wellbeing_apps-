@@ -16,3 +16,13 @@ android/local.properties
 *.log
 .DS_Store
 Thumbs.db
+
+# Environment & private local config (jangan pernah commit ke GitHub)
+.env
+.env.*
+!.env.example
+
+# Generated tutorial videos (disimpan lokal untuk upload YouTube)
+videos/
+*.mp4
+*.webm

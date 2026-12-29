@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.22';
+export const APP_VERSION = '1.7.0';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.7.0',
+    date: '2026-12-29',
+    title: 'Inbox Notifikasi Update, Portal Video Tutorial per Versi, & Donasi Sukarela',
+    changes: [
+      'Menambahkan Inbox & Notifikasi Update (InboxModal.tsx + inboxService.ts) di header & Beranda yang otomatis mendeteksi pembaruan versi serta mengambil feed rilis dari Vercel (/releases.json) atau Firebase (VITE_RELEASES_FEED_URL).',
+      'Menambahkan modal Video Tutorial per Versi & Donasi Sukarela (SupportAndTutorialsModal.tsx) yang menampilkan daftar video YouTube per versi (/tutorials.json), panduan install PWA di HP, dan tombol donasi publik (VITE_DONATION_URL).',
+      'Menambahkan migrasi skema backup v13 → v14 serta proteksi .gitignore untuk .env dan file video lokal.'
+    ]
+  },
   {
     version: '1.6.22',
     date: '2026-12-29',

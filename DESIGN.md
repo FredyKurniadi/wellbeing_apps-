@@ -320,9 +320,9 @@ Status rancangan modul ini **`[ACCEPTED]`** dan telah diimplementasikan.
 
 ---
 
-## 12. Rancangan Platform: Distribusi Vercel, Notifikasi & Inbox Update, Video Tutorial per Versi, Firebase, & Donasi `[PENDING]`
+## 12. Rancangan Platform: Distribusi Vercel, Notifikasi & Inbox Update, Video Tutorial per Versi, Firebase, & Donasi `[ACCEPTED]`
 
-Status rancangan bagian ini **`[PENDING]`** (menunggu validasi & komentar pengguna sebelum diimplementasikan).
+Status rancangan bagian ini **`[ACCEPTED]`** (pondasi aplikasi telah diimplementasikan pada `v1.7.0`, sedangkan deploy akun eksternal & rekaman video YouTube dicatat di `TODO.md`).
 
 ### A. Distribusi & Pembaruan Aplikasi + Konten (`[PENDING]`)
 - **Aplikasi PWA di Vercel (Auto-Update Tanpa Export/Import):**
