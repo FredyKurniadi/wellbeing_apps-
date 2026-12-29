@@ -6,7 +6,11 @@ import {
   getDocs,
   setDoc
 } from 'firebase/firestore';
-import { getFirestoreDb } from '@core/authAndFeedbackService';
+import {
+  getFirestoreDb,
+  type AllowedUserEmail,
+  type BookAccessGrant
+} from '@core/authAndFeedbackService';
 import type { BookItem, BookPage } from './types';
 
 export const LOCKED_BOOKS_COLLECTION = 'locked_books';
@@ -270,6 +274,51 @@ export async function uploadLockedBooksBatchFromFiles(
       error: err instanceof Error ? err.message : 'Gagal mengunggah ke Firestore.'
     };
   }
+}
+
+export function isGrantActive(grant: BookAccessGrant, now: Date = new Date()): boolean {
+  if (!grant.expiresAt) return true;
+  const dateOnly = grant.expiresAt.trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) return true;
+  const todayLocal = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0')
+  ].join('-');
+  return todayLocal <= dateOnly;
+}
+
+/**
+ * Menyaring daftar buku terkunci berdasarkan hak akses per bab dan tanggal kedaluwarsa.
+ * Admin selalu mendapat akses penuh; user legacy tanpa field bookGrants tetap mendapat akses hingga diatur ulang Admin.
+ */
+export function filterAccessibleLockedBooks(
+  books: readonly BookItem[],
+  userRecord: AllowedUserEmail | null | undefined,
+  isAdmin: boolean,
+  now: Date = new Date()
+): BookItem[] {
+  if (isAdmin) return [...books];
+  if (!userRecord) return [];
+  if (!Array.isArray(userRecord.bookGrants)) {
+    return [...books];
+  }
+  const activeIds = new Set(
+    userRecord.bookGrants.filter((g) => isGrantActive(g, now)).map((g) => g.bookId)
+  );
+  return books.filter((b) => activeIds.has(b.id));
+}
+
+export function getBookAccessLabel(
+  bookId: string,
+  userRecord: AllowedUserEmail | null | undefined,
+  isAdmin: boolean
+): string | null {
+  if (isAdmin) return 'Admin · Akses Penuh';
+  if (!userRecord || !Array.isArray(userRecord.bookGrants)) return 'Akses Selamanya';
+  const grant = userRecord.bookGrants.find((g) => g.bookId === bookId);
+  if (!grant) return null;
+  return grant.expiresAt ? `Akses s/d ${grant.expiresAt.slice(0, 10)}` : 'Akses Selamanya';
 }
 
 export async function deleteLockedBookFromFirestore(

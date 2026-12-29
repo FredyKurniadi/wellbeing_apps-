@@ -16,6 +16,8 @@ import {
 } from './booksService';
 import {
   extractAssetKeysFromBook,
+  filterAccessibleLockedBooks,
+  getBookAccessLabel,
   parseMatematikaMarkdownBook
 } from './lockedBooksService';
 
@@ -111,5 +113,30 @@ Rumus: $a^{\\frac{1}{2}} = \\sqrt{a}$
     expect(book.pages[1].content).not.toContain('rancangan_MA10_1.md');
     expect(book.pages[1].content).toContain('kelas_10/assets/exp_ubah_basis.png');
     expect(extractAssetKeysFromBook(book)).toEqual(['kelas_10/assets/exp_ubah_basis.png']);
+  });
+
+  it('menyaring akses buku terkunci per bab dan tanggal kedaluwarsa berbeda-beda', () => {
+    const bookA = parseMatematikaMarkdownBook('MA10_1.md', 'kelas_10/MA10_1.md', '# Bab 1');
+    const bookB = parseMatematikaMarkdownBook('MA10_2.md', 'kelas_10/MA10_2.md', '# Bab 2');
+    const bookC = parseMatematikaMarkdownBook('MA10_3.md', 'kelas_10/MA10_3.md', '# Bab 3');
+    const allBooks = [bookA, bookB, bookC];
+
+    const now = new Date('2026-12-30T10:00:00');
+    const userRecord = {
+      id: 'user@example.com',
+      email: 'user@example.com',
+      addedAt: '2026-12-30T00:00:00Z',
+      bookGrants: [
+        { bookId: bookA.id, grantedAt: '2026-12-30T00:00:00Z', expiresAt: null }, // selamanya
+        { bookId: bookB.id, grantedAt: '2026-12-30T00:00:00Z', expiresAt: '2026-12-29' }, // expired
+        { bookId: bookC.id, grantedAt: '2026-12-30T00:00:00Z', expiresAt: '2027-01-15' } // aktif
+      ]
+    };
+
+    const visible = filterAccessibleLockedBooks(allBooks, userRecord, false, now);
+    expect(visible.map((b) => b.id)).toEqual([bookA.id, bookC.id]);
+    expect(getBookAccessLabel(bookA.id, userRecord, false)).toBe('Akses Selamanya');
+    expect(getBookAccessLabel(bookC.id, userRecord, false)).toBe('Akses s/d 2027-01-15');
+    expect(filterAccessibleLockedBooks(allBooks, null, true, now)).toHaveLength(3);
   });
 });

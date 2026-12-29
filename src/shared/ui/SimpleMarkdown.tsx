@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import katex from 'katex';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
 
 interface SimpleMarkdownProps {
@@ -156,11 +156,105 @@ function normalizeMarkdownInput(raw: string): string {
     );
 }
 
+function FullscreenImageViewer({
+  src,
+  alt,
+  onClose
+}: {
+  src: string;
+  alt: string;
+  onClose: () => void;
+}) {
+  const [zoom, setZoom] = useState(1);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white"
+      role="dialog"
+      aria-modal="true"
+      aria-label={alt}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5">
+        <p className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-200">
+          {alt}
+        </p>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.5).toFixed(2))))}
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white active:bg-white/20"
+            aria-label="Perkecil gambar"
+          >
+            <ZoomOut className="h-4 w-4" />
+          </button>
+          <span className="min-w-[44px] text-center text-[11px] font-bold">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.min(4, Number((z + 0.5).toFixed(2))))}
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white active:bg-white/20"
+            aria-label="Perbesar gambar"
+          >
+            <ZoomIn className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom(1)}
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white active:bg-white/20"
+            aria-label="Reset zoom"
+          >
+            <RotateCcw className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-9 items-center gap-1 rounded-lg bg-rose-600 px-3 text-xs font-bold text-white active:bg-rose-700"
+            aria-label="Tutup tampilan penuh"
+          >
+            <X className="h-4 w-4" />
+            <span>Tutup</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        className="flex flex-1 items-center justify-center overflow-auto p-4"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <img
+          src={src}
+          alt={alt}
+          draggable={false}
+          onClick={() => setZoom((z) => (z === 1 ? 2 : 1))}
+          style={{
+            transform: `scale(${zoom})`,
+            transformOrigin: 'center center'
+          }}
+          className="max-h-full max-w-full cursor-zoom-in select-none rounded-lg object-contain transition-transform duration-150"
+        />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Renderer Markdown + LaTeX (KaTeX) + Code Block ringan untuk materi belajar offline.
  * Mendukung heading, list, tabel, blok kode (dengan tombol salin), serta math inline/display.
  */
 export function SimpleMarkdown({ content, resolveImageSrc }: SimpleMarkdownProps) {
+  const [fullscreenImg, setFullscreenImg] = useState<{ src: string; alt: string } | null>(null);
   const lines = normalizeMarkdownInput(content).split('\n');
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -225,12 +319,24 @@ export function SimpleMarkdown({ content, resolveImageSrc }: SimpleMarkdownProps
           onContextMenu={(e) => e.preventDefault()}
         >
           {resolvedSrc ? (
-            <img
-              src={resolvedSrc}
-              alt={altText || 'Ilustrasi materi'}
-              draggable={false}
-              className="mx-auto max-h-[420px] w-auto max-w-full select-none rounded-lg object-contain"
-            />
+            <button
+              type="button"
+              onClick={() =>
+                setFullscreenImg({
+                  src: resolvedSrc,
+                  alt: altText || 'Ilustrasi materi'
+                })
+              }
+              className="block w-full cursor-zoom-in"
+              aria-label={`Perbesar gambar ${altText || 'ilustrasi materi'}`}
+            >
+              <img
+                src={resolvedSrc}
+                alt={altText || 'Ilustrasi materi'}
+                draggable={false}
+                className="mx-auto max-h-[420px] w-auto max-w-full select-none rounded-lg object-contain"
+              />
+            </button>
           ) : (
             <div className="rounded-lg bg-slate-100 p-4 text-center text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               Gambar ({altText || rawSrc}) membutuhkan koneksi internet untuk dimuat.
@@ -486,6 +592,13 @@ export function SimpleMarkdown({ content, resolveImageSrc }: SimpleMarkdownProps
   return (
     <div className="min-w-0 max-w-full space-y-3 break-words [overflow-wrap:anywhere]">
       {blocks}
+      {fullscreenImg && (
+        <FullscreenImageViewer
+          src={fullscreenImg.src}
+          alt={fullscreenImg.alt}
+          onClose={() => setFullscreenImg(null)}
+        />
+      )}
     </div>
   );
 }

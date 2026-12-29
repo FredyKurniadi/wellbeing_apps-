@@ -13,6 +13,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   getFirestore,
   orderBy,
@@ -50,11 +51,18 @@ export interface FeedbackItem {
   createdAt: string;
 }
 
+export interface BookAccessGrant {
+  bookId: string;
+  grantedAt: string;
+  expiresAt: string | null; // YYYY-MM-DD; null = akses selamanya
+}
+
 export interface AllowedUserEmail {
   id: string;
   email: string;
   note?: string;
   addedAt: string;
+  bookGrants?: BookAccessGrant[];
 }
 
 export interface AuthUserSession {
@@ -165,7 +173,10 @@ export async function loadAllowedUsers(
           id: d.id,
           email: String(data.email ?? '').toLowerCase(),
           note: data.note ? String(data.note) : undefined,
-          addedAt: String(data.addedAt ?? '')
+          addedAt: String(data.addedAt ?? ''),
+          bookGrants: Array.isArray(data.bookGrants)
+            ? (data.bookGrants as BookAccessGrant[])
+            : undefined
         };
       });
       saveLocalAllowedUsers(list, storage);
@@ -203,10 +214,64 @@ export async function isEmailWhitelisted(
   );
 }
 
+export async function getAllowedUserRecord(
+  email?: string | null,
+  storage: StorageAdapter = defaultStorage
+): Promise<AllowedUserEmail | null> {
+  const normalized = (email ?? '').trim().toLowerCase();
+  if (!normalized) return null;
+
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      const directSnap = await getDoc(doc(services.db, 'allowed_users', normalized));
+      if (directSnap.exists()) {
+        const data = directSnap.data();
+        return {
+          id: directSnap.id,
+          email: String(data.email ?? normalized).toLowerCase(),
+          note: data.note ? String(data.note) : undefined,
+          addedAt: String(data.addedAt ?? ''),
+          bookGrants: Array.isArray(data.bookGrants)
+            ? (data.bookGrants as BookAccessGrant[])
+            : undefined
+        };
+      }
+      const q = query(
+        collection(services.db, 'allowed_users'),
+        where('email', '==', normalized)
+      );
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        const d = snap.docs[0];
+        const data = d.data();
+        return {
+          id: d.id,
+          email: String(data.email ?? normalized).toLowerCase(),
+          note: data.note ? String(data.note) : undefined,
+          addedAt: String(data.addedAt ?? ''),
+          bookGrants: Array.isArray(data.bookGrants)
+            ? (data.bookGrants as BookAccessGrant[])
+            : undefined
+        };
+      }
+    } catch {
+      // Fallback ke cache lokal jika offline
+    }
+  }
+
+  return (
+    loadLocalAllowedUsers(storage).find(
+      (u) => u.email.trim().toLowerCase() === normalized
+    ) ?? null
+  );
+}
+
 export async function addAllowedUserEmail(
   emailInput: string,
   note?: string,
-  storage: StorageAdapter = defaultStorage
+  storage: StorageAdapter = defaultStorage,
+  bookGrants?: BookAccessGrant[]
 ): Promise<{ ok: boolean; item?: AllowedUserEmail; error?: string }> {
   const email = emailInput.trim().toLowerCase();
   if (!email || !email.includes('@')) {
@@ -219,19 +284,25 @@ export async function addAllowedUserEmail(
   }
 
   const addedAt = new Date().toISOString();
+  const payload: Record<string, unknown> = {
+    email,
+    note: note?.trim() || '',
+    addedAt
+  };
+  if (Array.isArray(bookGrants)) {
+    payload.bookGrants = bookGrants;
+  }
+
   const services = getFirebaseServices();
   if (services) {
     try {
-      await setDoc(doc(services.db, 'allowed_users', email), {
-        email,
-        note: note?.trim() || '',
-        addedAt
-      });
+      await setDoc(doc(services.db, 'allowed_users', email), payload);
       const item: AllowedUserEmail = {
         id: email,
         email,
         note: note?.trim() || undefined,
-        addedAt
+        addedAt,
+        bookGrants: Array.isArray(bookGrants) ? bookGrants : undefined
       };
       saveLocalAllowedUsers([item, ...existing], storage);
       return { ok: true, item };
@@ -247,10 +318,34 @@ export async function addAllowedUserEmail(
     id: generateId('usr'),
     email,
     note: note?.trim() || undefined,
-    addedAt
+    addedAt,
+    bookGrants: Array.isArray(bookGrants) ? bookGrants : undefined
   };
   saveLocalAllowedUsers([item, ...existing], storage);
   return { ok: true, item };
+}
+
+export async function updateAllowedUserGrants(
+  id: string,
+  bookGrants: BookAccessGrant[],
+  storage: StorageAdapter = defaultStorage
+): Promise<{ ok: boolean; error?: string }> {
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      await updateDoc(doc(services.db, 'allowed_users', id), { bookGrants });
+    } catch (err) {
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : 'Gagal memperbarui hak akses bab.'
+      };
+    }
+  }
+  const next = loadLocalAllowedUsers(storage).map((u) =>
+    u.id === id ? { ...u, bookGrants } : u
+  );
+  saveLocalAllowedUsers(next, storage);
+  return { ok: true };
 }
 
 export async function removeAllowedUserEmail(

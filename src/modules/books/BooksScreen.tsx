@@ -15,8 +15,10 @@ import {
   X
 } from 'lucide-react';
 import {
+  getAllowedUserRecord,
   isFirebaseConfigured,
   subscribeFirebaseAuth,
+  type AllowedUserEmail,
   type AuthUserSession
 } from '@core/authAndFeedbackService';
 import { BottomSheet } from '@shared/ui/BottomSheet';
@@ -36,6 +38,8 @@ import {
 import {
   deleteLockedBookFromFirestore,
   extractAssetKeysFromBook,
+  filterAccessibleLockedBooks,
+  getBookAccessLabel,
   loadLockedBookAssetsFromFirestore,
   loadLockedBooksFromFirestore,
   uploadLockedBooksBatchFromFiles
@@ -65,6 +69,7 @@ export function BooksScreen() {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [cloudLockedBooks, setCloudLockedBooks] = useState<BookItem[]>([]);
+  const [userGrantRecord, setUserGrantRecord] = useState<AllowedUserEmail | null>(null);
   const [lockedAssets, setLockedAssets] = useState<Record<string, string>>({});
   const [loadingCloudBooks, setLoadingCloudBooks] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
@@ -92,23 +97,32 @@ export function BooksScreen() {
 
   // Buku terkunci hanya dimuat di memori saat online & terverifikasi (tidak pernah disimpan ke localStorage)
   useEffect(() => {
-    if (!canOpenLockedBooks || !isOnline) {
+    if (!canOpenLockedBooks || !isOnline || !authSession) {
       setCloudLockedBooks([]);
+      setUserGrantRecord(null);
       setLockedAssets({});
       setActiveBook((prev) => (prev?.isLocked ? null : prev));
       return;
     }
     let cancelled = false;
     setLoadingCloudBooks(true);
-    loadLockedBooksFromFirestore().then((res) => {
+    Promise.all([
+      loadLockedBooksFromFirestore(),
+      authSession.isAdmin ? Promise.resolve(null) : getAllowedUserRecord(authSession.email)
+    ]).then(([res, record]) => {
       if (cancelled) return;
       setLoadingCloudBooks(false);
-      if (res.ok) setCloudLockedBooks(res.books);
+      setUserGrantRecord(record);
+      if (res.ok) {
+        setCloudLockedBooks(
+          filterAccessibleLockedBooks(res.books, record, authSession.isAdmin)
+        );
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [canOpenLockedBooks, isOnline]);
+  }, [canOpenLockedBooks, isOnline, authSession]);
 
   useEffect(() => {
     if (!activeBook?.isLocked || !isOnline || !canOpenLockedBooks) return;
@@ -601,7 +615,15 @@ export function BooksScreen() {
                   {book.isLocked && (
                     <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                       <Lock className="h-2.5 w-2.5" />
-                      <span>{lockedOut ? 'Terkunci' : 'Akses Khusus'}</span>
+                      <span>
+                        {lockedOut
+                          ? 'Terkunci'
+                          : getBookAccessLabel(
+                              book.id,
+                              userGrantRecord,
+                              Boolean(authSession?.isAdmin)
+                            ) ?? 'Akses Khusus'}
+                      </span>
                     </span>
                   )}
                 </div>

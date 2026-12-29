@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.9';
+export const APP_VERSION = '1.10.10';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.10',
+    date: '2026-12-30',
+    title: 'Zoom Gambar Fullscreen & Hak Akses Buku Terkunci Per Bab + Masa Berlaku',
+    changes: [
+      'Menambahkan mode Fullscreen + Zoom (+ / - / Reset / double-tap) dan tombol Tutup pada gambar materi di SimpleMarkdown.',
+      'Menambahkan pengaturan hak akses per bab/modul dengan pilihan Pilih Semua, akses selamanya, atau tanggal kedaluwarsa berbeda per bab di panel Admin.',
+      'Menyaring daftar buku terkunci di Perpustakaan Buku sesuai hak akses & masa berlaku email pengguna.'
+    ]
+  },
   {
     version: '1.10.9',
     date: '2026-12-30',

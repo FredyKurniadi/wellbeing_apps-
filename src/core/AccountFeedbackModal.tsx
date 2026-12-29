@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  BookOpen,
   Lock,
   LogIn,
   LogOut,
@@ -24,13 +25,17 @@ import {
   signInWithGoogleOAuth,
   signOutAccount,
   submitPublicFeedback,
+  updateAllowedUserGrants,
   updateFeedbackStatus,
   type AllowedUserEmail,
   type AuthUserSession,
+  type BookAccessGrant,
   type FeedbackCategory,
   type FeedbackItem,
   type FeedbackStatus
 } from '@core/authAndFeedbackService';
+import { loadLockedBooksFromFirestore } from '@modules/books/lockedBooksService';
+import type { BookItem } from '@modules/books/types';
 
 interface AccountFeedbackModalProps {
   open: boolean;
@@ -81,21 +86,34 @@ export function AccountFeedbackModal({
   // Admin Whitelist & Reply drafts
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserNote, setNewUserNote] = useState('');
+  const [newUserGrants, setNewUserGrants] = useState<BookAccessGrant[]>([]);
+  const [showNewUserGrants, setShowNewUserGrants] = useState(false);
+  const [lockedBooksCatalog, setLockedBooksCatalog] = useState<BookItem[]>([]);
+  const [editingGrantsUserId, setEditingGrantsUserId] = useState<string | null>(null);
+  const [editingGrantsDraft, setEditingGrantsDraft] = useState<BookAccessGrant[]>([]);
+  const [bulkDateDraft, setBulkDateDraft] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 30);
+    return d.toISOString().slice(0, 10);
+  });
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
   const refreshAdminData = async (activeSession: AuthUserSession | null) => {
     if (!activeSession?.isAdmin) {
       setFeedbacks([]);
       setAllowedUsers([]);
+      setLockedBooksCatalog([]);
       return;
     }
     setLoading(true);
-    const [fbList, usrList] = await Promise.all([
+    const [fbList, usrList, booksRes] = await Promise.all([
       loadAdminFeedbacks(),
-      loadAllowedUsers()
+      loadAllowedUsers(),
+      loadLockedBooksFromFirestore()
     ]);
     setFeedbacks(fbList);
     setAllowedUsers(usrList);
+    if (booksRes.ok) setLockedBooksCatalog(booksRes.books);
     setLoading(false);
   };
 
@@ -183,16 +201,161 @@ export function AccountFeedbackModal({
 
   const handleAddAllowedUser = async (
     emailToAdd: string,
-    noteToAdd?: string
+    noteToAdd?: string,
+    grantsToAdd?: BookAccessGrant[]
   ) => {
     setError(null);
-    const res = await addAllowedUserEmail(emailToAdd, noteToAdd);
+    const res = await addAllowedUserEmail(emailToAdd, noteToAdd, undefined, grantsToAdd);
     if (!res.ok) {
       setError(res.error ?? 'Gagal menambah pengguna.');
       return;
     }
     setToast('Email pengguna ditambahkan ke daftar akses buku terkunci.');
     await refreshAdminData(session);
+  };
+
+  const renderGrantsEditor = (
+    grants: BookAccessGrant[],
+    setGrants: (next: BookAccessGrant[]) => void
+  ) => {
+    const nowIso = new Date().toISOString();
+    const selectedIds = new Set(grants.map((g) => g.bookId));
+
+    const toggleBook = (bookId: string) => {
+      if (selectedIds.has(bookId)) {
+        setGrants(grants.filter((g) => g.bookId !== bookId));
+      } else {
+        setGrants([...grants, { bookId, grantedAt: nowIso, expiresAt: null }]);
+      }
+    };
+
+    const setExpiry = (bookId: string, expiresAt: string | null) => {
+      setGrants(
+        grants.map((g) => (g.bookId === bookId ? { ...g, expiresAt } : g))
+      );
+    };
+
+    const selectAll = () => {
+      const byId = new Map(grants.map((g) => [g.bookId, g]));
+      setGrants(
+        lockedBooksCatalog.map(
+          (b) => byId.get(b.id) ?? { bookId: b.id, grantedAt: nowIso, expiresAt: null }
+        )
+      );
+    };
+
+    const applyBulkExpiry = (expiresAt: string | null) => {
+      setGrants(grants.map((g) => ({ ...g, expiresAt })));
+    };
+
+    if (lockedBooksCatalog.length === 0) {
+      return (
+        <p className="rounded-lg bg-slate-50 p-2 text-[10px] text-slate-500 dark:bg-slate-800/60">
+          Belum ada modul terkunci di Firestore (upload terlebih dahulu di Perpustakaan Buku).
+        </p>
+      );
+    }
+
+    return (
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-700 dark:bg-slate-800/40">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={selectAll}
+            className="rounded-lg bg-indigo-600 px-2 py-1 text-[10px] font-bold text-white"
+          >
+            Pilih Semua ({lockedBooksCatalog.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setGrants([])}
+            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+          >
+            Kosongkan
+          </button>
+          <button
+            type="button"
+            disabled={grants.length === 0}
+            onClick={() => applyBulkExpiry(null)}
+            className="rounded-lg bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white disabled:opacity-40"
+          >
+            Terpilih: Selamanya
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+          <span className="font-semibold text-slate-600 dark:text-slate-300">
+            Set tanggal terpilih:
+          </span>
+          <input
+            type="date"
+            value={bulkDateDraft}
+            onChange={(e) => setBulkDateDraft(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          />
+          <button
+            type="button"
+            disabled={grants.length === 0 || !bulkDateDraft}
+            onClick={() => applyBulkExpiry(bulkDateDraft)}
+            className="rounded-lg bg-amber-600 px-2 py-1 font-bold text-white disabled:opacity-40"
+          >
+            Terapkan ke Terpilih
+          </button>
+        </div>
+
+        <div className="max-h-52 space-y-1.5 overflow-y-auto pr-0.5">
+          {lockedBooksCatalog.map((book) => {
+            const grant = grants.find((g) => g.bookId === book.id);
+            const checked = Boolean(grant);
+            return (
+              <div
+                key={book.id}
+                className="space-y-1 rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900"
+              >
+                <label className="flex cursor-pointer items-start gap-2">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleBook(book.id)}
+                    className="mt-0.5 h-3.5 w-3.5 accent-indigo-600"
+                  />
+                  <span className="min-w-0 flex-1 text-[11px] font-semibold leading-snug text-slate-800 dark:text-slate-100">
+                    {book.title}
+                  </span>
+                </label>
+                {checked && grant && (
+                  <div className="flex flex-wrap items-center gap-1.5 pl-5 text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => setExpiry(book.id, null)}
+                      className={`rounded-md px-2 py-0.5 font-bold ${
+                        grant.expiresAt === null
+                          ? 'bg-emerald-600 text-white'
+                          : 'border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      Selamanya
+                    </button>
+                    <input
+                      type="date"
+                      value={grant.expiresAt ?? ''}
+                      onChange={(e) =>
+                        setExpiry(book.id, e.target.value ? e.target.value : null)
+                      }
+                      aria-label={`Tanggal berakhir ${book.title}`}
+                      className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    />
+                    <span className="text-slate-400">
+                      {grant.expiresAt ? `s/d ${grant.expiresAt}` : 'Tanpa batas'}
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -443,9 +606,15 @@ export function AccountFeedbackModal({
                       <form
                         onSubmit={(e) => {
                           e.preventDefault();
-                          void handleAddAllowedUser(newUserEmail, newUserNote).then(() => {
+                          void handleAddAllowedUser(
+                            newUserEmail,
+                            newUserNote,
+                            showNewUserGrants ? newUserGrants : undefined
+                          ).then(() => {
                             setNewUserEmail('');
                             setNewUserNote('');
+                            setNewUserGrants([]);
+                            setShowNewUserGrants(false);
                           });
                         }}
                         className="space-y-1.5"
@@ -472,6 +641,20 @@ export function AccountFeedbackModal({
                             Tambah
                           </button>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowNewUserGrants((v) => !v)}
+                          className="flex items-center gap-1 text-[10px] font-bold text-indigo-600 dark:text-indigo-400"
+                        >
+                          <BookOpen className="h-3 w-3" />
+                          <span>
+                            {showNewUserGrants
+                              ? 'Sembunyikan Pilihan Bab & Masa Berlaku'
+                              : `Atur Bab & Masa Berlaku (${newUserGrants.length} dipilih)`}
+                          </span>
+                        </button>
+                        {showNewUserGrants &&
+                          renderGrantsEditor(newUserGrants, setNewUserGrants)}
                       </form>
 
                       {allowedUsers.length === 0 ? (
@@ -479,36 +662,94 @@ export function AccountFeedbackModal({
                           Belum ada email pengguna tambahan yang didaftarkan.
                         </p>
                       ) : (
-                        <div className="space-y-1">
-                          {allowedUsers.map((u) => (
-                            <div
-                              key={u.id}
-                              className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-2.5 py-1.5 dark:bg-slate-800/60"
-                            >
-                              <div className="min-w-0">
-                                <p className="truncate font-semibold text-slate-900 dark:text-white">
-                                  {u.email}
-                                </p>
-                                {u.note && (
-                                  <p className="truncate text-[10px] text-slate-500">
-                                    {u.note}
-                                  </p>
+                        <div className="space-y-1.5">
+                          {allowedUsers.map((u) => {
+                            const isEditingThis = editingGrantsUserId === u.id;
+                            const grantSummary = Array.isArray(u.bookGrants)
+                              ? `${u.bookGrants.length} bab dipilih`
+                              : 'Semua bab (default)';
+                            return (
+                              <div
+                                key={u.id}
+                                className="space-y-2 rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-slate-800/60"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate font-semibold text-slate-900 dark:text-white">
+                                      {u.email}
+                                    </p>
+                                    <p className="truncate text-[10px] text-slate-500">
+                                      {grantSummary}
+                                      {u.note ? ` · ${u.note}` : ''}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (isEditingThis) {
+                                        setEditingGrantsUserId(null);
+                                      } else {
+                                        setEditingGrantsUserId(u.id);
+                                        setEditingGrantsDraft(
+                                          Array.isArray(u.bookGrants)
+                                            ? u.bookGrants
+                                            : lockedBooksCatalog.map((b) => ({
+                                                bookId: b.id,
+                                                grantedAt: new Date().toISOString(),
+                                                expiresAt: null
+                                              }))
+                                        );
+                                      }
+                                    }}
+                                    className="rounded-lg border border-indigo-200 bg-white px-2 py-1 text-[10px] font-bold text-indigo-700 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300"
+                                  >
+                                    {isEditingThis ? 'Tutup' : 'Atur Bab'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void removeAllowedUserEmail(u.id).then(() =>
+                                        refreshAdminData(session)
+                                      )
+                                    }
+                                    className="p-1 text-rose-500"
+                                    aria-label={`Hapus ${u.email}`}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+
+                                {isEditingThis && (
+                                  <div className="space-y-2 border-t border-slate-200 pt-2 dark:border-slate-700">
+                                    {renderGrantsEditor(
+                                      editingGrantsDraft,
+                                      setEditingGrantsDraft
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void updateAllowedUserGrants(
+                                          u.id,
+                                          editingGrantsDraft
+                                        ).then((res) => {
+                                          if (!res.ok) {
+                                            setError(res.error ?? 'Gagal menyimpan akses.');
+                                            return;
+                                          }
+                                          setEditingGrantsUserId(null);
+                                          setToast('Hak akses bab pengguna diperbarui!');
+                                          void refreshAdminData(session);
+                                        })
+                                      }
+                                      className="flex min-h-[34px] w-full items-center justify-center rounded-xl bg-indigo-600 text-[11px] font-bold text-white"
+                                    >
+                                      Simpan Hak Akses Bab
+                                    </button>
+                                  </div>
                                 )}
                               </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void removeAllowedUserEmail(u.id).then(() =>
-                                    refreshAdminData(session)
-                                  )
-                                }
-                                className="p-1 text-rose-500"
-                                aria-label={`Hapus ${u.email}`}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       )}
                     </div>
