@@ -48,7 +48,7 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 ## Fase 4: Deploy PWA Publik & Halaman Donasi (Target Menjelang Tahun Baru)
 - [x] Menambahkan bagian/halaman **Dukung / Sumbangan (Donasi)** dan **Video Tutorial per Versi** di *App Shell* (`SupportAndTutorialsModal.tsx`, link publik via `VITE_DONATION_URL` & `VITE_YOUTUBE_PLAYLIST_URL`).
 - [x] **Sistem Update & Inbox Notifikasi (`v1.7.0`):** Membangun `inboxService.ts`, `InboxModal.tsx`, `public/releases.json`, dan `public/tutorials.json` (mendukung override feed Firebase via `VITE_RELEASES_FEED_URL` & `VITE_TUTORIALS_FEED_URL`).
-- [x] **Konfigurasi Link Donasi Trakteer (`VITE_DONATION_URL`):** Terisi `https://trakteer.id/2a_010_kurniadi` di Vercel Environment Variables (`https://vercel.com/fredykurniadi/wellbeing-apps`) dan terhubung dengan tombol *Dukung via Trakteer* serta form konfirmasi donasi opsional.
+- [x] **Konfigurasi Link Donasi Trakteer (`VITE_DONATION_URL`):** Terisi `https://trakteer.id/wellbeinghub` di Vercel Environment Variables (`https://vercel.com/fredykurniadi/wellbeing-apps`) dan terhubung dengan tombol *Dukung via Trakteer* serta form konfirmasi donasi opsional.
 - [x] **Video Tutorial per Versi Aplikasi:** Video singkat Cara Install PWA di HP Android telah dibuat, diunggah sebagai unlisted YouTube, dan diputar langsung di dalam aplikasi (`SupportAndTutorialsModal.tsx`) tanpa menampilkan link YouTube keluar.
 - [ ] Export backup JSON dari mode dev lokal (ikon hard drive di pojok kanan atas) jika sudah ada data yang ingin dipertahankan.
 - [x] Deploy hasil build (`npm run build` → folder `dist/`) ke Vercel ber-HTTPS (`https://wellbeing-apps.vercel.app/`, auto-deploy dari `main`).
