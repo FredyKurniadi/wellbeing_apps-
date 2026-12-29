@@ -1,14 +1,11 @@
 {
-  "playlistUrl": "",
   "tutorials": [
     {
       "id": "tut_install_pwa_android",
       "version": "1.10.1",
       "title": "Cara Install Wellbeing Hub (PWA) di HP Android",
-      "duration": "45 detik",
-      "youtubeUrl": "",
-      "status": "planned",
-      "notes": "Buka https://wellbeing-apps.vercel.app/ di Chrome HP -> ketuk ⋮ -> Tambahkan ke layar utama / Install app."
+      "youtubeId": "Ss9ZwoNCnSA",
+      "status": "published"
     }
   ]
 }

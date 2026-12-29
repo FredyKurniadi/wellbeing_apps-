@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.2';
+export const APP_VERSION = '1.10.3';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.3',
+    date: '2026-12-30',
+    title: 'Pemutar Video Tutorial In-App (Embed Unlisted, Online-Only)',
+    changes: [
+      'Menambahkan pemutar video embed langsung di dalam modal Video Tutorial & Donasi (SupportAndTutorialsModal.tsx) untuk video Cara Install PWA di HP Android tanpa menampilkan link eksternal YouTube ke pengguna (tetap membutuhkan koneksi internet saat diputar).'
+    ]
+  },
   {
     version: '1.10.2',
     date: '2026-12-29',

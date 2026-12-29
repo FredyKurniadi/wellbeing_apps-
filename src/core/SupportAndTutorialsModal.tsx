@@ -1,19 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Coffee, ExternalLink, PlaySquare } from 'lucide-react';
+import { Coffee, ExternalLink, Play, PlaySquare, WifiOff } from 'lucide-react';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 
 interface TutorialEntry {
   id: string;
   version: string;
   title: string;
-  duration?: string;
-  youtubeUrl?: string;
+  youtubeId?: string;
   status?: 'planned' | 'published';
-  notes?: string;
 }
 
 interface TutorialsFeed {
-  playlistUrl?: string;
   tutorials?: TutorialEntry[];
 }
 
@@ -27,13 +24,29 @@ export function SupportAndTutorialsModal({
   onClose
 }: SupportAndTutorialsModalProps) {
   const [feed, setFeed] = useState<TutorialsFeed>({ tutorials: [] });
+  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
   const donationUrl =
     (import.meta.env.VITE_DONATION_URL as string | undefined)?.trim() || '';
-  const envPlaylistUrl =
-    (import.meta.env.VITE_YOUTUBE_PLAYLIST_URL as string | undefined)?.trim() || '';
 
   useEffect(() => {
-    if (!open) return;
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      setActiveVideoId(null);
+      return;
+    }
     const customUrl = (
       import.meta.env.VITE_TUTORIALS_FEED_URL as string | undefined
     )?.trim();
@@ -47,69 +60,81 @@ export function SupportAndTutorialsModal({
       });
   }, [open]);
 
-  const playlistUrl = envPlaylistUrl || feed.playlistUrl?.trim() || '';
-
   return (
-    <BottomSheet
-      open={open}
-      onClose={onClose}
-      title="Video Tutorial & Donasi"
-    >
+    <BottomSheet open={open} onClose={onClose} title="Video Tutorial & Donasi">
       <div className="space-y-4 text-xs">
-        {/* Video Tutorial (YouTube) */}
-        <section className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+        {/* Video Tutorial In-App (Online Only, Tanpa Link Eksternal) */}
+        <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 font-extrabold text-slate-900 dark:text-white">
               <PlaySquare className="h-4 w-4 text-rose-600" />
-              <span>Video Tutorial (YouTube)</span>
+              <span>Video Tutorial</span>
             </div>
-            {playlistUrl && (
-              <a
-                href={playlistUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[10px] font-bold text-white"
-              >
-                <span>Buka Playlist</span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
+            <span className="text-[10px] font-semibold text-slate-500">
+              Putar di dalam aplikasi (butuh internet)
+            </span>
           </div>
 
-          <div className="space-y-2">
-            {(feed.tutorials ?? []).map((t) => (
-              <div
-                key={t.id}
-                className="rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                    v{t.version}
-                  </span>
-                  <span className="text-[10px] text-slate-500">
-                    {t.duration || (t.status === 'planned' ? 'Segera' : 'Tersedia')}
-                  </span>
+          {!isOnline && (
+            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+              <WifiOff className="h-4 w-4 shrink-0" />
+              <span>Tidak ada koneksi internet. Hubungkan internet untuk memutar video.</span>
+            </div>
+          )}
+
+          <div className="space-y-2.5">
+            {(feed.tutorials ?? []).map((t) => {
+              const isPlaying = activeVideoId === t.id && Boolean(t.youtubeId);
+              return (
+                <div
+                  key={t.id}
+                  className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                      v{t.version}
+                    </span>
+                  </div>
+                  <p className="font-bold text-slate-900 dark:text-white">{t.title}</p>
+
+                  {t.youtubeId ? (
+                    isPlaying ? (
+                      isOnline ? (
+                        <div className="mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-xl border border-slate-200 bg-black dark:border-slate-700">
+                          <iframe
+                            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+                              t.youtubeId
+                            )}?rel=0&modestbranding=1&playsinline=1`}
+                            title={t.title}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                            className="h-full w-full border-0"
+                          />
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-rose-600">
+                          Video membutuhkan koneksi internet untuk diputar.
+                        </p>
+                      )
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!isOnline}
+                        onClick={() => setActiveVideoId(t.id)}
+                        className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-rose-600 text-[11px] font-bold text-white disabled:opacity-50"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        <span>Putar Video di Aplikasi</span>
+                      </button>
+                    )
+                  ) : (
+                    <p className="text-[10px] italic text-amber-700 dark:text-amber-300">
+                      Video belum tersedia.
+                    </p>
+                  )}
                 </div>
-                <p className="mt-1 font-bold text-slate-900 dark:text-white">
-                  {t.title}
-                </p>
-                {t.youtubeUrl ? (
-                  <a
-                    href={t.youtubeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 underline"
-                  >
-                    <span>Tonton Video</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                ) : (
-                  <p className="mt-1 text-[10px] italic text-amber-700 dark:text-amber-300">
-                    Video siap diunggah ke Playlist YouTube.
-                  </p>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 

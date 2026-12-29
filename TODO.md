@@ -49,7 +49,7 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 - [x] Menambahkan bagian/halaman **Dukung / Sumbangan (Donasi)** dan **Video Tutorial per Versi** di *App Shell* (`SupportAndTutorialsModal.tsx`, link publik via `VITE_DONATION_URL` & `VITE_YOUTUBE_PLAYLIST_URL`).
 - [x] **Sistem Update & Inbox Notifikasi (`v1.7.0`):** Membangun `inboxService.ts`, `InboxModal.tsx`, `public/releases.json`, dan `public/tutorials.json` (mendukung override feed Firebase via `VITE_RELEASES_FEED_URL` & `VITE_TUTORIALS_FEED_URL`).
 - [ ] **Konfigurasi Link Publik (Opsional):** Isi `VITE_DONATION_URL` (Saweria/Buy Me a Coffee), `VITE_YOUTUBE_PLAYLIST_URL`, dan opsional Firebase feed di Vercel Environment Variables (`https://vercel.com/fredykurniadi/wellbeing-apps`).
-- [ ] **Video Tutorial per Versi Aplikasi:** Merekam video tutorial penggunaan per versi aplikasi menggunakan AI *computer-use* (jika storage laptop mencukupi), mengunggahnya ke **1 Playlist YouTube khusus**, dan memasukkan URL-nya ke `public/tutorials.json`.
+- [x] **Video Tutorial per Versi Aplikasi:** Video singkat Cara Install PWA di HP Android telah dibuat, diunggah sebagai unlisted YouTube, dan diputar langsung di dalam aplikasi (`SupportAndTutorialsModal.tsx`) tanpa menampilkan link YouTube keluar.
 - [ ] Export backup JSON dari mode dev lokal (ikon hard drive di pojok kanan atas) jika sudah ada data yang ingin dipertahankan.
 - [x] Deploy hasil build (`npm run build` → folder `dist/`) ke Vercel ber-HTTPS (`https://wellbeing-apps.vercel.app/`, auto-deploy dari `main`).
 - [ ] Buka URL HTTPS sekali di Chrome HP Android → ketuk `⋮` → **Tambahkan ke layar utama / Install app** agar berjalan 100% offline tanpa laptop menyala.
