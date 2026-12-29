@@ -31,6 +31,7 @@ export const ALLOWED_USERS_STORAGE_KEY = 'wellbeing_allowed_users_v1';
 
 export type FeedbackCategory =
   | 'account_request'
+  | 'donation_confirmation'
   | 'feature'
   | 'improvement'
   | 'bug'

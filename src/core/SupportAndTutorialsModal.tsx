@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Coffee, ExternalLink, Play, PlaySquare, WifiOff } from 'lucide-react';
+import { Check, Coffee, ExternalLink, Mail, Play, PlaySquare, Send, WifiOff } from 'lucide-react';
+import { submitPublicFeedback } from '@core/authAndFeedbackService';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { InviteButton } from './InviteButton';
 
@@ -26,6 +27,10 @@ export function SupportAndTutorialsModal({
 }: SupportAndTutorialsModalProps) {
   const [feed, setFeed] = useState<TutorialsFeed>({ tutorials: [] });
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
+  const [donorEmail, setDonorEmail] = useState('');
+  const [donorNote, setDonorNote] = useState('');
+  const [donorSubmitting, setDonorSubmitting] = useState(false);
+  const [donorStatus, setDonorStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -60,6 +65,40 @@ export function SupportAndTutorialsModal({
         // Offline fallback
       });
   }, [open]);
+
+  const handleSubmitDonationConfirmation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDonorStatus(null);
+    const trimmedEmail = donorEmail.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setDonorStatus({
+        ok: false,
+        text: 'Masukkan alamat email Google yang valid agar Admin bisa mengenali donasi Anda.'
+      });
+      return;
+    }
+    setDonorSubmitting(true);
+    const res = await submitPublicFeedback({
+      senderName: donorNote.trim() || 'Donatur Wellbeing Hub',
+      senderEmail: trimmedEmail,
+      category: 'donation_confirmation',
+      title: `Konfirmasi Donasi (${trimmedEmail})`,
+      message:
+        donorNote.trim() ||
+        'Konfirmasi donasi sukarela melalui halaman Video & Donasi.'
+    });
+    setDonorSubmitting(false);
+    if (!res.ok) {
+      setDonorStatus({ ok: false, text: res.error ?? 'Gagal mengirim konfirmasi.' });
+      return;
+    }
+    setDonorEmail('');
+    setDonorNote('');
+    setDonorStatus({
+      ok: true,
+      text: 'Terima kasih! Konfirmasi donasi & email Anda sudah terkirim ke Admin.'
+    });
+  };
 
   return (
     <BottomSheet open={open} onClose={onClose} title="Video Tutorial & Donasi">
@@ -166,6 +205,56 @@ export function SupportAndTutorialsModal({
               Tautan donasi Trakteer akan ditambahkan segera.
             </p>
           )}
+
+          {/* Form Opsional Konfirmasi Donasi ke Admin */}
+          <form
+            onSubmit={handleSubmitDonationConfirmation}
+            className="space-y-2 border-t border-amber-200/80 pt-2.5 dark:border-amber-900/40"
+          >
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-950 dark:text-amber-100">
+              <Mail className="h-3.5 w-3.5" />
+              <span>Sudah Berdonasi? Konfirmasi ke Admin (Opsional)</span>
+            </div>
+            <p className="text-[11px] leading-relaxed text-amber-900/85 dark:text-amber-200/90">
+              Jika Anda menuliskan alamat email Google Anda, Admin akan menerima konfirmasi bahwa email tersebut yang berdonasi dan Anda berkesempatan mendapatkan akses ke buku-buku yang terkunci.
+            </p>
+            <input
+              type="email"
+              value={donorEmail}
+              onChange={(e) => setDonorEmail(e.target.value)}
+              placeholder="Email Google Anda (opsional, untuk akses buku terkunci)"
+              className="min-h-[38px] w-full rounded-xl border border-amber-200 bg-white px-3 text-xs text-slate-900 dark:border-amber-800/60 dark:bg-slate-900 dark:text-white"
+            />
+            <input
+              type="text"
+              value={donorNote}
+              onChange={(e) => setDonorNote(e.target.value)}
+              placeholder="Nama di Trakteer / catatan / nominal (opsional)"
+              className="min-h-[38px] w-full rounded-xl border border-amber-200 bg-white px-3 text-xs text-slate-900 dark:border-amber-800/60 dark:bg-slate-900 dark:text-white"
+            />
+            {donorStatus && (
+              <p
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
+                  donorStatus.ok
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                    : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200'
+                }`}
+              >
+                {donorStatus.ok && <Check className="h-3.5 w-3.5 shrink-0" />}
+                <span>{donorStatus.text}</span>
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={!isOnline || donorSubmitting}
+              className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 text-[11px] font-bold text-amber-900 active:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-200"
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>
+                {donorSubmitting ? 'Mengirim Konfirmasi...' : 'Kirim Konfirmasi Donasi ke Admin'}
+              </span>
+            </button>
+          </form>
         </section>
 
         {/* Ajak Orang Lain Bergabung */}

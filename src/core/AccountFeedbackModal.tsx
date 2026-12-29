@@ -46,6 +46,7 @@ interface AccountFeedbackModalProps {
 
 const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
   account_request: 'Request Daftar Akun (Akses Buku)',
+  donation_confirmation: 'Konfirmasi Donasi (Email Akses Buku)',
   feature: 'Usul Fitur',
   improvement: 'Perbaikan UX',
   bug: 'Laporan Bug',

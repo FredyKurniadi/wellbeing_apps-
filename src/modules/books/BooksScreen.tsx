@@ -41,6 +41,7 @@ import {
   filterAccessibleLockedBooks,
   getBookAccessLabel,
   loadLockedBookAssetsFromFirestore,
+  loadLockedBooksCatalogFromFirestore,
   loadLockedBooksFromFirestore,
   uploadLockedBooksBatchFromFiles
 } from './lockedBooksService';
@@ -95,9 +96,9 @@ export function BooksScreen() {
     authSession && (authSession.isAdmin || authSession.isWhitelisted)
   );
 
-  // Buku terkunci hanya dimuat di memori saat online & terverifikasi (tidak pernah disimpan ke localStorage)
+  // Katalog judul buku terkunci dapat dilihat semua user saat online, tetapi isinya (pages) hanya dimuat jika punya akses aktif
   useEffect(() => {
-    if (!canOpenLockedBooks || !isOnline || !authSession) {
+    if (!isOnline) {
       setCloudLockedBooks([]);
       setUserGrantRecord(null);
       setLockedAssets({});
@@ -106,19 +107,48 @@ export function BooksScreen() {
     }
     let cancelled = false;
     setLoadingCloudBooks(true);
-    Promise.all([
-      loadLockedBooksFromFirestore(),
-      authSession.isAdmin ? Promise.resolve(null) : getAllowedUserRecord(authSession.email)
-    ]).then(([res, record]) => {
+
+    const loadCatalog = loadLockedBooksCatalogFromFirestore();
+    const loadGranted =
+      canOpenLockedBooks && authSession
+        ? Promise.all([
+            loadLockedBooksFromFirestore(),
+            authSession.isAdmin
+              ? Promise.resolve(null)
+              : getAllowedUserRecord(authSession.email)
+          ])
+        : Promise.resolve(null);
+
+    Promise.all([loadCatalog, loadGranted]).then(([catRes, grantedTuple]) => {
       if (cancelled) return;
       setLoadingCloudBooks(false);
-      setUserGrantRecord(record);
-      if (res.ok) {
-        setCloudLockedBooks(
-          filterAccessibleLockedBooks(res.books, record, authSession.isAdmin)
-        );
+      const catalogList = catRes.ok ? catRes.books : [];
+
+      if (!grantedTuple || !authSession) {
+        setUserGrantRecord(null);
+        setLockedAssets({});
+        setActiveBook((prev) => (prev?.isLocked ? null : prev));
+        setCloudLockedBooks(catalogList);
+        return;
       }
+
+      const [booksRes, record] = grantedTuple;
+      setUserGrantRecord(record);
+      const accessible = booksRes.ok
+        ? filterAccessibleLockedBooks(booksRes.books, record, authSession.isAdmin)
+        : [];
+      const accessibleMap = new Map(accessible.map((b) => [b.id, b]));
+
+      // Gabungkan: yang punya akses mendapat pages lengkap; sisanya tetap tampil sebagai katalog terkunci (pages: [])
+      const merged: BookItem[] = [];
+      for (const b of accessible) merged.push(b);
+      for (const cat of catalogList) {
+        if (!accessibleMap.has(cat.id)) merged.push(cat);
+      }
+      merged.sort((a, b) => a.title.localeCompare(b.title));
+      setCloudLockedBooks(merged);
     });
+
     return () => {
       cancelled = true;
     };
@@ -588,7 +618,9 @@ export function BooksScreen() {
       ) : (
         <div className="space-y-2">
           {filteredBooks.map((book) => {
-            const lockedOut = Boolean(book.isLocked && !canOpenLockedBooks);
+            const lockedOut = Boolean(
+              book.isLocked && (!canOpenLockedBooks || book.pages.length === 0)
+            );
             return (
             <button
               key={book.id}
@@ -598,7 +630,7 @@ export function BooksScreen() {
                   setToast(
                     !isOnline
                       ? 'Buku terkunci memerlukan koneksi internet dan tidak disimpan offline.'
-                      : 'Buku terkunci. Login dengan email terdaftar di menu Akun & Kotak Saran.'
+                      : 'Buku terkunci. Login dengan email terdaftar atau konfirmasi donasi di menu Video & Donasi.'
                   );
                   return;
                 }
@@ -631,7 +663,7 @@ export function BooksScreen() {
                   {book.title}
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {book.pages.length} halaman{book.author ? ` · ${book.author}` : ''}
+                  {book.pageCount ?? book.pages.length} halaman{book.author ? ` · ${book.author}` : ''}
                 </p>
                 {book.tags && book.tags.length > 0 && (
                   <div className="mt-1 flex flex-wrap gap-1">

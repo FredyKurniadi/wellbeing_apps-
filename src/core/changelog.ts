@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.10';
+export const APP_VERSION = '1.10.11';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.11',
+    date: '2026-12-30',
+    title: 'Form Konfirmasi Donasi Opsional & Katalog Publik Judul Buku Terkunci',
+    changes: [
+      'Menambahkan form opsional konfirmasi donasi (email & catatan) di modal Video & Donasi agar Admin tahu siapa yang berdonasi dan dapat memberi akses buku terkunci.',
+      'Menambahkan koleksi katalog publik metadata-only (locked_books_catalog) sehingga pengguna yang belum memiliki akses tetap dapat melihat daftar judul buku terkunci tanpa bisa membuka isinya.'
+    ]
+  },
   {
     version: '1.10.10',
     date: '2026-12-30',

@@ -14,6 +14,7 @@ import {
 import type { BookItem, BookPage } from './types';
 
 export const LOCKED_BOOKS_COLLECTION = 'locked_books';
+export const LOCKED_BOOKS_CATALOG_COLLECTION = 'locked_books_catalog';
 export const LOCKED_BOOK_ASSETS_COLLECTION = 'locked_book_assets';
 
 function detectClassFolder(relativePath: string, fileName: string): string {
@@ -245,6 +246,10 @@ export async function uploadLockedBooksBatchFromFiles(
       const text = await file.text();
       const book = parseMatematikaMarkdownBook(file.name, rel, text);
       await setDoc(doc(db, LOCKED_BOOKS_COLLECTION, book.id), book);
+      await setDoc(
+        doc(db, LOCKED_BOOKS_CATALOG_COLLECTION, book.id),
+        toLockedCatalogEntry(book)
+      );
       booksCount++;
     }
 
@@ -321,13 +326,64 @@ export function getBookAccessLabel(
   return grant.expiresAt ? `Akses s/d ${grant.expiresAt.slice(0, 10)}` : 'Akses Selamanya';
 }
 
+export function toLockedCatalogEntry(book: BookItem) {
+  return {
+    id: book.id,
+    title: book.title,
+    categoryId: book.categoryId,
+    author: book.author ?? '',
+    tags: book.tags ?? [],
+    pageCount: book.pages.length,
+    isLocked: true,
+    createdAt: book.createdAt,
+    updatedAt: book.updatedAt
+  };
+}
+
+export async function loadLockedBooksCatalogFromFirestore(): Promise<{
+  ok: boolean;
+  books: BookItem[];
+}> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return { ok: false, books: [] };
+  }
+  const db = getFirestoreDb();
+  if (!db) return { ok: false, books: [] };
+  try {
+    const snap = await getDocs(collection(db, LOCKED_BOOKS_CATALOG_COLLECTION));
+    const books: BookItem[] = snap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          title: String(data.title ?? d.id),
+          categoryId: String(data.categoryId ?? 'bkat_matematika_khusus'),
+          author: data.author ? String(data.author) : undefined,
+          tags: Array.isArray(data.tags) ? data.tags.map(String) : undefined,
+          pageCount: typeof data.pageCount === 'number' ? data.pageCount : 0,
+          pages: [],
+          isLocked: true,
+          createdAt: String(data.createdAt ?? ''),
+          updatedAt: String(data.updatedAt ?? '')
+        };
+      })
+      .sort((a, b) => a.title.localeCompare(b.title));
+    return { ok: true, books };
+  } catch {
+    return { ok: false, books: [] };
+  }
+}
+
 export async function deleteLockedBookFromFirestore(
   bookId: string
 ): Promise<{ ok: boolean; error?: string }> {
   const db = getFirestoreDb();
   if (!db) return { ok: false, error: 'Firebase belum dikonfigurasi.' };
   try {
-    await deleteDoc(doc(db, LOCKED_BOOKS_COLLECTION, bookId));
+    await Promise.all([
+      deleteDoc(doc(db, LOCKED_BOOKS_COLLECTION, bookId)),
+      deleteDoc(doc(db, LOCKED_BOOKS_CATALOG_COLLECTION, bookId)).catch(() => {})
+    ]);
     return { ok: true };
   } catch {
     return { ok: false, error: 'Gagal menghapus buku terkunci dari Firestore.' };

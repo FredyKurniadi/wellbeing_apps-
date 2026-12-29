@@ -15,6 +15,7 @@ export interface BookItem {
   author?: string;
   tags?: string[];
   pages: BookPage[];
+  pageCount?: number;
   isBuiltIn?: boolean;
   isLocked?: boolean;
   createdAt: string;
