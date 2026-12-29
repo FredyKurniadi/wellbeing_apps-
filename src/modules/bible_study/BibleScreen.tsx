@@ -2090,6 +2090,15 @@ export function BibleScreen() {
                 />
 
                 <div className="space-y-2.5">
+                  <details className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 dark:border-indigo-900/50 dark:bg-indigo-950/25">
+                    <summary className="cursor-pointer text-xs font-extrabold text-indigo-800 dark:text-indigo-300">
+                      {CHURCH_TEACHING_CONTRAST.heading} (Ketuk untuk baca)
+                    </summary>
+                    <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                      {CHURCH_TEACHING_CONTRAST.body}
+                    </p>
+                  </details>
+
                   <details className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 dark:border-rose-900/50 dark:bg-rose-950/25">
                     <summary className="cursor-pointer text-xs font-extrabold text-rose-800 dark:text-rose-300">
                       {CREDIBLE_SOURCE_WARNING.heading} (Ketuk untuk baca)
@@ -2126,15 +2135,6 @@ export function BibleScreen() {
                       </div>
                     </details>
                   ))}
-
-                  <details className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 dark:border-indigo-900/50 dark:bg-indigo-950/25">
-                    <summary className="cursor-pointer text-xs font-extrabold text-indigo-800 dark:text-indigo-300">
-                      {CHURCH_TEACHING_CONTRAST.heading} (Ketuk untuk baca)
-                    </summary>
-                    <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
-                      {CHURCH_TEACHING_CONTRAST.body}
-                    </p>
-                  </details>
                 </div>
               </div>
             );

@@ -40,6 +40,7 @@ import {
   buildDiagnosticQuestionsPrompt,
   buildNextSessionPrompt,
   buildPersonalizedStudyPrompt,
+  parseImportedModuleJson,
   parseImportedQuestionsJson
 } from './promptGenerator';
 import {
@@ -53,6 +54,7 @@ import {
   loadStudyState,
   promoteMaterialToStudyTodo,
   recordPomodoroSession,
+  replaceModuleSessionVersion,
   resolveTrackForTodo,
   saveStudyState,
   sendStudyTodoToPlanner,
@@ -63,6 +65,7 @@ import {
   updateStudyTodo,
   updateTrackBindings
 } from './studyService';
+import type { SavedStudyModule } from './types';
 import type {
   CustomQAField,
   ImportedDiagnosticQuestion,
@@ -148,6 +151,12 @@ export function StudyScreen() {
   const [promptStage, setPromptStage] = useState<PromptStage>('stage1');
   const [geminiStudyLoading, setGeminiStudyLoading] = useState(false);
   const [loadingSessionNum, setLoadingSessionNum] = useState<number | null>(null);
+  const [pendingVersionCompare, setPendingVersionCompare] = useState<{
+    trackId: string;
+    sessionNumber: number;
+    candidate: SavedStudyModule;
+  } | null>(null);
+  const [compareTab, setCompareTab] = useState<'new' | 'old'>('new');
   const [topic, setTopic] = useState('');
   const [depthLevel, setDepthLevel] = useState<StudyDepthLevel>('Umum / Hobi');
   const [specificField, setSpecificField] = useState('');
@@ -526,6 +535,47 @@ export function StudyScreen() {
     setSelectedTrackId(imported.track.id);
     setReadingSessionNum(imported.sessionNumber ?? sessionNum);
     setToast(`Materi Sesi ${sessionNum} selesai dibuat Gemini & siap dibaca!`);
+  };
+
+  const handleRegenerateSessionCompare = async (
+    track: NonNullable<typeof activeTrack>,
+    sessionNum: number
+  ) => {
+    setModuleImportError(null);
+    setLoadingSessionNum(sessionNum);
+    const prompt = buildNextSessionPrompt({
+      track,
+      targetSessionNumber: sessionNum
+    });
+    const res = await callGeminiStateless(prompt);
+    setLoadingSessionNum(null);
+    if (!res.ok || !res.text) {
+      const errMsg = res.error ?? `Gagal membuat ulang Sesi ${sessionNum} via Gemini.`;
+      setModuleImportError(errMsg);
+      setToast(errMsg);
+      return;
+    }
+    const parsed = parseImportedModuleJson(res.text, new Date());
+    if (!parsed.ok || !parsed.module) {
+      const errMsg =
+        parsed.error ?? 'Output generate ulang belum sesuai format modul; versi lama tetap aman.';
+      setModuleImportError(errMsg);
+      setToast(errMsg);
+      return;
+    }
+    const candidate: SavedStudyModule = {
+      ...parsed.module,
+      sessionNumber: sessionNum
+    };
+    // Hanya simpan sementara di memori (maksimal 2 versi: Lama vs Baru; belum menimpa state)
+    setPendingVersionCompare({
+      trackId: track.id,
+      sessionNumber: sessionNum,
+      candidate
+    });
+    setCompareTab('new');
+    setReadingSessionNum(sessionNum);
+    setToast(`Versi baru Sesi ${sessionNum} siap dibandingkan dengan versi lama!`);
   };
 
   const handleImportModule = () => {
@@ -2037,6 +2087,13 @@ export function StudyScreen() {
           ) : activeModule ? (
             /* HALAMAN BARU: READER SESI MODUL */
             (() => {
+              const isComparingThis =
+                pendingVersionCompare?.trackId === activeTrack.id &&
+                pendingVersionCompare.sessionNumber === activeModule.sessionNumber;
+              const displayedModule =
+                isComparingThis && compareTab === 'new'
+                  ? pendingVersionCompare.candidate
+                  : activeModule;
               const nextRoadmapItem = activeTrack.roadmap.find(
                 (r) => r.sesiKe === activeModule.sessionNumber + 1
               );
@@ -2047,52 +2104,152 @@ export function StudyScreen() {
                 <div className="space-y-4">
                   <button
                     type="button"
-                    onClick={() => setReadingSessionNum(null)}
+                    onClick={() => {
+                      setPendingVersionCompare(null);
+                      setReadingSessionNum(null);
+                    }}
                     className="flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     <span>Kembali ke Peta Jalan Sesi</span>
                   </button>
 
+                  {isComparingThis && pendingVersionCompare && (
+                    <div className="space-y-2.5 rounded-2xl border border-amber-300 bg-amber-50/80 p-3.5 text-xs dark:border-amber-800 dark:bg-amber-950/30">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-extrabold text-amber-950 dark:text-amber-200">
+                          Bandingkan 2 Versi Sesi {activeModule.sessionNumber}
+                        </p>
+                        <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-bold text-amber-950 dark:bg-amber-900 dark:text-amber-100">
+                          Maks 2 versi • Pilih 1
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
+                        Tinjau versi baru dan versi lama di bawah, lalu pilih satu yang ingin disimpan agar memori tetap ringan.
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white/70 p-1 dark:bg-slate-900/60">
+                        <button
+                          type="button"
+                          onClick={() => setCompareTab('new')}
+                          className={`min-h-[34px] rounded-lg text-[11px] font-bold ${
+                            compareTab === 'new'
+                              ? 'bg-emerald-600 text-white'
+                              : 'text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          Versi Baru (Generate)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCompareTab('old')}
+                          className={`min-h-[34px] rounded-lg text-[11px] font-bold ${
+                            compareTab === 'old'
+                              ? 'bg-slate-800 text-white dark:bg-sky-600'
+                              : 'text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          Versi Lama (Tersimpan)
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setState((prev) =>
+                              replaceModuleSessionVersion(
+                                prev,
+                                activeTrack.id,
+                                pendingVersionCompare.candidate
+                              )
+                            );
+                            setPendingVersionCompare(null);
+                            setToast('Versi baru disimpan! Hanya 1 versi tersimpan.');
+                          }}
+                          className="min-h-[38px] rounded-xl bg-emerald-600 px-3 text-[11px] font-bold text-white"
+                        >
+                          Simpan Versi Baru
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPendingVersionCompare(null);
+                            setToast('Versi lama dipertahankan (versi baru dibuang).');
+                          }}
+                          className="min-h-[38px] rounded-xl border border-slate-300 bg-white px-3 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                        >
+                          Pakai Versi Lama
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="min-w-0 space-y-4 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
                       <div>
                         <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
-                          Sesi {activeModule.sessionNumber} • {activeModule.durationMinutes} Menit
+                          Sesi {displayedModule.sessionNumber} • {displayedModule.durationMinutes} Menit
                         </span>
                         <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                          {activeModule.title}
+                          {displayedModule.title}
                         </h3>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setState((prev) =>
-                            toggleModuleSessionCompleted(
-                              prev,
-                              activeTrack.id,
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={loadingSessionNum !== null}
+                          onClick={() =>
+                            void handleRegenerateSessionCompare(
+                              activeTrack,
                               activeModule.sessionNumber
                             )
-                          )
-                        }
-                        className={`min-h-[38px] rounded-xl px-3 text-xs font-bold ${
-                          activeModule.completed
-                            ? 'bg-emerald-600 text-white'
-                            : 'border border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200'
-                        }`}
-                      >
-                        {activeModule.completed ? 'Selesai ✓' : 'Tandai Selesai'}
-                      </button>
+                          }
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-violet-200 bg-violet-50 px-2.5 text-[11px] font-bold text-violet-700 disabled:opacity-50 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          <span>
+                            {loadingSessionNum === activeModule.sessionNumber
+                              ? 'Membuat ulang...'
+                              : isComparingThis
+                                ? 'Generate Ulang Lagi'
+                                : 'Buat Ulang (2 Versi)'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setState((prev) =>
+                              toggleModuleSessionCompleted(
+                                prev,
+                                activeTrack.id,
+                                activeModule.sessionNumber
+                              )
+                            )
+                          }
+                          className={`min-h-[38px] rounded-xl px-3 text-xs font-bold ${
+                            activeModule.completed
+                              ? 'bg-emerald-600 text-white'
+                              : 'border border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          {activeModule.completed ? 'Selesai ✓' : 'Tandai Selesai'}
+                        </button>
+                      </div>
                     </div>
 
-                    {activeModule.prerequisites.length > 0 && (
+                    {moduleImportError && (
+                      <p className="rounded-lg bg-rose-50 p-2.5 text-xs font-medium text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
+                        {moduleImportError}
+                      </p>
+                    )}
+
+                    {displayedModule.prerequisites.length > 0 && (
                       <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
                         <span className="font-bold text-slate-800 dark:text-white">Prasyarat:</span>{' '}
-                        {activeModule.prerequisites.join(' • ')}
+                        {displayedModule.prerequisites.join(' • ')}
                       </div>
                     )}
 
-                    {activeModule.sections.map((sec, idx) => (
+                    {displayedModule.sections.map((sec, idx) => (
                       <section
                         key={idx}
                         className="min-w-0 space-y-2 border-b border-slate-100 pb-4 last:border-b-0 dark:border-slate-800"
@@ -2104,25 +2261,25 @@ export function StudyScreen() {
                       </section>
                     ))}
 
-                    {activeModule.searchKeywords.length > 0 && (
+                    {displayedModule.searchKeywords.length > 0 && (
                       <div className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800/60">
                         <p className="font-bold text-slate-800 dark:text-white">
                           Kata Kunci Referensi Lanjutan:
                         </p>
                         <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-600 dark:text-slate-300">
-                          {activeModule.searchKeywords.map((kw, i) => (
+                          {displayedModule.searchKeywords.map((kw, i) => (
                             <li key={i}>{kw}</li>
                           ))}
                         </ul>
                       </div>
                     )}
 
-                    {activeModule.quiz.length > 0 && (
+                    {displayedModule.quiz.length > 0 && (
                       <div className="space-y-2.5 pt-2">
                         <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                          Cek Pemahaman ({activeModule.quiz.length} Soal)
+                          Cek Pemahaman ({displayedModule.quiz.length} Soal)
                         </h4>
-                        {activeModule.quiz.map((q, idx) => {
+                        {displayedModule.quiz.map((q, idx) => {
                           const revealed = Boolean(revealedQuizIds[q.id]);
                           return (
                             <div
@@ -2316,13 +2473,25 @@ export function StudyScreen() {
                             )}
                           </div>
                           {imported && (
-                            <button
-                              type="button"
-                              onClick={() => setReadingSessionNum(r.sesiKe)}
-                              className="min-h-[36px] shrink-0 rounded-lg bg-slate-900 px-3.5 text-[11px] font-semibold text-white dark:bg-sky-600"
-                            >
-                              Baca
-                            </button>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={loadingSessionNum !== null}
+                                onClick={() =>
+                                  void handleRegenerateSessionCompare(activeTrack, r.sesiKe)
+                                }
+                                className="min-h-[36px] rounded-lg border border-violet-200 bg-violet-50 px-2.5 text-[11px] font-semibold text-violet-700 disabled:opacity-50 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-300"
+                              >
+                                {loadingSessionNum === r.sesiKe ? '...' : 'Buat Ulang'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setReadingSessionNum(r.sesiKe)}
+                                className="min-h-[36px] rounded-lg bg-slate-900 px-3.5 text-[11px] font-semibold text-white dark:bg-sky-600"
+                              >
+                                Baca
+                              </button>
+                            </div>
                           )}
                         </div>
                         {!imported && (

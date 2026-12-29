@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.15';
+export const APP_VERSION = '1.10.16';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.16',
+    date: '2026-12-30',
+    title: 'Kontras Gereja di Awal Bacaan & Regenerate Modul Belajar 2 Versi',
+    changes: [
+      'Memindahkan bagian Kontras Ajaran & Perbandingan Gereja Direktori Bandung ke halaman awal buku Bukti Injil, Perbandingan Al-Quran & Injil, Aliran Doktrin, serta bagian atas tab Argumen & Bukti agar langsung terbaca.',
+      'Menambahkan fitur "Buat Ulang (2 Versi)" di modul Belajar: hasil generate ulang via Gemini tidak langsung menimpa versi lama sehingga pengguna dapat membandingkan Versi Baru vs Versi Lama dan memilih 1 versi saja untuk disimpan.'
+    ]
+  },
   {
     version: '1.10.15',
     date: '2026-12-30',

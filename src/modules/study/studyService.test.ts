@@ -19,6 +19,7 @@ import {
   importStudyAiOutput,
   promoteMaterialToStudyTodo,
   recordPomodoroSession,
+  replaceModuleSessionVersion,
   resolveTrackForTodo,
   sendStudyTodoToPlanner,
   toggleModuleSessionCompleted,
@@ -398,5 +399,31 @@ describe('studyService', () => {
     expect(md).toContain('\\beta');
     expect(md).toContain('\\theta');
     expect(md).toContain('```python');
+  });
+
+  it('replaces a single session version cleanly without storing duplicate versions', () => {
+    const first = importStudyAiOutput(
+      emptyState,
+      JSON.stringify({
+        judul_kurikulum: 'Fisika Dasar',
+        target_kedalaman: 'SMA',
+        sesi: { nomor: 1, judul: 'Kinematika v1', durasi_menit: 25 },
+        bagian_materi: [{ judul: '1. Konsep', isi_markdown: 'Isi lama' }]
+      }),
+      now
+    );
+    expect(first.ok).toBe(true);
+    const trackId = first.track!.id;
+    const candidate = {
+      ...first.track!.modules[0],
+      title: 'Kinematika v2',
+      sections: [{ judul: '1. Konsep', isiMarkdown: 'Isi baru lebih rapi' }]
+    };
+
+    const replaced = replaceModuleSessionVersion(first.state, trackId, candidate, now);
+    const track = replaced.tracks?.find((t) => t.id === trackId);
+    expect(track?.modules).toHaveLength(1);
+    expect(track?.modules[0].title).toBe('Kinematika v2');
+    expect(track?.modules[0].sections[0].isiMarkdown).toBe('Isi baru lebih rapi');
   });
 });

@@ -46,12 +46,14 @@ describe('booksService', () => {
       (b) => b.id === BUILTIN_GOSPEL_EVIDENCE_BOOK.id
     );
     expect(evidenceBook?.title).toContain('Argumen & Bukti');
+    expect(evidenceBook?.pages[1].title).toContain('Kontras Ajaran');
     expect(evidenceBook?.tags).toContain('arkeologi');
 
     const compBook = state.items.find(
       (b) => b.id === BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK.id
     );
     expect(compBook?.title).toContain('Al-Quran');
+    expect(compBook?.pages[1].title).toContain('Kontras Ajaran');
     expect(compBook?.tags).toContain('alquran');
 
     const docBook = state.items.find(

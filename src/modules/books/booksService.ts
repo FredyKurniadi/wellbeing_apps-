@@ -257,32 +257,32 @@ export const BUILTIN_GOSPEL_EVIDENCE_BOOK: BookItem = {
   isBuiltIn: true,
   createdAt: '2026-12-29T00:00:00.000Z',
   updatedAt: '2026-12-29T00:00:00.000Z',
-  pages: [
-    {
-      pageNumber: 1,
-      header: 'PENGANTAR KAJIAN BUKTI INJIL',
-      title: GOSPEL_EVIDENCE_TITLE,
-      content: GOSPEL_EVIDENCE_INTRO
-    },
-    {
-      pageNumber: 2,
-      title: CREDIBLE_SOURCE_WARNING.heading,
-      content: CREDIBLE_SOURCE_WARNING.body
-    },
-    ...GOSPEL_EVIDENCE_SECTIONS.map((sec, idx) => ({
-      pageNumber: idx + 3,
-      title: sec.heading,
-      content: sec.body,
-      footer: sec.references?.length
-        ? `Sumber: ${sec.references.join(' | ')}`
-        : undefined
-    })),
-    {
-      pageNumber: GOSPEL_EVIDENCE_SECTIONS.length + 3,
-      title: CHURCH_TEACHING_CONTRAST.heading,
-      content: CHURCH_TEACHING_CONTRAST.body
-    }
-  ]
+    pages: [
+      {
+        pageNumber: 1,
+        header: 'PENGANTAR KAJIAN BUKTI INJIL',
+        title: GOSPEL_EVIDENCE_TITLE,
+        content: GOSPEL_EVIDENCE_INTRO
+      },
+      {
+        pageNumber: 2,
+        title: CHURCH_TEACHING_CONTRAST.heading,
+        content: CHURCH_TEACHING_CONTRAST.body
+      },
+      {
+        pageNumber: 3,
+        title: CREDIBLE_SOURCE_WARNING.heading,
+        content: CREDIBLE_SOURCE_WARNING.body
+      },
+      ...GOSPEL_EVIDENCE_SECTIONS.map((sec, idx) => ({
+        pageNumber: idx + 4,
+        title: sec.heading,
+        content: sec.body,
+        footer: sec.references?.length
+          ? `Sumber: ${sec.references.join(' | ')}`
+          : undefined
+      }))
+    ]
 };
 
 export const BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK: BookItem = {
@@ -313,22 +313,22 @@ export const BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK: BookItem = {
     },
     {
       pageNumber: 2,
+      title: CHURCH_TEACHING_CONTRAST.heading,
+      content: CHURCH_TEACHING_CONTRAST.body
+    },
+    {
+      pageNumber: 3,
       title: CREDIBLE_SOURCE_WARNING.heading,
       content: CREDIBLE_SOURCE_WARNING.body
     },
     ...QURAN_GOSPEL_COMPARISON_SECTIONS.map((sec, idx) => ({
-      pageNumber: idx + 3,
+      pageNumber: idx + 4,
       title: sec.heading,
       content: sec.body,
       footer: sec.references?.length
         ? `Sumber: ${sec.references.join(' | ')}`
         : undefined
-    })),
-    {
-      pageNumber: QURAN_GOSPEL_COMPARISON_SECTIONS.length + 3,
-      title: CHURCH_TEACHING_CONTRAST.heading,
-      content: CHURCH_TEACHING_CONTRAST.body
-    }
+    }))
   ]
 };
 
@@ -360,8 +360,13 @@ export const BUILTIN_CHURCH_DOCTRINES_BOOK: BookItem = {
       title: CHURCH_DOCTRINES_TITLE,
       content: CHURCH_DOCTRINES_INTRO
     },
+    {
+      pageNumber: 2,
+      title: CHURCH_TEACHING_CONTRAST.heading,
+      content: CHURCH_TEACHING_CONTRAST.body
+    },
     ...CHURCH_DOCTRINES_SECTIONS.map((sec, idx) => ({
-      pageNumber: idx + 2,
+      pageNumber: idx + 3,
       title: sec.heading,
       content: sec.body,
       footer: sec.references?.length

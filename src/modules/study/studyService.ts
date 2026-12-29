@@ -21,6 +21,7 @@ import type {
   MaterialStatus,
   PomodoroSession,
   SavedCurriculumTrack,
+  SavedStudyModule,
   StudyState,
   StudyTodoItem,
   StudyTodoStatus
@@ -736,6 +737,37 @@ export function toggleModuleSessionCompleted(
           }
         : t
     )
+  };
+}
+
+export function replaceModuleSessionVersion(
+  state: StudyState,
+  trackId: string,
+  candidate: SavedStudyModule,
+  now: Date = new Date()
+): StudyState {
+  const tracks = state.tracks ?? [];
+  const isoNow = now.toISOString();
+  return {
+    ...state,
+    tracks: tracks.map((t) => {
+      if (t.id !== trackId) return t;
+      const existing = t.modules.find((m) => m.sessionNumber === candidate.sessionNumber);
+      const nextModule: SavedStudyModule = {
+        ...candidate,
+        completed: existing?.completed ?? candidate.completed,
+        importedAt: isoNow
+      };
+      const nextModules = [
+        ...t.modules.filter((m) => m.sessionNumber !== candidate.sessionNumber),
+        nextModule
+      ].sort((a, b) => a.sessionNumber - b.sessionNumber);
+      return {
+        ...t,
+        modules: nextModules,
+        updatedAt: isoNow
+      };
+    })
   };
 }
 
