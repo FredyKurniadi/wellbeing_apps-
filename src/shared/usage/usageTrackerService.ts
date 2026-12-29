@@ -3,6 +3,21 @@ import { getTodayIsoDate } from '@shared/date/dateUtils';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
 
 export const USAGE_TRACKER_STORAGE_KEY = 'usage_tracker_v1';
+export const USAGE_RETENTION_DAYS = 3;
+
+export function pruneUsageSegments(
+  segments: UsageSegment[],
+  referenceDate: Date = new Date(),
+  days: number = USAGE_RETENTION_DAYS
+): UsageSegment[] {
+  const cutoff = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() - (days - 1)
+  );
+  const cutoffIso = getTodayIsoDate(cutoff);
+  return segments.filter((s) => s.date >= cutoffIso);
+}
 
 export type HalfDayPeriod = 'morning' | 'evening';
 
@@ -37,7 +52,7 @@ export function loadUsageTrackerState(
   if (!saved || !Array.isArray(saved.segments)) {
     return createEmptyUsageTrackerState();
   }
-  return { segments: saved.segments };
+  return { segments: pruneUsageSegments(saved.segments) };
 }
 
 export function saveUsageTrackerState(
@@ -122,9 +137,10 @@ export function recordAppUsageInterval(
     cursor = chunkEnd;
   }
 
-  // Simpan maksimal 90 hari terakhir agar storage tetap ramping
-  const combined = [...state.segments, ...newSegments];
-  const trimmed = combined.length > 2000 ? combined.slice(combined.length - 2000) : combined;
+  // Simpan maksimal 3 hari terakhir agar penyimpanan di perangkat pengguna tidak membengkak
+  const refDate = new Date(input.endMs);
+  const combined = pruneUsageSegments([...state.segments, ...newSegments], refDate);
+  const trimmed = combined.length > 500 ? combined.slice(combined.length - 500) : combined;
 
   return { segments: trimmed };
 }
@@ -166,7 +182,11 @@ export function summarizeUsageForDate(
   state: UsageTrackerState,
   targetDate: string = getTodayIsoDate()
 ): DailyUsageSummary {
-  const daySegments = state.segments.filter((s) => s.date === targetDate);
+  const [ty, tm, td] = targetDate.split('-').map(Number);
+  const refDate =
+    ty && tm && td ? new Date(ty, tm - 1, td) : new Date();
+  const recentSegments = pruneUsageSegments(state.segments, refDate);
+  const daySegments = recentSegments.filter((s) => s.date === targetDate);
   const allMorningSegments = daySegments.filter((s) => s.period === 'morning');
   const allEveningSegments = daySegments.filter((s) => s.period === 'evening');
 
@@ -197,10 +217,10 @@ export function summarizeUsageForDate(
 
   const byModule = Array.from(map.values()).sort((a, b) => b.totalSeconds - a.totalSeconds);
 
-  // Hitung rata-rata harian pagi & malam untuk estimasi penjadwalan diri
+  // Hitung rata-rata harian pagi & malam berdasarkan 3 hari terakhir untuk estimasi penjadwalan diri
   const morningByDay = new Map<string, number>();
   const eveningByDay = new Map<string, number>();
-  for (const seg of state.segments) {
+  for (const seg of recentSegments) {
     if (seg.period === 'morning') {
       morningByDay.set(seg.date, (morningByDay.get(seg.date) ?? 0) + seg.durationSeconds);
     } else {

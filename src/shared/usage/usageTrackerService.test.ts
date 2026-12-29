@@ -50,4 +50,30 @@ describe('usageTrackerService', () => {
     expect(summary.byModule).toHaveLength(2);
     expect(formatDurationShort(summary.totalEveningSeconds)).toBe('30 mnt');
   });
+
+  it('membatasi penyimpanan dan estimasi waktu pakai hanya pada 3 hari terakhir', () => {
+    let state = createEmptyUsageTrackerState();
+
+    // Hari ke-1 (4 hari lalu -> harus terhapus oleh retensi 3 hari)
+    state = recordAppUsageInterval(state, {
+      moduleId: 'notes',
+      moduleTitle: 'Notes Biasa',
+      startMs: new Date(2026, 11, 25, 8, 0, 0).getTime(),
+      endMs: new Date(2026, 11, 25, 10, 0, 0).getTime() // 120 mnt
+    });
+
+    // Hari ini (2026-12-29) -> 20 mnt pagi
+    state = recordAppUsageInterval(state, {
+      moduleId: 'bible_study',
+      moduleTitle: 'Baca Alkitab',
+      startMs: new Date(2026, 11, 29, 7, 0, 0).getTime(),
+      endMs: new Date(2026, 11, 29, 7, 20, 0).getTime()
+    });
+
+    expect(state.segments).toHaveLength(1);
+    expect(state.segments[0].date).toBe('2026-12-29');
+
+    const summary = summarizeUsageForDate(state, '2026-12-29');
+    expect(summary.recommendedMorningMinutes).toBe(20);
+  });
 });

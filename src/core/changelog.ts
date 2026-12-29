@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.1';
+export const APP_VERSION = '1.10.2';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.2',
+    date: '2026-12-29',
+    title: 'Retensi Waktu Pakai 3 Hari Terakhir',
+    changes: [
+      'Membatasi penyimpanan data dan perhitungan estimasi jadwal waktu pakai aplikasi (usageTrackerService.ts) hanya pada 3 hari terakhir agar penyimpanan lokal di perangkat pengguna tetap ringan.'
+    ]
+  },
   {
     version: '1.10.1',
     date: '2026-12-29',
