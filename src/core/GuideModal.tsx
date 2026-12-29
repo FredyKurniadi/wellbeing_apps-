@@ -10,6 +10,7 @@ import {
   Menu,
   ShieldAlert,
   Sparkles,
+  StickyNote,
   UserCheck,
   Utensils,
   Wallet,
@@ -37,7 +38,8 @@ const GUIDE_TITLES: Record<string, string> = {
   profile: 'Panduan Data Diri & Jadwal Wajib',
   smart_band: 'Panduan Laporan Smart Band',
   prompt_builder: 'Panduan Prompt Studio',
-  mistake_tracker: 'Panduan Tracker Kesalahan / Dosa'
+  mistake_tracker: 'Panduan Tracker Kesalahan / Dosa',
+  notes: 'Panduan Notes Biasa'
 };
 
 export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
@@ -58,6 +60,7 @@ export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
         {activeModuleId === 'smart_band' && <SmartBandGuide />}
         {activeModuleId === 'prompt_builder' && <PromptBuilderGuide />}
         {activeModuleId === 'mistake_tracker' && <MistakeTrackerGuide />}
+        {activeModuleId === 'notes' && <NotesGuide />}
 
         {/* Pengingat umum selalu disertakan langsung di tiap modul agar mudah ditemukan */}
         <section className="rounded-xl bg-slate-900 p-3 text-white">
@@ -477,12 +480,17 @@ function ProfileGuide() {
           otomatis selesai begitu form disimpan.
         </li>
         <li>
+          <strong>Waktu Pakai &amp; Estimasi Jadwal:</strong> Kartu di Beranda otomatis mencatat
+          jam buka–tutup aplikasi per 12 jam (Pagi &lt;12:00 dan Malam 12:00–24:00) dalam 2 mode
+          tampilan (<strong>Garis Jam 12j</strong> &harr; <strong>Mode Akumulasi</strong>) untuk
+          memperkirakan kebutuhan waktu renungan pagi &amp; evaluasi malam Anda.
+        </li>
+        <li>
           <strong>API Key Gemini Pribadi (Opsional):</strong> Anda dapat memasukkan API Key gratis
           dari <code>aistudio.google.com</code> (lihat tombol <strong>Cara Dapat Key</strong> —
-          jika diminta <em>Choose an imported project</em> &amp; daftar kosong, cukup buat 1 project
-          kosong gratis di <code>console.cloud.google.com</code> tanpa OAuth/Client Key/billing lalu
-          klik <strong>Import projects</strong>). Jika tidak diisi, seluruh fitur tetap berjalan
-          normal lewat salin-tempel manual.
+          jika diminta <em>Choose an imported project</em>, cukup klik <strong>Create project</strong>{' '}
+          langsung di dialog AI Studio tersebut tanpa perlu buka Google Cloud Console). Jika tidak
+          diisi, seluruh fitur tetap berjalan normal lewat salin-tempel manual.
         </li>
       </ul>
     </section>
@@ -619,6 +627,27 @@ function PromptBuilderGuide() {
           hasil kritik &amp; <strong>Prompt Baru</strong> dari Session B dapat langsung dikirim
           kembali ke <strong>Session Awal (A)</strong> untuk menyempurnakan jawaban — atau disalin
           manual bila tanpa API Key.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function NotesGuide() {
+  return (
+    <section className="space-y-2 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-2 font-bold text-teal-700 dark:text-teal-300">
+        <StickyNote className="h-4 w-4" />
+        <span>Cara Pakai Notes Biasa</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          Ketuk <strong>+ Catatan</strong> untuk menulis catatan bebas beserta kategori, tag
+          (dipisah koma), sumber/konteks, dan opsi <strong>Pin</strong> agar selalu di paling atas.
+        </li>
+        <li>
+          Setiap catatan otomatis menyimpan metadata <strong>Last Update (Terakhir Diubah)</strong>,
+          waktu dibuat, kategori, dan jumlah kata/karakter yang bisa dilihat saat mengetuk catatan.
         </li>
       </ul>
     </section>

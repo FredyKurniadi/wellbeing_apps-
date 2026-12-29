@@ -104,6 +104,22 @@ describe('storageAdapter', () => {
       'shared_profile_v1',
       {}
     );
-    expect(profile.core?.geminiModel).toBe('gemini-2.5-flash');
+    expect(profile.core?.geminiModel).toBe('gemini-3.5-flash-lite');
+  });
+
+  it('memigrasikan backup v9 ke v10 (notes_v1 & usage_tracker_v1) dengan aman', () => {
+    const v9Backup = JSON.stringify({
+      version: 9,
+      data: {
+        notes_v1: { items: [] },
+        usage_tracker_v1: {}
+      }
+    });
+    const storage = new MemoryStorageAdapter();
+    importAllAppData(v9Backup, storage);
+    const notes = storage.getItem<{ categories?: unknown[] }>('notes_v1', {});
+    expect(Array.isArray(notes.categories)).toBe(true);
+    const usage = storage.getItem<{ segments?: unknown[] }>('usage_tracker_v1', {});
+    expect(Array.isArray(usage.segments)).toBe(true);
   });
 });

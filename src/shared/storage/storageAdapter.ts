@@ -118,7 +118,7 @@ export function isTutorialStorageMode(): boolean {
   return defaultStorage.getPrefix() === TUTORIAL_STORAGE_PREFIX;
 }
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 9;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 10;
 
 /**
  * Mengekspor seluruh data aplikasi ber-prefix wellbeing_apps menjadi JSON string.
@@ -263,8 +263,22 @@ const BACKUP_MIGRATIONS: Record<number, BackupStepMigrator> = {
     if (profile && typeof profile === 'object' && profile.core && typeof profile.core === 'object') {
       const core = profile.core as Record<string, unknown>;
       if (typeof core.geminiModel !== 'string' || !core.geminiModel) {
-        core.geminiModel = 'gemini-2.5-flash';
+        core.geminiModel = 'gemini-3.5-flash-lite';
       }
+    }
+    return next;
+  },
+  // v9 -> v10: pastikan notes_v1 dan usage_tracker_v1 (jika ada) memiliki struktur array valid
+  9: (raw) => {
+    const next: Record<string, unknown> = { ...raw };
+    const notes = next['notes_v1'] as Record<string, unknown> | undefined;
+    if (notes && typeof notes === 'object') {
+      if (!Array.isArray(notes.categories)) notes.categories = [];
+      if (!Array.isArray(notes.items)) notes.items = [];
+    }
+    const usage = next['usage_tracker_v1'] as Record<string, unknown> | undefined;
+    if (usage && typeof usage === 'object' && !Array.isArray(usage.segments)) {
+      usage.segments = [];
     }
     return next;
   }

@@ -52,7 +52,8 @@ export const GEMINI_SESSION_RULES: Array<{
 ];
 
 export function selectDeterministicGeminiModel(tier: GeminiTaskTier = 'standard'): string {
-  return tier === 'lite' ? 'gemini-2.5-flash-lite' : 'gemini-2.5-flash';
+  // Gunakan gemini-3.5-flash-lite sesuai ketentuan terbaru Google AI Studio untuk pengguna baru
+  return tier === 'lite' ? 'gemini-3.5-flash-lite' : 'gemini-3.5-flash-lite';
 }
 
 export function getGeminiConfig(
@@ -209,9 +210,14 @@ async function postGeminiTurns(
   }
 
   const first = await postGeminiWithModel(turns, apiKey, model);
-  // Fallback deterministik ke gemini-2.5-flash-lite jika gemini-2.5-flash kena rate limit (429)
-  if (!first.ok && first.status === 429 && model !== 'gemini-2.5-flash-lite') {
-    return postGeminiWithModel(turns, apiKey, 'gemini-2.5-flash-lite');
+  // Fallback deterministik jika kena rate limit (429) atau model deprecated (404/400)
+  if (
+    !first.ok &&
+    (first.status === 429 || first.status === 404 || first.status === 400) &&
+    model !== 'gemini-2.5-flash-lite'
+  ) {
+    const second = await postGeminiWithModel(turns, apiKey, 'gemini-2.5-flash-lite');
+    if (second.ok) return second;
   }
   return first;
 }

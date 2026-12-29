@@ -53,6 +53,13 @@ import {
   toggleThemeMode,
   type ThemeMode
 } from '@shared/theme/themeService';
+import { AppUsageCard } from '@shared/usage/AppUsageCard';
+import {
+  loadUsageTrackerState,
+  recordAppUsageInterval,
+  saveUsageTrackerState,
+  type UsageTrackerState
+} from '@shared/usage/usageTrackerService';
 
 clearTutorialStorage();
 
@@ -67,6 +74,10 @@ export function AppShell() {
   const [tutorialStepIndex, setTutorialStepIndex] = useState(0);
   const [refreshTick, setRefreshTick] = useState(0);
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadThemeMode());
+  const [usageState, setUsageState] = useState<UsageTrackerState>(() =>
+    loadUsageTrackerState()
+  );
+  const activeUsageRef = useRef<{ moduleId: string; startMs: number } | null>(null);
   const navStateRef = useRef({
     selectedModuleId,
     guideOpen,
@@ -86,6 +97,55 @@ export function AppShell() {
     applyThemeToDocument(themeMode);
     saveThemeMode(themeMode);
   }, [themeMode]);
+
+  // Pelacak waktu buka-tutup per aplikasi (otomatis simpan saat pindah modul / tutup / background)
+  useEffect(() => {
+    const flushUsage = () => {
+      const active = activeUsageRef.current;
+      if (!active || active.moduleId === 'hub') return;
+      const nowMs = Date.now();
+      if (nowMs - active.startMs >= 1000) {
+        const modTitle =
+          modules.find((m) => m.id === active.moduleId)?.title ?? active.moduleId;
+        setUsageState((prev) => {
+          const next = recordAppUsageInterval(prev, {
+            moduleId: active.moduleId,
+            moduleTitle: modTitle,
+            startMs: active.startMs,
+            endMs: nowMs
+          });
+          saveUsageTrackerState(next);
+          return next;
+        });
+      }
+      activeUsageRef.current = null;
+    };
+
+    // Flush sesi modul sebelumnya, lalu mulai sesi baru jika bukan 'hub'
+    flushUsage();
+    if (selectedModuleId !== 'hub') {
+      activeUsageRef.current = { moduleId: selectedModuleId, startMs: Date.now() };
+    }
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        flushUsage();
+      } else if (navStateRef.current.selectedModuleId !== 'hub') {
+        activeUsageRef.current = {
+          moduleId: navStateRef.current.selectedModuleId,
+          startMs: Date.now()
+        };
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flushUsage);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flushUsage);
+      flushUsage();
+    };
+  }, [selectedModuleId, modules]);
 
   // Sinkronkan tombol/gestur Back Android (Capacitor + Browser)
   useEffect(() => {
@@ -343,6 +403,7 @@ export function AppShell() {
           <HubView
             modules={modules}
             themeMode={themeMode}
+            usageState={usageState}
             onSelectModule={handleOpenModule}
             onToggleTheme={() => setThemeMode((m) => toggleThemeMode(m))}
             onOpenBackup={() => setBackupOpen(true)}
@@ -384,6 +445,7 @@ export function AppShell() {
 interface HubViewProps {
   modules: readonly FeatureModule[];
   themeMode: ThemeMode;
+  usageState: UsageTrackerState;
   onSelectModule: (id: string) => void;
   onToggleTheme: () => void;
   onOpenBackup: () => void;
@@ -394,6 +456,7 @@ interface HubViewProps {
 function HubView({
   modules,
   themeMode,
+  usageState,
   onSelectModule,
   onToggleTheme,
   onOpenBackup,
@@ -776,6 +839,9 @@ function HubView({
           </>
         )}
       </section>
+
+      {/* Pelacak Waktu Buka Aplikasi (Timeline 12 Jam & Akumulasi Pagi/Malam) */}
+      <AppUsageCard usageState={usageState} />
 
       {/* App Launcher Grid (2 Kolom Mobile-First) */}
       <section className="space-y-2.5" data-tutorial="hub-grid">

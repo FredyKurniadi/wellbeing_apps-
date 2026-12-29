@@ -117,16 +117,9 @@ export function GeminiActionButton({
                   Jika muncul <em>&ldquo;Choose an imported project&rdquo;</em>:
                   <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
                     <li>
-                      Klik <strong>Import projects</strong>. Jika daftarnya masih kosong, buka{' '}
-                      <strong>console.cloud.google.com</strong> &rarr; ketuk{' '}
-                      <strong>Create Project</strong> (cukup isi nama bebas, mis.{' '}
-                      <code>wellbeing-ai</code>, lalu klik <strong>Create</strong> —{' '}
-                      <strong>tidak perlu</strong> membuat OAuth, Client ID/Key, atau billing).
-                    </li>
-                    <li>
-                      Kembali ke AI Studio &rarr; klik <strong>Import projects</strong> &rarr;
-                      centang project tadi &rarr; <strong>Import</strong>, lalu pilih project
-                      tersebut.
+                      Klik <strong>Create project</strong> langsung di halaman/dialog AI Studio
+                      tersebut (tidak perlu buka Google Cloud Console), isi nama bebas (mis.{' '}
+                      <code>wellbeing-ai</code>), lalu pilih project itu.
                     </li>
                   </ul>
                 </li>
@@ -136,9 +129,8 @@ export function GeminiActionButton({
                 </li>
               </ol>
               <p className="pt-1 text-[10px] text-slate-500 dark:text-slate-400">
-                Pemilihan model (<code>gemini-2.5-flash</code> / <code>flash-lite</code>) diatur
-                otomatis oleh sistem. Tanpa API Key, tombol <em>Salin Prompt &amp; Paste Manual</em>{' '}
-                tetap berfungsi 100%.
+                Model (<code>gemini-3.5-flash-lite</code>) diatur otomatis oleh sistem. Tanpa API
+                Key, tombol <em>Salin Prompt &amp; Paste Manual</em> tetap berfungsi 100%.
               </p>
             </div>
           )}

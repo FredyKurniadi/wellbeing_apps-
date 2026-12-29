@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.7';
+export const APP_VERSION = '1.6.8';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.8',
+    date: '2026-12-29',
+    title: 'Fix Model Gemini 3.5 Flash-Lite, Modul Notes Biasa, & Pelacak Waktu 12 Jam',
+    changes: [
+      'Memperbarui model Gemini ke gemini-3.5-flash-lite (mengatasi error model gemini-2.5-flash untuk pengguna baru) serta menyederhanakan panduan Create Project langsung di AI Studio.',
+      'Menambahkan aplikasi baru Notes Biasa (catatan bebas dengan metadata Last Update, waktu dibuat, kategori, tag, sumber, & jumlah kata).',
+      'Menambahkan Pelacak Waktu Buka Aplikasi & Estimasi Jadwal di Beranda dengan 2 mode (Flip: Garis Jam Buka–Tutup 12 Jam Pagi/Malam & Akumulasi Lama Penggunaan per aplikasi maupun keseluruhan).',
+      'Menambahkan migrasi skema backup v9 → v10.'
+    ]
+  },
   {
     version: '1.6.7',
     date: '2026-12-29',

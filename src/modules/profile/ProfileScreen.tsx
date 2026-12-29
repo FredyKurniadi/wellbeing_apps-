@@ -587,21 +587,10 @@ export function ProfileScreen() {
                     (gratis tanpa kartu kredit).
                   </li>
                   <li>
-                    Jika muncul <em>&ldquo;Choose an imported project&rdquo;</em>:
-                    <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
-                      <li>
-                        Klik <strong>Import projects</strong>. Jika daftarnya kosong, buka{' '}
-                        <strong>console.cloud.google.com</strong> &rarr; pilih{' '}
-                        <strong>Create Project</strong> (isi nama bebas, mis.{' '}
-                        <code>wellbeing-ai</code>, lalu klik <strong>Create</strong> —{' '}
-                        <strong>tidak perlu</strong> buat OAuth, Client ID/Key, atau billing).
-                      </li>
-                      <li>
-                        Kembali ke AI Studio &rarr; klik <strong>Import projects</strong> &rarr;
-                        centang project tadi &rarr; <strong>Import</strong>, lalu pilih project
-                        tersebut.
-                      </li>
-                    </ul>
+                    Jika muncul <em>&ldquo;Choose an imported project&rdquo;</em>: cukup klik{' '}
+                    <strong>Create project</strong> langsung di AI Studio tersebut (tidak perlu
+                    buka Google Cloud Console), beri nama bebas (mis. <code>wellbeing-ai</code>),
+                    lalu pilih project itu.
                   </li>
                   <li>
                     Klik <strong>Create key</strong>, salin kuncinya (diawali <code>AIza...</code>),
@@ -635,8 +624,7 @@ export function ProfileScreen() {
             </div>
 
             <p className="text-[10px] text-slate-500 dark:text-slate-400">
-              Pemilihan model (<code>gemini-2.5-flash</code> / <code>flash-lite</code>) diatur
-              otomatis oleh sistem sesuai kebutuhan &amp; batas kuota.
+              Pemilihan model (<code>gemini-3.5-flash-lite</code>) diatur otomatis oleh sistem.
             </p>
           </div>
 
