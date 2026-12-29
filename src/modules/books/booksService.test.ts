@@ -3,6 +3,7 @@ import { CATEGORY_NOT_EMPTY_ERROR } from '@shared/categories/categoryService';
 import {
   addBook,
   addBooksCategory,
+  BUILTIN_CHURCH_DOCTRINES_BOOK,
   BUILTIN_EVANGELISM_BOOK,
   BUILTIN_GOSPEL_EVIDENCE_BOOK,
   BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
@@ -46,6 +47,12 @@ describe('booksService', () => {
     );
     expect(compBook?.title).toContain('Al-Quran');
     expect(compBook?.tags).toContain('alquran');
+
+    const docBook = state.items.find(
+      (b) => b.id === BUILTIN_CHURCH_DOCTRINES_BOOK.id
+    );
+    expect(docBook?.title).toContain('Aliran Doktrin');
+    expect(docBook?.tags).toContain('denominasi');
   });
 
   it('menambah kategori & buku baru serta melindungi kategori yang masih berisi buku', () => {

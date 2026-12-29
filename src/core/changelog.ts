@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.21';
+export const APP_VERSION = '1.6.22';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.22',
+    date: '2026-12-29',
+    title: 'Bacaan Aliran Doktrin Gereja dalam Alkitab (Esensial vs. Non-Esensial)',
+    changes: [
+      'Baca Alkitab (Tab Argumen & Bukti → 3. Aliran Doktrin) & Perpustakaan Buku: Menambahkan bacaan "Aliran Doktrin Gereja dalam Alkitab: Mana yang Boleh Berbeda & Mana yang Harus Sama?" disertai rujukan Alkitab (1 Kor. 1:10–13; Kis. 15; Ef. 4:4–6; 1 Kor. 15:3–4; Gal. 1:6–9; Rm. 14:1–13) dan pengakuan iman gereja mula-mula.'
+    ]
+  },
   {
     version: '1.6.21',
     date: '2026-12-29',

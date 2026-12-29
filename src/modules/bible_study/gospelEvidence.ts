@@ -223,3 +223,69 @@ export const QURAN_GOSPEL_COMPARISON_SECTIONS: EvidenceSection[] = [
     references: ['Matius 7:7; Yohanes 8:32; Kisah Para Rasul 17:11']
   }
 ];
+
+export const CHURCH_DOCTRINES_TITLE =
+  'Aliran Doktrin Gereja dalam Alkitab: Mana yang Boleh Berbeda & Mana yang Harus Sama?';
+
+export const CHURCH_DOCTRINES_INTRO =
+  'Bacaan ini membahas mengapa terdapat berbagai aliran/denominasi gereja, bukti bahwa pengelompokan serupa sudah pernah terjadi di Alkitab, serta membedakan inti Injil yang wajib sama dari perkara sekunder yang boleh berbeda.';
+
+export const CHURCH_DOCTRINES_SUMMARY: string[] = [
+  'Pengelompokan aliran sudah ada sejak jemaat mula-mula di Korintus (1 Kor. 1:10–13; 3:4–7), dan Paulus menegur agar Kristus tidak dibagi-bagi.',
+  'Bukan satu label aliran manusia yang paling benar dan sempurna; semua gereja yang setia pada Injil menyembah Allah yang sama (Ef. 4:4–6).',
+  'Inti Injil HARUS SAMA: kematian dan kebangkitan Kristus untuk penebusan dosa serta keselamatan oleh anugerah melalui iman (1 Kor. 15:3–4; Gal. 1:6–9; Ef. 2:8–9).',
+  'Perkara sekunder BOLEH BERBEDA tanpa saling menghakimi: gaya ibadah, bentuk organisasi gereja, tata cara baptisan, dan penekanan doktrin non-esensial (Rm. 14:1–13).'
+];
+
+export const CHURCH_DOCTRINES_SECTIONS: EvidenceSection[] = [
+  {
+    heading: '1. Perbedaan Golongan Sudah Pernah Terjadi di Alkitab',
+    body:
+      'Adanya perbedaan kelompok atau penekanan pengajaran bukanlah hal baru. Di Perjanjian Baru, jemaat di Korintus terpecah-pecah menjadi golongan-golongan menurut tokoh pengajarnya:\n' +
+      '"Yang aku maksudkan ialah, bahwa kamu masing-masing berkata: Aku dari golongan Paulus. Atau aku dari golongan Apolos. Atau aku dari golongan Kefas. Atau aku dari golongan Kristus. Adakah Kristus terbagi-bagi? Adakah Paulus disalibkan karena kamu?" (1 Korintus 1:12–13)\n\n' +
+      'Rasul Paulus menegaskan bahwa para pengajar hanyalah pelayan Tuhan yang berbeda peran (1 Korintus 3:4–7). Demikian pula dalam Konsili Yerusalem (Kisah Para Rasul 15:1–29) dan perdebatan di Antiokhia (Galatia 2:11–14), para rasul sempat berdiskusi tajam soal adat istiadat, namun akhirnya bersatu pada kebenaran bahwa keselamatan hanya oleh kasih karunia Tuhan Yesus (Kisah Para Rasul 15:11).',
+    references: [
+      'Alkitab: 1 Korintus 1:10–13; 3:4–11',
+      'Alkitab: Kisah Para Rasul 15:1–29; Galatia 2:11–14'
+    ]
+  },
+  {
+    heading: '2. Bukan Suatu Aliran Tertentu yang Benar, Karena Allah Tetap Sama',
+    body:
+      'Tidak ada satu pun denominasi atau aliran buatan manusia (baik Reformed, Arminian/Methodist, Lutheran, Baptis, Pentakosta/Karismatik, dan lainnya) yang berhak mengklaim diri sempurna 100%. Setiap sistem teologi disusun oleh manusia yang terbatas.\n\n' +
+      'Alkitab mengingatkan kesatuan umat percaya di atas segalanya: "Satu tubuh, dan satu Roh, sebagaimana kamu telah dipanggil kepada satu pengharapan yang terkandung dalam panggilanmu, satu Tuhan, satu iman, satu baptisan, satu Allah dan Bapa dari semua, Allah yang di atas semua dan oleh semua dan di dalam semua." (Efesus 4:4–6; lihat juga 1 Korintus 12:4–6).\n\n' +
+      'Oleh karena itu, selama berpegang pada inti Injil dan Firman Tuhan, Allah yang disembah tetaplah Allah yang sama.',
+    references: [
+      'Alkitab: Efesus 4:4–6; 1 Korintus 12:4–6',
+      'Pengakuan Iman Rasuli (Apostles’ Creed) & Pengakuan Iman Nikea (Nicene Creed)'
+    ]
+  },
+  {
+    heading: '3. Injil yang HARUS SAMA (Perkara Pokok / Essentials)',
+    body:
+      'Meskipun gereja boleh berbeda dalam hal sekunder, ada inti Injil keselamatan yang TIDAK BOLEH berbeda atau dikompromikan:\n' +
+      '• Kristus mati karena dosa-dosa kita sesuai Kitab Suci, dikuburkan, dan dibangkitkan pada hari ketiga (1 Korintus 15:3–4, 14).\n' +
+      '• Keselamatan adalah anugerah Allah semata melalui iman kepada Yesus Kristus sebagai Tuhan dan Juruselamat, bukan hasil usaha atau pahala manusia (Efesus 2:8–9; Yohanes 14:6; Kisah Para Rasul 4:12).\n' +
+      '• Pengakuan akan Allah yang esa (Bapa, Anak, dan Roh Kudus) dan otoritas Alkitab.\n\n' +
+      'Rasul Paulus memperingatkan secara tegas dalam Galatia 1:6–9 bahwa siapa pun yang memberitakan "Injil yang lain" di luar kasih karunia Kristus sedang menyimpang dari berita para rasul.',
+    references: [
+      'Alkitab: 1 Korintus 15:3–4, 14; Galatia 1:6–9',
+      'Alkitab: Efesus 2:8–9; Yohanes 14:6; Kisah Para Rasul 4:12'
+    ]
+  },
+  {
+    heading: '4. Hal yang BOLEH BERBEDA (Perkara Sekunder / Non-Essentials)',
+    body:
+      'Di luar inti Injil di atas, Roma 14:1–13 mengajarkan agar orang percaya tidak saling menghakimi dalam perkara-perkara sekunder (adiaphora): "Yang seorang menganggap hari yang satu lebih penting dari pada hari yang lain, tetapi yang lain menganggap semua hari sama saja. Hendaklah setiap orang benar-benar yakin dalam hatinya sendiri... Sebab tidak ada seorangpun di antara kita yang hidup untuk dirinya sendiri... jika kita hidup, kita hidup untuk Tuhan" (Roma 14:5–8).\n\n' +
+      'Contoh hal yang boleh berbeda antar-gereja antara lain:\n' +
+      '• Gaya liturgi & musik ibadah (himne klasik vs. kontemporer).\n' +
+      '• Struktur pemerintahan gereja (presbiterian, episkopal, atau kongregasional).\n' +
+      '• Tata cara atau waktu baptisan (percik/selam, anak/dewasa) dan jadwal perjamuan kudus.\n' +
+      '• Penekanan teologis sekunder (mis. cara kerja pilihan Allah & kehendak bebas dalam Reformed vs. Arminian, atau cara memahami karunia Roh).\n\n' +
+      'Prinsip klasik gereja merangkumnya dengan bijak: "Dalam hal pokok: kesatuan; dalam hal non-pokok: kebebasan; dalam segala hal: kasih."',
+    references: [
+      'Alkitab: Roma 14:1–13',
+      'Aforisma klasik gereja (Rupertus Meldenius / tradisi Protestan): "In essentials, unity; in non-essentials, liberty; in all things, charity."'
+    ]
+  }
+];

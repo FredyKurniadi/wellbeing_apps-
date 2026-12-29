@@ -6,6 +6,9 @@ import {
 } from '@shared/categories/categoryService';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
 import {
+  CHURCH_DOCTRINES_INTRO,
+  CHURCH_DOCTRINES_SECTIONS,
+  CHURCH_DOCTRINES_TITLE,
   CHURCH_TEACHING_CONTRAST,
   CREDIBLE_SOURCE_WARNING,
   GOSPEL_EVIDENCE_INTRO,
@@ -329,6 +332,45 @@ export const BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK: BookItem = {
   ]
 };
 
+export const BUILTIN_CHURCH_DOCTRINES_BOOK: BookItem = {
+  id: 'book_aliran_doktrin_gereja',
+  title: CHURCH_DOCTRINES_TITLE,
+  categoryId: 'bkat_penginjilan',
+  author: 'Kajian Alkitabiah & Sejarah Gereja (1 Kor. 1, Kis. 15, Ef. 4, Rm. 14)',
+  tags: [
+    'doktrin',
+    'denominasi',
+    'aliran',
+    'injil',
+    'kesatuan',
+    'reformed',
+    'arminian',
+    'korintus',
+    'roma14',
+    'apologetika',
+    'alkitab'
+  ],
+  isBuiltIn: true,
+  createdAt: '2026-12-29T00:00:00.000Z',
+  updatedAt: '2026-12-29T00:00:00.000Z',
+  pages: [
+    {
+      pageNumber: 1,
+      header: 'PENGANTAR KAJIAN ALIRAN DOKTRIN',
+      title: CHURCH_DOCTRINES_TITLE,
+      content: CHURCH_DOCTRINES_INTRO
+    },
+    ...CHURCH_DOCTRINES_SECTIONS.map((sec, idx) => ({
+      pageNumber: idx + 2,
+      title: sec.heading,
+      content: sec.body,
+      footer: sec.references?.length
+        ? `Sumber: ${sec.references.join(' | ')}`
+        : undefined
+    }))
+  ]
+};
+
 export function createInitialBooksState(): BooksState {
   return {
     categories: [...DEFAULT_BOOKS_CATEGORIES],
@@ -337,7 +379,8 @@ export function createInitialBooksState(): BooksState {
       BUILTIN_TIME_TRACT_BOOK,
       BUILTIN_SINNER_TRACT_BOOK,
       BUILTIN_GOSPEL_EVIDENCE_BOOK,
-      BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK
+      BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
+      BUILTIN_CHURCH_DOCTRINES_BOOK
     ]
   };
 }
@@ -354,7 +397,8 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
       b.id !== BUILTIN_TIME_TRACT_BOOK.id &&
       b.id !== BUILTIN_SINNER_TRACT_BOOK.id &&
       b.id !== BUILTIN_GOSPEL_EVIDENCE_BOOK.id &&
-      b.id !== BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK.id
+      b.id !== BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK.id &&
+      b.id !== BUILTIN_CHURCH_DOCTRINES_BOOK.id
   );
   return {
     categories:
@@ -365,6 +409,7 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
       BUILTIN_SINNER_TRACT_BOOK,
       BUILTIN_GOSPEL_EVIDENCE_BOOK,
       BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
+      BUILTIN_CHURCH_DOCTRINES_BOOK,
       ...withoutBuiltins
     ]
   };

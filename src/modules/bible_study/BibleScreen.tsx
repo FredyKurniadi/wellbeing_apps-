@@ -61,6 +61,10 @@ import {
   type ReadingGoal
 } from './bibleGuide';
 import {
+  CHURCH_DOCTRINES_INTRO,
+  CHURCH_DOCTRINES_SECTIONS,
+  CHURCH_DOCTRINES_SUMMARY,
+  CHURCH_DOCTRINES_TITLE,
   CHURCH_TEACHING_CONTRAST,
   CREDIBLE_SOURCE_WARNING,
   GOSPEL_EVIDENCE_INTRO,
@@ -277,7 +281,9 @@ export function BibleScreen() {
   // Deterministic Guide State
   const [experience, setExperience] = useState<ReaderExperience>('new');
   const [goal, setGoal] = useState<ReadingGoal>('know_jesus');
-  const [evidenceTopic, setEvidenceTopic] = useState<'gospel' | 'comparison'>('gospel');
+  const [evidenceTopic, setEvidenceTopic] = useState<'gospel' | 'comparison' | 'doctrine'>(
+    'gospel'
+  );
 
   // Info Gereja (Instagram & Jadwal Ibadah) state
   const [churchSearch, setChurchSearch] = useState('');
@@ -1997,41 +2003,67 @@ export function BibleScreen() {
       {/* TAB: ARGUMEN & BUKTI KEBENARAN ALKITAB */}
       {activeTab === 'evidence' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+          <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
             <button
               type="button"
               onClick={() => setEvidenceTopic('gospel')}
-              className={`min-h-[38px] rounded-xl px-2 text-[11px] font-bold transition-colors ${
+              className={`min-h-[38px] rounded-xl px-1.5 text-[10px] font-bold transition-colors ${
                 evidenceTopic === 'gospel'
                   ? 'bg-white text-amber-800 shadow-2xs dark:bg-slate-900 dark:text-amber-300'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              1. Bukti Sejarah Injil
+              1. Bukti Injil
             </button>
             <button
               type="button"
               onClick={() => setEvidenceTopic('comparison')}
-              className={`min-h-[38px] rounded-xl px-2 text-[11px] font-bold transition-colors ${
+              className={`min-h-[38px] rounded-xl px-1.5 text-[10px] font-bold transition-colors ${
                 evidenceTopic === 'comparison'
                   ? 'bg-white text-amber-800 shadow-2xs dark:bg-slate-900 dark:text-amber-300'
                   : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              2. Injil vs. Al-Quran
+              2. Injil vs Quran
+            </button>
+            <button
+              type="button"
+              onClick={() => setEvidenceTopic('doctrine')}
+              className={`min-h-[38px] rounded-xl px-1.5 text-[10px] font-bold transition-colors ${
+                evidenceTopic === 'doctrine'
+                  ? 'bg-white text-amber-800 shadow-2xs dark:bg-slate-900 dark:text-amber-300'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              3. Aliran Doktrin
             </button>
           </div>
 
           {(() => {
-            const isComp = evidenceTopic === 'comparison';
-            const title = isComp ? QURAN_GOSPEL_COMPARISON_TITLE : GOSPEL_EVIDENCE_TITLE;
-            const intro = isComp ? QURAN_GOSPEL_COMPARISON_INTRO : GOSPEL_EVIDENCE_INTRO;
-            const summaryPoints = isComp
-              ? QURAN_GOSPEL_COMPARISON_SUMMARY
-              : GOSPEL_EVIDENCE_SUMMARY;
-            const sections = isComp
-              ? QURAN_GOSPEL_COMPARISON_SECTIONS
-              : GOSPEL_EVIDENCE_SECTIONS;
+            const title =
+              evidenceTopic === 'comparison'
+                ? QURAN_GOSPEL_COMPARISON_TITLE
+                : evidenceTopic === 'doctrine'
+                  ? CHURCH_DOCTRINES_TITLE
+                  : GOSPEL_EVIDENCE_TITLE;
+            const intro =
+              evidenceTopic === 'comparison'
+                ? QURAN_GOSPEL_COMPARISON_INTRO
+                : evidenceTopic === 'doctrine'
+                  ? CHURCH_DOCTRINES_INTRO
+                  : GOSPEL_EVIDENCE_INTRO;
+            const summaryPoints =
+              evidenceTopic === 'comparison'
+                ? QURAN_GOSPEL_COMPARISON_SUMMARY
+                : evidenceTopic === 'doctrine'
+                  ? CHURCH_DOCTRINES_SUMMARY
+                  : GOSPEL_EVIDENCE_SUMMARY;
+            const sections =
+              evidenceTopic === 'comparison'
+                ? QURAN_GOSPEL_COMPARISON_SECTIONS
+                : evidenceTopic === 'doctrine'
+                  ? CHURCH_DOCTRINES_SECTIONS
+                  : GOSPEL_EVIDENCE_SECTIONS;
 
             return (
               <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
