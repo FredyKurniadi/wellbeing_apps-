@@ -24,6 +24,8 @@ import type {
   BibleReadUnitLog,
   BibleStudyEntry,
   BibleStudyState,
+  ChurchInfoItem,
+  ChurchScheduleItem,
   DevotionReadRecord,
   ExternalLinkItem
 } from './types';
@@ -44,9 +46,12 @@ export function loadBibleState(
     null
   );
   if (!saved || !Array.isArray(saved.categories) || !Array.isArray(saved.entries)) {
-    return { categories: [...DEFAULT_BIBLE_CATEGORIES], entries: [] };
+    return { categories: [...DEFAULT_BIBLE_CATEGORIES], entries: [], churches: [] };
   }
-  return saved;
+  return {
+    ...saved,
+    churches: Array.isArray(saved.churches) ? saved.churches : []
+  };
 }
 
 export function saveBibleState(
@@ -760,4 +765,134 @@ export function syncBibleReadingPlanToPlanner(
   if (!res.ok) return { ok: false, error: res.error };
   savePlannerState(res.state, storage);
   return { ok: true };
+}
+
+/**
+ * Menormalkan input username atau URL Instagram menjadi tautan https://instagram.com/... yang valid.
+ */
+export function normalizeInstagramUrl(raw?: string): string | undefined {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return undefined;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const handle = trimmed.replace(/^@+/, '').replace(/^instagram\.com\//i, '').replace(/\/+$/, '');
+  if (!handle) return undefined;
+  return `https://instagram.com/${handle}`;
+}
+
+export interface ChurchInfoInput {
+  name: string;
+  denomination?: string;
+  instagramUrl?: string;
+  websiteUrl?: string;
+  location?: string;
+  schedules: Array<Omit<ChurchScheduleItem, 'id'> & { id?: string }>;
+  notes?: string;
+}
+
+export function addChurchInfo(
+  state: BibleStudyState,
+  input: ChurchInfoInput,
+  now: Date = new Date()
+): { ok: boolean; state: BibleStudyState; church?: ChurchInfoItem; error?: string } {
+  const name = input.name.trim();
+  if (!name) {
+    return { ok: false, state, error: 'Nama gereja wajib diisi.' };
+  }
+
+  const schedules: ChurchScheduleItem[] = input.schedules
+    .map((s) => ({
+      id: s.id ?? generateId('sch'),
+      label: s.label.trim() || 'Kebaktian Umum',
+      day: s.day.trim() || 'Minggu',
+      time: s.time.trim(),
+      note: s.note?.trim() || undefined
+    }))
+    .filter((s) => Boolean(s.time || s.label));
+
+  const isoNow = now.toISOString();
+  const church: ChurchInfoItem = {
+    id: generateId('church'),
+    name,
+    denomination: input.denomination?.trim() || undefined,
+    instagramUrl: normalizeInstagramUrl(input.instagramUrl),
+    websiteUrl: input.websiteUrl?.trim()
+      ? /^https?:\/\//i.test(input.websiteUrl.trim())
+        ? input.websiteUrl.trim()
+        : `https://${input.websiteUrl.trim()}`
+      : undefined,
+    location: input.location?.trim() || undefined,
+    schedules,
+    notes: input.notes?.trim() || undefined,
+    createdAt: isoNow,
+    updatedAt: isoNow
+  };
+
+  return {
+    ok: true,
+    church,
+    state: {
+      ...state,
+      churches: [church, ...(state.churches ?? [])]
+    }
+  };
+}
+
+export function updateChurchInfo(
+  state: BibleStudyState,
+  churchId: string,
+  input: ChurchInfoInput,
+  now: Date = new Date()
+): { ok: boolean; state: BibleStudyState; error?: string } {
+  const name = input.name.trim();
+  if (!name) {
+    return { ok: false, state, error: 'Nama gereja wajib diisi.' };
+  }
+  const existing = (state.churches ?? []).find((c) => c.id === churchId);
+  if (!existing) {
+    return { ok: false, state, error: 'Data gereja tidak ditemukan.' };
+  }
+
+  const schedules: ChurchScheduleItem[] = input.schedules
+    .map((s) => ({
+      id: s.id ?? generateId('sch'),
+      label: s.label.trim() || 'Kebaktian Umum',
+      day: s.day.trim() || 'Minggu',
+      time: s.time.trim(),
+      note: s.note?.trim() || undefined
+    }))
+    .filter((s) => Boolean(s.time || s.label));
+
+  const updated: ChurchInfoItem = {
+    ...existing,
+    name,
+    denomination: input.denomination?.trim() || undefined,
+    instagramUrl: normalizeInstagramUrl(input.instagramUrl),
+    websiteUrl: input.websiteUrl?.trim()
+      ? /^https?:\/\//i.test(input.websiteUrl.trim())
+        ? input.websiteUrl.trim()
+        : `https://${input.websiteUrl.trim()}`
+      : undefined,
+    location: input.location?.trim() || undefined,
+    schedules,
+    notes: input.notes?.trim() || undefined,
+    updatedAt: now.toISOString()
+  };
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      churches: (state.churches ?? []).map((c) => (c.id === churchId ? updated : c))
+    }
+  };
+}
+
+export function deleteChurchInfo(
+  state: BibleStudyState,
+  churchId: string
+): BibleStudyState {
+  return {
+    ...state,
+    churches: (state.churches ?? []).filter((c) => c.id !== churchId)
+  };
 }

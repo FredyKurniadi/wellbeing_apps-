@@ -4,11 +4,15 @@ import { BIBLE_BOOKS, buildBiblePassageUrl, getBibleBookById } from './bibleCata
 import { generateBiblePassageAiPrompt, getDeterministicBibleGuide } from './bibleGuide';
 import {
   addBibleEntry,
+  addChurchInfo,
   calculateBibleProgress,
   DEFAULT_BIBLE_CATEGORIES,
   deleteBibleCategory,
   deleteBibleEntry,
-  queryBibleEntryGroups
+  deleteChurchInfo,
+  normalizeInstagramUrl,
+  queryBibleEntryGroups,
+  updateChurchInfo
 } from './bibleService';
 import type { BibleStudyState } from './types';
 
@@ -168,5 +172,37 @@ describe('bibleService', () => {
     const promptOt = generateBiblePassageAiPrompt(mazmur, 23, 'TUHAN, gembalaku yang baik', '1-6');
     expect(promptOt).toContain('Ibrani / Aram');
     expect(promptOt).toContain('Mazmur 23:1-6 — Perikop "TUHAN, gembalaku yang baik"');
+  });
+
+  it('menambah, memperbarui, menormalkan Instagram, dan menghapus info gereja beserta jadwal ibadah', () => {
+    expect(normalizeInstagramUrl('@grii_pusat')).toBe('https://instagram.com/grii_pusat');
+    expect(normalizeInstagramUrl('https://instagram.com/gki')).toBe('https://instagram.com/gki');
+
+    let state: BibleStudyState = { categories: [...DEFAULT_BIBLE_CATEGORIES], entries: [] };
+    const added = addChurchInfo(state, {
+      name: 'Gereja Contoh A',
+      denomination: 'Reformed',
+      instagramUrl: '@gerejacontoha',
+      schedules: [{ label: 'Kebaktian Umum 1', day: 'Minggu', time: '09:00 WIB' }]
+    });
+    expect(added.ok).toBe(true);
+    expect(added.church?.instagramUrl).toBe('https://instagram.com/gerejacontoha');
+    state = added.state;
+    expect(state.churches).toHaveLength(1);
+
+    const updated = updateChurchInfo(state, added.church!.id, {
+      name: 'Gereja Contoh A (Pusat)',
+      instagramUrl: 'gerejacontoha_official',
+      schedules: [
+        { label: 'Kebaktian Umum 1', day: 'Minggu', time: '07:30 WIB' },
+        { label: 'Kebaktian Pemuda', day: 'Sabtu', time: '17:00 WIB' }
+      ]
+    });
+    expect(updated.ok).toBe(true);
+    state = updated.state;
+    expect(state.churches?.[0].schedules).toHaveLength(2);
+
+    state = deleteChurchInfo(state, added.church!.id);
+    expect(state.churches).toHaveLength(0);
   });
 });

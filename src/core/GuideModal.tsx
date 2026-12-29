@@ -302,6 +302,10 @@ function BibleGuide() {
           naskah, saksi mata, dan catatan sejarawan abad ke-1–2 seperti Tacitus &amp; Yosefus).
         </li>
         <li>
+          <strong>Tab Info Gereja:</strong> Simpan daftar akun Instagram (dapat diklik langsung),
+          website, lokasi, dan berbagai jadwal ibadah dari gereja mana pun sebagai catatan pribadi.
+        </li>
+        <li>
           <strong>Tab Progres (Target, Hutang, &amp; Point):</strong> Atur jam baca harian dan
           target (pasal/perikop). Kekurangan harian tercatat sebagai <strong>Hutang</strong>;
           membaca melebihi target tidak mengurangi hutang, melainkan menjadi <strong>Point</strong>{' '}

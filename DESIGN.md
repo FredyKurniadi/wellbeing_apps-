@@ -317,3 +317,28 @@ Status rancangan modul ini **`[ACCEPTED]`** dan telah diimplementasikan.
 - **Tab 2 — Pustaka & Bagikan (`[ACCEPTED]`):** Berisi **Preset Bawaan** siap pakai (termasuk *Ask-First Klarifikasi Konteks*, *Preferensi Format Laporan & Sitasi Penelitian*, *LaTeX Matematika Valid*, dan *Analisis Ibadah/CG Teks Asli & Perikop*), **Template Utuh** (dapat di-**Edit** kombinasi Skill/Rule-nya), serta tombol **Salin Bagikan / Salin Paket** & **Import dari Teman** (auto-parsing JSON).
 - **Tab 3 — Buat / Generate Komponen (`[ACCEPTED]`):** Form Terstruktur (dengan kategori & variabel form dinamis `{{key}}`) serta **Form Generate via AI Web** (bisa menghasilkan **lebih dari 1** Skill/Rule/Framework sekaligus).
 - **Tab 4 — Review AI / Kritik Lintas-AI (`[ACCEPTED]`):** Menempelkan prompt lama + jawaban AI pertama untuk dinilai/dikritik oleh **AI lain** yang berbeda, lalu mengekstrak **Prompt Baru** siap salin ke AI awal atau sesi baru.
+
+---
+
+## 12. Rancangan Platform: Distribusi Vercel, Notifikasi & Inbox Update, Video Tutorial per Versi, Firebase, & Donasi `[PENDING]`
+
+Status rancangan bagian ini **`[PENDING]`** (menunggu validasi & komentar pengguna sebelum diimplementasikan).
+
+### A. Distribusi & Pembaruan Aplikasi + Konten (`[PENDING]`)
+- **Aplikasi PWA di Vercel (Auto-Update Tanpa Export/Import):**
+  - Aplikasi di-deploy ke **Vercel** sehingga pengguna dapat meng-install PWA ke layar utama HP.
+  - Saat ada versi kode baru di Vercel, Service Worker otomatis mengunduh pembaruan ketika aplikasi dibuka dengan internet, sementara data lokal pengguna di `localStorage` tetap terjaga dan dimigrasikan otomatis (`v1 → v_{n-1} → v_n`).
+- **Pemisahan Update Data/Konten (API / Database):**
+  - Perubahan data/konten (seperti daftar buku/bacaan baru, daftar pengumuman, atau katalog info gereja bersama jika dibutuhkan) dapat diambil dari API/JSON statis di Vercel atau **Firebase** (Firestore/Realtime Database) dan di-cache secara lokal agar tetap bisa dibaca offline, sehingga tidak perlu build ulang aplikasi setiap kali ada penambahan konten.
+
+### B. Notifikasi Update & Halaman Inbox (`[PENDING]`)
+- **Inbox di App Shell / Hub:**
+  - Menyediakan bagian **Inbox** (dengan indikator badge jumlah pesan belum dibaca) yang menyimpan riwayat notifikasi pembaruan versi aplikasi, penambahan konten baru, serta catatan perubahan (*changelog*) penting.
+  - Pengguna menerima **notifikasi in-app** saat versi baru tersedia atau baru saja diunduh.
+
+### C. Portal Web Vercel: Video Tutorial per Versi & Donasi Sukarela (`[PENDING]`)
+- **Video Tutorial per Versi Aplikasi (YouTube Playlist):**
+  - Di halaman web Vercel, disediakan daftar/embed **video tutorial berdasarkan versi aplikasi** (sehingga pengguna versi lama maupun terbaru dapat menonton panduan yang sesuai).
+  - Rencana produksi video: dibuat menggunakan AI yang mengontrol laptop untuk merekam alur penggunaan aplikasi (memperhatikan kapasitas *storage* laptop), lalu diunggah ke **1 Playlist YouTube khusus** agar hemat storage hosting. *(Status: rencana/belum direkam; dicatat di `TODO.md`.)*
+- **Bagian Donasi Sukarela (*Support / Buy Me a Coffee*):**
+  - Di web Vercel (dan dapat ditautkan dari *App Shell* / *Side Drawer*), tersedia halaman/tombol donasi sukarela (mis. *Buy Me a Coffee*, Saweria, Trakteer, atau QRIS) bagi pengguna yang ingin mendukung pengembangan aplikasi.

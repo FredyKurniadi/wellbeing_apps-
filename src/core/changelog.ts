@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.18';
+export const APP_VERSION = '1.6.19';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.19',
+    date: '2026-12-29',
+    title: 'Tab Info Gereja (Instagram & Jadwal Ibadah) di Baca Alkitab + Rancangan Update Vercel/Inbox',
+    changes: [
+      'Baca Alkitab: Menambahkan tab "Info Gereja" untuk mencatat akun Instagram (link otomatis dapat diklik), website, lokasi, dan multi-jadwal ibadah berbagai gereja.',
+      'Menambahkan migrasi backup v12 → v13 (churches pada bible_study_v1) dan merapikan rancangan [PENDING] di DESIGN.md & TODO.md untuk distribusi Vercel, notifikasi & Inbox update, video tutorial per versi (YouTube playlist), Firebase, dan donasi sukarela.'
+    ]
+  },
   {
     version: '1.6.18',
     date: '2026-12-29',

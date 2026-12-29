@@ -70,6 +70,27 @@ export interface BibleReadingPlanSettings {
   startDate: string;
 }
 
+export interface ChurchScheduleItem {
+  id: string;
+  label: string;
+  day: string;
+  time: string;
+  note?: string;
+}
+
+export interface ChurchInfoItem {
+  id: string;
+  name: string;
+  denomination?: string;
+  instagramUrl?: string;
+  websiteUrl?: string;
+  location?: string;
+  schedules: ChurchScheduleItem[];
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface BibleStudyState {
   categories: Category[];
   entries: BibleStudyEntry[];
@@ -81,6 +102,8 @@ export interface BibleStudyState {
   readingPlan?: BibleReadingPlanSettings;
   /** Riwayat & checkbox baca renungan harian (teks hanya disimpan jika user klik Simpan) */
   devotionLogs?: DevotionReadRecord[];
+  /** Daftar akun Instagram & jadwal ibadah berbagai gereja yang dicatat pengguna */
+  churches?: ChurchInfoItem[];
 }
 
 export interface BibleEntryDateGroup {

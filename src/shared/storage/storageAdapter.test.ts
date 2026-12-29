@@ -152,4 +152,17 @@ describe('storageAdapter', () => {
     const books = storage.getItem<{ items?: Array<{ tags?: unknown[] }> }>('books_v1', {});
     expect(Array.isArray(books.items?.[0]?.tags)).toBe(true);
   });
+
+  it('memigrasikan backup v12 ke v13 (churches pada bible_study_v1) dengan aman', () => {
+    const v12Backup = JSON.stringify({
+      version: 12,
+      data: {
+        bible_study_v1: { categories: [], entries: [] }
+      }
+    });
+    const storage = new MemoryStorageAdapter();
+    importAllAppData(v12Backup, storage);
+    const bible = storage.getItem<{ churches?: unknown[] }>('bible_study_v1', {});
+    expect(Array.isArray(bible.churches)).toBe(true);
+  });
 });

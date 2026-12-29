@@ -72,10 +72,12 @@ import {
 } from './gospelEvidence';
 import {
   addBibleEntry,
+  addChurchInfo,
   calculateBibleProgress,
   computeBibleDebtAndPoints,
   deleteBibleCategory,
   deleteBibleEntry,
+  deleteChurchInfo,
   deleteSavedDevotion,
   getVerseChapterKey,
   loadBibleState,
@@ -88,7 +90,8 @@ import {
   toggleDevotionParagraphRead,
   toggleVerseRead,
   updateBibleEntry,
-  updateBibleReadingPlan
+  updateBibleReadingPlan,
+  updateChurchInfo
 } from './bibleService';
 import {
   buildSabdaDevotionUrl,
@@ -97,9 +100,21 @@ import {
   type ScrapedDevotionResult,
   type ScrapedPassageResult
 } from './sabdaScraper';
-import type { BibleBookMeta, BibleStudyEntry, BibleStudyState } from './types';
+import type {
+  BibleBookMeta,
+  BibleStudyEntry,
+  BibleStudyState,
+  ChurchInfoItem
+} from './types';
 
-type BibleSubTab = 'notes' | 'reader' | 'devotion' | 'progress' | 'guide' | 'evidence';
+type BibleSubTab =
+  | 'notes'
+  | 'reader'
+  | 'devotion'
+  | 'progress'
+  | 'guide'
+  | 'evidence'
+  | 'churches';
 const NEW_CATEGORY_OPTION = '__new__';
 
 export function BibleScreen() {
@@ -115,7 +130,8 @@ export function BibleScreen() {
           target === 'progress' ||
           target === 'notes' ||
           target === 'guide' ||
-          target === 'evidence'
+          target === 'evidence' ||
+          target === 'churches'
         ) {
           return target;
         }
@@ -259,6 +275,76 @@ export function BibleScreen() {
   const [experience, setExperience] = useState<ReaderExperience>('new');
   const [goal, setGoal] = useState<ReadingGoal>('know_jesus');
   const [evidenceTopic, setEvidenceTopic] = useState<'gospel' | 'comparison'>('gospel');
+
+  // Info Gereja (Instagram & Jadwal Ibadah) state
+  const [churchSearch, setChurchSearch] = useState('');
+  const [churchSheetOpen, setChurchSheetOpen] = useState(false);
+  const [editingChurch, setEditingChurch] = useState<ChurchInfoItem | null>(null);
+  const [churchName, setChurchName] = useState('');
+  const [churchDenom, setChurchDenom] = useState('');
+  const [churchIg, setChurchIg] = useState('');
+  const [churchWeb, setChurchWeb] = useState('');
+  const [churchLoc, setChurchLoc] = useState('');
+  const [churchNotes, setChurchNotes] = useState('');
+  const [churchSchedules, setChurchSchedules] = useState<
+    Array<{ id?: string; label: string; day: string; time: string; note?: string }>
+  >([{ label: 'Kebaktian Umum 1', day: 'Minggu', time: '09:00 WIB', note: '' }]);
+  const [churchError, setChurchError] = useState<string | null>(null);
+
+  const openAddChurch = () => {
+    setEditingChurch(null);
+    setChurchName('');
+    setChurchDenom('');
+    setChurchIg('');
+    setChurchWeb('');
+    setChurchLoc('');
+    setChurchNotes('');
+    setChurchSchedules([
+      { label: 'Kebaktian Umum 1', day: 'Minggu', time: '09:00 WIB', note: '' }
+    ]);
+    setChurchError(null);
+    setChurchSheetOpen(true);
+  };
+
+  const openEditChurch = (c: ChurchInfoItem) => {
+    setEditingChurch(c);
+    setChurchName(c.name);
+    setChurchDenom(c.denomination ?? '');
+    setChurchIg(c.instagramUrl ?? '');
+    setChurchWeb(c.websiteUrl ?? '');
+    setChurchLoc(c.location ?? '');
+    setChurchNotes(c.notes ?? '');
+    setChurchSchedules(
+      c.schedules.length > 0
+        ? c.schedules.map((s) => ({ ...s }))
+        : [{ label: 'Kebaktian Umum', day: 'Minggu', time: '09:00 WIB', note: '' }]
+    );
+    setChurchError(null);
+    setChurchSheetOpen(true);
+  };
+
+  const handleSaveChurch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      name: churchName,
+      denomination: churchDenom,
+      instagramUrl: churchIg,
+      websiteUrl: churchWeb,
+      location: churchLoc,
+      schedules: churchSchedules,
+      notes: churchNotes
+    };
+    const res = editingChurch
+      ? updateChurchInfo(state, editingChurch.id, payload)
+      : addChurchInfo(state, payload);
+    if (!res.ok) {
+      setChurchError(res.error ?? 'Gagal menyimpan info gereja.');
+      return;
+    }
+    setState(res.state);
+    setChurchSheetOpen(false);
+    setToast(editingChurch ? 'Info gereja diperbarui.' : 'Info gereja ditambahkan.');
+  };
 
   const [toast, setToast] = useState<string | null>(null);
 
@@ -493,7 +579,8 @@ export function BibleScreen() {
             { id: 'devotion', label: 'Renungan' },
             { id: 'progress', label: `Progres (${progress.totalPercent}%)` },
             { id: 'guide', label: 'Panduan' },
-            { id: 'evidence', label: 'Argumen & Bukti' }
+            { id: 'evidence', label: 'Argumen & Bukti' },
+            { id: 'churches', label: `Info Gereja (${(state.churches ?? []).length})` }
           ] as const
         ).map((tab) => (
           <button
@@ -2011,6 +2098,310 @@ export function BibleScreen() {
           })()}
         </div>
       )}
+
+      {/* TAB: INFO GEREJA (INSTAGRAM & JADWAL IBADAH) */}
+      {activeTab === 'churches' && (() => {
+        const q = churchSearch.trim().toLowerCase();
+        const churches = (state.churches ?? []).filter((c) => {
+          if (!q) return true;
+          return (
+            c.name.toLowerCase().includes(q) ||
+            (c.denomination ?? '').toLowerCase().includes(q) ||
+            (c.location ?? '').toLowerCase().includes(q) ||
+            c.schedules.some(
+              (s) =>
+                s.label.toLowerCase().includes(q) ||
+                s.day.toLowerCase().includes(q) ||
+                s.time.toLowerCase().includes(q)
+            )
+          );
+        });
+
+        return (
+          <div className="space-y-3 pb-16">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    Instagram &amp; Jadwal Ibadah Berbagai Gereja
+                  </h2>
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    Catatan pribadi Anda untuk mengakses akun Instagram dan jam ibadah berbagai gereja. Tidak terikat pada satu denominasi tertentu.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={openAddChurch}
+                  className="flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-amber-600 px-3 text-xs font-bold text-white"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Gereja</span>
+                </button>
+              </div>
+
+              <div className="relative mt-2.5">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={churchSearch}
+                  onChange={(e) => setChurchSearch(e.target.value)}
+                  placeholder="Cari nama gereja, aliran, lokasi, atau hari..."
+                  className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+            </div>
+
+            {churches.length === 0 ? (
+              <EmptyState
+                icon={<BookOpen className="h-6 w-6" />}
+                title="Belum ada data gereja"
+                description="Ketuk + Gereja untuk menyimpan akun Instagram dan jadwal ibadah gereja yang ingin Anda ikuti."
+              />
+            ) : (
+              <div className="space-y-2.5">
+                {churches.map((c) => (
+                  <div
+                    key={c.id}
+                    className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                          {c.name}
+                        </h3>
+                        {(c.denomination || c.location) && (
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {[c.denomination, c.location].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditChurch(c)}
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          aria-label={`Edit ${c.name}`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setState((prev) => deleteChurchInfo(prev, c.id));
+                            setToast('Info gereja dihapus.');
+                          }}
+                          className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                          aria-label={`Hapus ${c.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {(c.instagramUrl || c.websiteUrl) && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {c.instagramUrl && (
+                          <a
+                            href={c.instagramUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg bg-pink-50 px-2.5 py-1 text-[11px] font-bold text-pink-700 dark:bg-pink-950/40 dark:text-pink-300"
+                          >
+                            <span>Instagram</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                        {c.websiteUrl && (
+                          <a
+                            href={c.websiteUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
+                          >
+                            <span>Website</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+                    )}
+
+                    {c.schedules.length > 0 && (
+                      <div className="space-y-1 rounded-xl bg-slate-50 p-2.5 dark:bg-slate-800/60">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                          Jadwal Ibadah:
+                        </p>
+                        {c.schedules.map((s) => (
+                          <div
+                            key={s.id}
+                            className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-700 dark:text-slate-200"
+                          >
+                            <span className="font-semibold">{s.label}</span>
+                            <span className="text-slate-600 dark:text-slate-300">
+                              {s.day} · {s.time}
+                              {s.note ? ` (${s.note})` : ''}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {c.notes && (
+                      <p className="text-[11px] italic text-slate-600 dark:text-slate-300">
+                        {c.notes}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <BottomSheet
+              open={churchSheetOpen}
+              onClose={() => setChurchSheetOpen(false)}
+              title={editingChurch ? 'Edit Info Gereja' : 'Tambah Info Gereja'}
+            >
+              <form onSubmit={handleSaveChurch} className="space-y-2.5 text-xs">
+                {churchError && (
+                  <p className="rounded-xl bg-rose-50 p-2 text-rose-700">{churchError}</p>
+                )}
+                <input
+                  type="text"
+                  value={churchName}
+                  onChange={(e) => setChurchName(e.target.value)}
+                  placeholder="Nama Gereja (wajib)"
+                  className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={churchDenom}
+                    onChange={(e) => setChurchDenom(e.target.value)}
+                    placeholder="Sinode / Aliran (opsional)"
+                    className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                  <input
+                    type="text"
+                    value={churchLoc}
+                    onChange={(e) => setChurchLoc(e.target.value)}
+                    placeholder="Kota / Lokasi (opsional)"
+                    className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={churchIg}
+                    onChange={(e) => setChurchIg(e.target.value)}
+                    placeholder="Instagram (@akun atau URL)"
+                    className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                  <input
+                    type="text"
+                    value={churchWeb}
+                    onChange={(e) => setChurchWeb(e.target.value)}
+                    placeholder="Website (opsional)"
+                    className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+
+                <div className="space-y-1.5 rounded-xl border border-slate-200 p-2.5 dark:border-slate-700">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                      Jadwal Ibadah
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setChurchSchedules((prev) => [
+                          ...prev,
+                          { label: 'Kebaktian Umum', day: 'Minggu', time: '', note: '' }
+                        ])
+                      }
+                      className="text-[11px] font-bold text-amber-600"
+                    >
+                      + Tambah Jadwal
+                    </button>
+                  </div>
+                  {churchSchedules.map((sch, idx) => (
+                    <div key={idx} className="grid grid-cols-3 gap-1.5">
+                      <input
+                        type="text"
+                        value={sch.label}
+                        onChange={(e) =>
+                          setChurchSchedules((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, label: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="Jenis (KU 1)"
+                        className="min-h-[34px] rounded-lg border border-slate-200 px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      />
+                      <input
+                        type="text"
+                        value={sch.day}
+                        onChange={(e) =>
+                          setChurchSchedules((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, day: e.target.value } : item
+                            )
+                          )
+                        }
+                        placeholder="Hari"
+                        className="min-h-[34px] rounded-lg border border-slate-200 px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                      />
+                      <div className="flex gap-1">
+                        <input
+                          type="text"
+                          value={sch.time}
+                          onChange={(e) =>
+                            setChurchSchedules((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, time: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Jam"
+                          className="min-h-[34px] w-full rounded-lg border border-slate-200 px-2 text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        />
+                        {churchSchedules.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setChurchSchedules((prev) =>
+                                prev.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="px-1 text-rose-500"
+                            aria-label="Hapus baris jadwal"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <textarea
+                  rows={2}
+                  value={churchNotes}
+                  onChange={(e) => setChurchNotes(e.target.value)}
+                  placeholder="Catatan tambahan (opsional)"
+                  className="w-full rounded-xl border border-slate-200 p-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+
+                <button
+                  type="submit"
+                  className="min-h-[44px] w-full rounded-xl bg-amber-600 font-bold text-white"
+                >
+                  Simpan Info Gereja
+                </button>
+              </form>
+            </BottomSheet>
+          </div>
+        );
+      })()}
 
       {/* Floating Add Button */}
       <button
