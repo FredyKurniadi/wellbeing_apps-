@@ -3,12 +3,14 @@ import { BookOpenCheck, ExternalLink, Info, Sparkles } from 'lucide-react';
 interface ChristianReadingDisclaimerProps {
   sourceLabel?: string;
   showEvidenceButton?: boolean;
+  showEvangelistNote?: boolean;
   onOpenEvidence?: () => void;
 }
 
 export function ChristianReadingDisclaimer({
   sourceLabel = 'GRII (Gereja Reformed Injili Indonesia) / STEMI',
   showEvidenceButton = true,
+  showEvangelistNote = showEvidenceButton,
   onOpenEvidence
 }: ChristianReadingDisclaimerProps) {
   const handleGoToEvidence = () => {
@@ -106,6 +108,61 @@ export function ChristianReadingDisclaimer({
             </p>
           </div>
         </details>
+
+        {showEvangelistNote && (
+          <details className="rounded-xl border border-indigo-200/80 bg-white/70 p-2.5 dark:border-indigo-900/40 dark:bg-slate-900/50">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[11px] font-bold text-indigo-900 dark:text-indigo-200">
+              <span className="flex items-center gap-1.5">
+                <Info className="h-3.5 w-3.5 shrink-0" />
+                <span>Catatan untuk Penginjil: Penabur, Kedaulatan Tuhan, &amp; Aliran Doktrin</span>
+              </span>
+              <span className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
+                Baca
+              </span>
+            </summary>
+            <div className="mt-2 space-y-2 border-t border-indigo-200/60 pt-2 text-[11px] leading-relaxed text-slate-700 dark:border-indigo-900/40 dark:text-slate-300">
+              <p>
+                <strong>1. Penginjil Hanyalah Penabur (Tanggung Jawab Pemberitaan):</strong>{' '}
+                Penginjil hanya menjalankan tanggung jawab sesuai ajaran kekristenan
+                (<em>Matius 28:18–20; 1 Korintus 9:16</em>). Dalam perumpamaan penabur (
+                <em>Matius 13:1–23; Markus 4:1–20; Lukas 8:4–15</em>) dan{' '}
+                <em>1 Korintus 3:6–7</em>, ditegaskan: <em>&ldquo;Aku menanam, Apolos
+                menyiram, tetapi Allah yang memberi pertumbuhan.&rdquo;</em>
+              </p>
+              <p>
+                <strong>2. Doa Sebelum Memulai &amp; Jangan Kecewa Jika Ditolak:</strong>{' '}
+                Selalu minta penyertaan dan keberanian dari Tuhan sebelum memberitakan
+                Injil (<em>Kisah Para Rasul 1:8; Efesus 6:19–20; Kolose 4:3–4</em>). Jika
+                ditolak, jangan kecewa atau menganggap diri gagal pribadi (
+                <em>Lukas 10:16; Matius 10:14</em>).
+              </p>
+              <p>
+                <strong>3. Jika Ada yang Bertobat, Jangan Bermegah Diri:</strong>{' '}
+                Keselamatan sepenuhnya adalah anugerah Allah, bukan hasil kepintaran
+                atau usaha penginjil: <em>&ldquo;Sebab karena kasih karunia kamu
+                diselamatkan oleh iman... itu bukan hasil pekerjaanmu: jangan ada orang
+                yang memegahkan diri&rdquo;</em> (<em>Efesus 2:8–9</em>; lihat juga{' '}
+                <em>1 Korintus 1:29–31; Yohanes 6:44, 65; Kisah Para Rasul 16:14</em>).
+              </p>
+              <p>
+                <strong>4. Klarifikasi Aliran Doktrin &amp; Sumbernya:</strong>{' '}
+                Di kalangan kekristenan terdapat perbedaan penekanan teologis mengenai{' '}
+                <strong>pilihan Allah, usaha/tanggung jawab manusia, dan kedaulatan Tuhan</strong>.
+                Penekanan bahwa Allah secara berdaulat membuka hati dan memberi pertumbuhan
+                sementara manusia taat sebagai penabur tanpa bermegah diri selaras dengan
+                tradisi teologi <strong>Reformed / Calvinisme</strong> (mis.{' '}
+                <em>Westminster Confession of Faith</em> Bab 3 &amp; 10; <em>Kanon Dordt</em>{' '}
+                Pokok I &amp; III/IV; serta pengajaran GRII / Pdt. Dr. Stephen Tong).
+                Sementara tradisi <strong>Arminianisme / Wesleyan</strong> juga sepakat
+                bahwa keselamatan adalah anugerah Allah (<em>Ef. 2:8–9</em>) dan penginjil
+                hanyalah penabur, namun memberi penekanan lebih besar pada peran kehendak
+                bebas manusia yang dimampukan oleh anugerah pendahuluan (<em>prevenient grace</em>)
+                untuk merespons panggilan Injil. Penjelasan ini dicantumkan agar tidak ada
+                klaim sepihak atau penuduhan terhadap aliran tertentu.
+              </p>
+            </div>
+          </details>
+        )}
       </div>
 
       {showEvidenceButton && (

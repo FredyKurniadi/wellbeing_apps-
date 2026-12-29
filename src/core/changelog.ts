@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.20';
+export const APP_VERSION = '1.6.21';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.21',
+    date: '2026-12-29',
+    title: 'Catatan Penginjil (Penabur, Kedaulatan Tuhan, & Klarifikasi Aliran Doktrin)',
+    changes: [
+      'Menambahkan kartu lipat (expand/collapse) "Catatan untuk Penginjil" pada seluruh bacaan penginjilan (Bagaimanakan Nasibku?, Apa Itu Waktu?, & Siapa Bilang Saya Orang Berdosa?) berisi ayat penginjil sebagai penabur (Mat. 13:1–23; 1 Kor. 3:6–7), doa & keteguhan saat ditolak (Luk. 10:16; Ef. 6:19–20), larangan bermegah diri (Ef. 2:8–9; Yoh. 6:44), serta klarifikasi netral perbedaan aliran Reformed vs. Arminian mengenai pilihan, usaha manusia, dan kedaulatan Tuhan.'
+    ]
+  },
   {
     version: '1.6.20',
     date: '2026-12-29',
