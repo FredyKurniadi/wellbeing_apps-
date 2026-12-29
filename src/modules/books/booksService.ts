@@ -399,30 +399,80 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
     return createInitialBooksState();
   }
   const existingItems = Array.isArray(saved.items) ? saved.items : [];
-  const withoutBuiltins = existingItems.filter(
-    (b) =>
-      b.id !== BUILTIN_EVANGELISM_BOOK.id &&
-      b.id !== BUILTIN_TIME_TRACT_BOOK.id &&
-      b.id !== BUILTIN_SINNER_TRACT_BOOK.id &&
-      b.id !== BUILTIN_GOSPEL_EVIDENCE_BOOK.id &&
-      b.id !== BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK.id &&
-      b.id !== BUILTIN_CHURCH_DOCTRINES_BOOK.id &&
-      b.id !== BUILTIN_START_TO_TARGET_BOOK.id
-  );
+  const builtins = [
+    BUILTIN_EVANGELISM_BOOK,
+    BUILTIN_TIME_TRACT_BOOK,
+    BUILTIN_SINNER_TRACT_BOOK,
+    BUILTIN_GOSPEL_EVIDENCE_BOOK,
+    BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
+    BUILTIN_CHURCH_DOCTRINES_BOOK,
+    BUILTIN_START_TO_TARGET_BOOK
+  ];
+  const builtinIds = new Set(builtins.map((b) => b.id));
+  const mergedBuiltins = builtins.map((b) => {
+    const savedVer = existingItems.find((x) => x.id === b.id);
+    if (savedVer && savedVer.updatedAt > b.updatedAt) {
+      return savedVer;
+    }
+    return b;
+  });
+  const withoutBuiltins = existingItems.filter((b) => !builtinIds.has(b.id));
   return {
     categories:
       saved.categories.length > 0 ? saved.categories : [...DEFAULT_BOOKS_CATEGORIES],
-    items: [
-      BUILTIN_EVANGELISM_BOOK,
-      BUILTIN_TIME_TRACT_BOOK,
-      BUILTIN_SINNER_TRACT_BOOK,
-      BUILTIN_GOSPEL_EVIDENCE_BOOK,
-      BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
-      BUILTIN_CHURCH_DOCTRINES_BOOK,
-      BUILTIN_START_TO_TARGET_BOOK,
-      ...withoutBuiltins
-    ]
+    items: [...mergedBuiltins, ...withoutBuiltins]
   };
+}
+
+export interface BooksFeedPayload {
+  books?: BookItem[];
+}
+
+/**
+ * Menggabungkan daftar buku dari server feed (/books-feed.json) ke state lokal
+ * tanpa menimpa catatan pribadi pengguna dan tanpa perlu update versi aplikasi.
+ */
+export function mergeRemoteBooksIntoState(
+  state: BooksState,
+  remoteBooks: readonly BookItem[]
+): BooksState {
+  if (!Array.isArray(remoteBooks) || remoteBooks.length === 0) return state;
+
+  const byId = new Map<string, BookItem>();
+  for (const b of state.items) byId.set(b.id, b);
+
+  let changed = false;
+  for (const remote of remoteBooks) {
+    if (!remote || !remote.id || !remote.title || !Array.isArray(remote.pages)) continue;
+    // Pastikan buku feed umum tidak pernah menandai isLocked
+    const sanitized: BookItem = { ...remote, isLocked: false, isBuiltIn: true };
+    const local = byId.get(sanitized.id);
+    if (!local || sanitized.updatedAt >= local.updatedAt) {
+      byId.set(sanitized.id, sanitized);
+      changed = true;
+    }
+  }
+
+  if (!changed) return state;
+  return {
+    ...state,
+    items: Array.from(byId.values())
+  };
+}
+
+export async function fetchRemoteBooksFeed(): Promise<BookItem[] | null> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  try {
+    const customUrl = (
+      import.meta.env.VITE_BOOKS_FEED_URL as string | undefined
+    )?.trim();
+    const res = await fetch(customUrl || '/books-feed.json', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as BooksFeedPayload | null;
+    return Array.isArray(data?.books) ? data.books : null;
+  } catch {
+    return null;
+  }
 }
 
 export function saveBooksState(

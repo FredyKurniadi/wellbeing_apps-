@@ -13,8 +13,12 @@ import {
   createInitialBooksState,
   deleteBook,
   deleteBooksCategory,
-  queryBooks
+  loadBooksState,
+  mergeRemoteBooksIntoState,
+  queryBooks,
+  saveBooksState
 } from './booksService';
+import { MemoryStorageAdapter } from '@shared/storage/storageAdapter';
 import {
   extractAssetKeysFromBook,
   filterAccessibleLockedBooks,
@@ -148,5 +152,39 @@ Rumus: $a^{\\frac{1}{2}} = \\sqrt{a}$
     expect(getBookAccessLabel(bookA.id, userRecord, false)).toBe('Akses Selamanya');
     expect(getBookAccessLabel(bookC.id, userRecord, false)).toBe('Akses s/d 2027-01-15');
     expect(filterAccessibleLockedBooks(allBooks, null, true, now)).toHaveLength(3);
+  });
+
+  it('menggabungkan buku baru & pembaruan dari server feed tanpa menimpa buku lokal dan tanpa perlu update versi', () => {
+    const storage = new MemoryStorageAdapter();
+    let state = createInitialBooksState();
+
+    const updatedTitle = 'From Start to Target (Edisi Server Terbaru)';
+    const remoteFeed = [
+      {
+        ...BUILTIN_START_TO_TARGET_BOOK,
+        title: updatedTitle,
+        updatedAt: '2099-01-01T00:00:00.000Z'
+      },
+      {
+        id: 'book_feed_baru',
+        title: 'Bacaan Tambahan dari Server',
+        categoryId: 'bkat_umum',
+        tags: ['refleksi'],
+        pages: [{ pageNumber: 1, content: 'Konten baru dari books-feed.json' }],
+        createdAt: '2026-12-30T00:00:00.000Z',
+        updatedAt: '2026-12-30T00:00:00.000Z'
+      }
+    ];
+
+    state = mergeRemoteBooksIntoState(state, remoteFeed);
+    saveBooksState(state, storage);
+
+    const reloaded = loadBooksState(storage);
+    expect(reloaded.items.find((b) => b.id === BUILTIN_START_TO_TARGET_BOOK.id)?.title).toBe(
+      updatedTitle
+    );
+    expect(reloaded.items.find((b) => b.id === 'book_feed_baru')?.title).toBe(
+      'Bacaan Tambahan dari Server'
+    );
   });
 });

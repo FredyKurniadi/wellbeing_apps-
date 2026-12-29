@@ -31,7 +31,9 @@ import {
   addBooksCategory,
   deleteBook,
   deleteBooksCategory,
+  fetchRemoteBooksFeed,
   loadBooksState,
+  mergeRemoteBooksIntoState,
   queryBooks,
   saveBooksState
 } from './booksService';
@@ -174,6 +176,19 @@ export function BooksScreen() {
   useEffect(() => {
     saveBooksState(state);
   }, [state]);
+
+  // Sinkronkan bacaan umum dari server feed (/books-feed.json) saat online tanpa perlu update versi aplikasi
+  useEffect(() => {
+    if (!isOnline) return;
+    let cancelled = false;
+    void fetchRemoteBooksFeed().then((remoteBooks) => {
+      if (cancelled || !remoteBooks) return;
+      setState((prev) => mergeRemoteBooksIntoState(prev, remoteBooks));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOnline]);
 
   useEffect(() => {
     if (!toast) return;

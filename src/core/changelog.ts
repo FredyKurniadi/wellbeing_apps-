@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.19';
+export const APP_VERSION = '1.10.20';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.20',
+    date: '2026-12-30',
+    title: 'Server Feed Bacaan Umum (/books-feed.json) Tanpa Update Versi Aplikasi',
+    changes: [
+      'Menambahkan public/books-feed.json serta fetchRemoteBooksFeed() dan mergeRemoteBooksIntoState() di Perpustakaan Buku.',
+      'Penambahan atau pembaruan bacaan umum di server feed kini otomatis tersinkron ke perangkat pengguna saat online dan tersimpan untuk offline tanpa perlu menaikkan versi aplikasi.'
+    ]
+  },
   {
     version: '1.10.19',
     date: '2026-12-30',
