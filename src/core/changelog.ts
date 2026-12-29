@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.0';
+export const APP_VERSION = '1.10.1';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.1',
+    date: '2026-12-29',
+    title: 'Pembersihan Modal Video & Donasi + Video Tutorial Install PWA',
+    changes: [
+      'Membersihkan teks panduan lama pada modal Video Tutorial & Donasi (SupportAndTutorialsModal.tsx) sehingga tampil ringkas berisi daftar Video Tutorial (YouTube) dan tombol Donasi Trakteer.',
+      'Memperbarui metadata public/tutorials.json untuk video singkat 36 detik Cara Install PWA di HP Android.'
+    ]
+  },
   {
     version: '1.10.0',
     date: '2026-12-29',
