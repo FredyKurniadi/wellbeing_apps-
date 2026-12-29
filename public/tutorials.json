@@ -2,10 +2,10 @@
   "tutorials": [
     {
       "id": "tut_install_pwa_android",
-      "version": "1.10.5",
+      "version": "1.10.6",
       "title": "Cara Install Wellbeing Hub (PWA) di HP Android",
-      "videoUrl": "",
-      "status": "planned"
+      "videoUrl": "/tutorials/install-pwa-android.mp4",
+      "status": "published"
     }
   ]
 }

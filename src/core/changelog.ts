@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.5';
+export const APP_VERSION = '1.10.6';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.6',
+    date: '2026-12-30',
+    title: 'Video Tutorial Install PWA Langsung dari Vercel',
+    changes: [
+      'Menambahkan file video tutorial install-pwa-android.mp4 ke public/tutorials/ dan mengaktifkannya di tutorials.json agar diputar langsung lewat HTML5 <video> di Vercel tanpa YouTube.'
+    ]
+  },
   {
     version: '1.10.5',
     date: '2026-12-30',
