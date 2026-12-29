@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.15';
+export const APP_VERSION = '1.6.16';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.16',
+    date: '2026-12-29',
+    title: 'Peringatan Kredibilitas Sumber, Standar Bertanya, & Keterbatasan Manusia',
+    changes: [
+      'Menambahkan kotak peringatan "Standar Menilai Sumber Kredibel & Cara Bertanya yang Benar" pada tab Argumen & Bukti (Baca Alkitab) dan buku terkait di Perpustakaan Buku—menegaskan bahwa pendeta, ulama, dan sejarawan tetaplah manusia yang tidak sempurna, berpotensi memiliki bias/kepentingan pribadi atau politik, sehingga pembaca harus selalu memverifikasi sumber primer secara mandiri.'
+    ]
+  },
   {
     version: '1.6.15',
     date: '2026-12-29',

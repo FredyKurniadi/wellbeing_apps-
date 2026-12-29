@@ -6,6 +6,7 @@ import {
 } from '@shared/categories/categoryService';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
 import {
+  CREDIBLE_SOURCE_WARNING,
   GOSPEL_EVIDENCE_INTRO,
   GOSPEL_EVIDENCE_SECTIONS,
   GOSPEL_EVIDENCE_TITLE,
@@ -247,8 +248,13 @@ export const BUILTIN_GOSPEL_EVIDENCE_BOOK: BookItem = {
       title: GOSPEL_EVIDENCE_TITLE,
       content: GOSPEL_EVIDENCE_INTRO
     },
+    {
+      pageNumber: 2,
+      title: CREDIBLE_SOURCE_WARNING.heading,
+      content: CREDIBLE_SOURCE_WARNING.body
+    },
     ...GOSPEL_EVIDENCE_SECTIONS.map((sec, idx) => ({
-      pageNumber: idx + 2,
+      pageNumber: idx + 3,
       title: sec.heading,
       content: sec.body,
       footer: sec.references?.length
@@ -284,8 +290,13 @@ export const BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK: BookItem = {
       title: QURAN_GOSPEL_COMPARISON_TITLE,
       content: QURAN_GOSPEL_COMPARISON_INTRO
     },
+    {
+      pageNumber: 2,
+      title: CREDIBLE_SOURCE_WARNING.heading,
+      content: CREDIBLE_SOURCE_WARNING.body
+    },
     ...QURAN_GOSPEL_COMPARISON_SECTIONS.map((sec, idx) => ({
-      pageNumber: idx + 2,
+      pageNumber: idx + 3,
       title: sec.heading,
       content: sec.body,
       footer: sec.references?.length

@@ -7,6 +7,25 @@ export interface EvidenceSection {
 export const GOSPEL_EVIDENCE_TITLE =
   'Argumen & Bukti Sejarah Kebenaran Injil Keselamatan';
 
+export const CREDIBLE_SOURCE_WARNING: EvidenceSection = {
+  heading: 'Peringatan Penting: Standar Menilai Sumber Kredibel & Cara Bertanya yang Benar',
+  body:
+    'Sebelum menerima isi bacaan apa pun—termasuk tulisan di aplikasi ini—pembaca diperingatkan untuk menguji sumbernya secara mandiri:\n\n' +
+    '1. Standar Menilai Kredibilitas Sumber:\n' +
+    '• Dapat Dilacak ke Bukti Primer: Sumber kredibel merujuk pada naskah kuno fisik (beserta kode katalog/museumnya), artefak arkeologi, catatan sejarah sezaman, atau kajian akademis yang dapat diperiksa ulang—bukan sekadar "kata orang" atau kutipan tanpa asal-usul.\n' +
+    '• Diakui Lintas Kubu: Fakta sejarah paling kuat adalah fakta yang diakui oleh peneliti dari latar belakang berbeda (sarjana Kristen, non-Kristen, maupun sekuler/agnostik), bukan klaim sepihak.\n' +
+    '• Memisahkan Data & Penafsiran: Sumber yang jujur membedakan antara data sejarah mentah (mis. tarikh manuskrip) dan kesimpulan teologis.\n' +
+    '• Bebas Konflik Kepentingan: Waspadai narasumber yang digerakkan oleh kepentingan pribadi, politik, popularitas, atau finansial.\n\n' +
+    '2. Standar Bertanya Saat Mengecek Kebenaran:\n' +
+    '• Jangan hanya bertanya "apakah ini benar?", melainkan tanyakan: "Apa bukti primernya? Kapan sumbernya ditulis? Apakah ada catatan independen dari luar kelompoknya? Apa keberatan terkuat dari pihak lain?"\n' +
+    '• Baca langsung sumber primernya (Alkitab, Al-Quran, serta catatan sejarawan kuno seperti Flavius Yosefus dan Tacitus), bukan hanya mendengar potongan ceramah atau ringkasan sepihak.\n\n' +
+    '3. Peringatan Tentang Keterbatasan Manusia:\n' +
+    'Baik pendeta, ulama, maupun sejarawan tetaplah manusia yang tidak sempurna dan bisa salah. Jika Anda bertanya kepada ulama yang memiliki kepentingan pribadi atau politik—atau bertanya kepada pendeta yang juga memiliki bias, kepentingan pribadi, atau politik—tidak ada jaminan bahwa pendapat mereka pasti benar. Jangan pernah menyerahkan pencarian kebenaran secara buta kepada satu tokoh manusia pun; uji setiap klaim dengan bukti yang dapat diverifikasi dan berdoalah memohon pimpinan Tuhan.',
+  references: [
+    'Prinsip Kritik Sumber Sejarah (External & Internal Criticism) dalam Historiografi Modern'
+  ]
+};
+
 export const GOSPEL_EVIDENCE_INTRO =
   'Sulit untuk membuktikan seluruh isi Alkitab sekaligus dalam satu tulisan. Namun, bagian ini menyajikan pembuktian sejarah, naskah kuno, arkeologi, dan logika yang terverifikasi mengenai inti Injil keselamatan—yaitu kematian dan kebangkitan Yesus Kristus. Pembaca tetap dianjurkan memeriksa setiap sumber secara mandiri.';
 
@@ -130,7 +149,9 @@ export const QURAN_GOSPEL_COMPARISON_SECTIONS: EvidenceSection[] = [
       'Secara prinsip investigasi sejarah, menipu orang yang tidak mengetahui peristiwa aslinya jauh lebih mudah daripada menipu ratusan saksi mata yang menyaksikan langsung kejadian tersebut—kecuali seluruh saksi mata itu sudah tiada.\n' +
       '• Jika kisah penyaliban dan kebangkitan Yesus adalah rekayasa abad ke-1 di Yerusalem, para penentang yang berkuasa (Sanhedrin dan otoritas Romawi) serta ratusan warga Yerusalem yang masih hidup dapat langsung membantahnya.\n' +
       '• Sebaliknya, sebuah klaim yang muncul ~600 tahun kemudian di wilayah geografis berbeda (Jazirah Arab) tidak lagi dapat dikonfrontasi dengan satu pun saksi mata abad pertama.',
-    references: ['Prinsip kritik sumber sejarah (kedekatan waktu & kesaksian primer)']
+    references: [
+      'Prinsip kritik sumber sejarah (kedekatan waktu, kesaksian primer, & ketiadaan saksi pembantah)'
+    ]
   },
   {
     heading: '6. Perbandingan Sumber Non-Kristen Abad ke-1–2 mengenai Penyaliban',

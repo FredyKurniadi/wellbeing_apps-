@@ -61,6 +61,7 @@ import {
   type ReadingGoal
 } from './bibleGuide';
 import {
+  CREDIBLE_SOURCE_WARNING,
   GOSPEL_EVIDENCE_INTRO,
   GOSPEL_EVIDENCE_SECTIONS,
   GOSPEL_EVIDENCE_TITLE,
@@ -1960,6 +1961,15 @@ export function BibleScreen() {
                 />
 
                 <div className="space-y-3">
+                  <article className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 dark:border-rose-900/50 dark:bg-rose-950/25">
+                    <h3 className="text-xs font-extrabold text-rose-800 dark:text-rose-300">
+                      {CREDIBLE_SOURCE_WARNING.heading}
+                    </h3>
+                    <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                      {CREDIBLE_SOURCE_WARNING.body}
+                    </p>
+                  </article>
+
                   {sections.map((sec) => (
                     <article
                       key={sec.heading}
