@@ -147,6 +147,7 @@ export function StudyScreen() {
   // =====================================
   const [promptStage, setPromptStage] = useState<PromptStage>('stage1');
   const [geminiStudyLoading, setGeminiStudyLoading] = useState(false);
+  const [loadingSessionNum, setLoadingSessionNum] = useState<number | null>(null);
   const [topic, setTopic] = useState('');
   const [depthLevel, setDepthLevel] = useState<StudyDepthLevel>('Umum / Hobi');
   const [specificField, setSpecificField] = useState('');
@@ -496,19 +497,20 @@ export function StudyScreen() {
     sessionNum: number
   ) => {
     setModuleImportError(null);
-    setGeminiStudyLoading(true);
+    setLoadingSessionNum(sessionNum);
     const prompt = buildNextSessionPrompt({
       track,
       targetSessionNumber: sessionNum
     });
     const res = await callGeminiStateless(prompt);
-    setGeminiStudyLoading(false);
+    setLoadingSessionNum(null);
     if (!res.ok || !res.text) {
       setModuleImportError(res.error ?? `Gagal membuat materi Sesi ${sessionNum} via Gemini.`);
       setToast(res.error ?? 'Gagal menghubungi Gemini.');
       return;
     }
     const imported = importStudyAiOutput(state, res.text, new Date(), {
+      targetTrackId: track.id,
       categoryId: track.categoryId || undefined,
       linkedMaterialId: track.linkedMaterialId || undefined
     });
@@ -2207,7 +2209,8 @@ export function StudyScreen() {
                             <GeminiActionButton
                               label={`Buat Materi Sesi ${nextRoadmapItem.sesiKe} via Gemini`}
                               loadingLabel={`Membuat Sesi ${nextRoadmapItem.sesiKe}...`}
-                              loading={geminiStudyLoading}
+                              loading={loadingSessionNum === nextRoadmapItem.sesiKe}
+                              disabled={loadingSessionNum !== null}
                               onAction={() =>
                                 handleGenerateSessionViaGemini(activeTrack, nextRoadmapItem.sesiKe)
                               }
@@ -2329,7 +2332,8 @@ export function StudyScreen() {
                             <GeminiActionButton
                               label={`Buat Materi Sesi ${r.sesiKe} via Gemini`}
                               loadingLabel={`Membuat Sesi ${r.sesiKe}...`}
-                              loading={geminiStudyLoading}
+                              loading={loadingSessionNum === r.sesiKe}
+                              disabled={loadingSessionNum !== null}
                               onAction={() =>
                                 handleGenerateSessionViaGemini(activeTrack, r.sesiKe)
                               }

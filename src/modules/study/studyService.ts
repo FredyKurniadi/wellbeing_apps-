@@ -613,7 +613,7 @@ export function importStudyAiOutput(
   state: StudyState,
   rawText: string,
   now: Date = new Date(),
-  meta?: TrackBindingMeta
+  meta?: TrackBindingMeta & { targetTrackId?: string }
 ): {
   ok: boolean;
   kind?: 'roadmap' | 'module';
@@ -629,7 +629,7 @@ export function importStudyAiOutput(
     const res = importAndSaveCurriculumRoadmap(state, rawText, now, meta);
     return { ...res, kind: 'roadmap' };
   }
-  const modRes = importAndSaveStudyModule(state, rawText, now);
+  const modRes = importAndSaveStudyModule(state, rawText, now, meta?.targetTrackId);
   return { ...modRes, kind: 'module' };
 }
 
@@ -640,7 +640,8 @@ export function importStudyAiOutput(
 export function importAndSaveStudyModule(
   state: StudyState,
   rawText: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  targetTrackId?: string
 ): {
   ok: boolean;
   state: StudyState;
@@ -655,9 +656,11 @@ export function importAndSaveStudyModule(
 
   const tracks = state.tracks ?? [];
   const isoNow = now.toISOString();
-  const existingIdx = tracks.findIndex(
-    (t) => t.title.toLowerCase() === parsed.curriculumTitle!.toLowerCase()
-  );
+  const existingIdx = targetTrackId
+    ? tracks.findIndex((t) => t.id === targetTrackId)
+    : tracks.findIndex(
+        (t) => t.title.toLowerCase() === parsed.curriculumTitle!.toLowerCase()
+      );
 
   let updatedTrack: SavedCurriculumTrack;
   let nextTracks: SavedCurriculumTrack[];
