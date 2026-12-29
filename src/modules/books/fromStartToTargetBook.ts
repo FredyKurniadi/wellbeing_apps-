@@ -79,7 +79,24 @@ export const BUILTIN_START_TO_TARGET_BOOK: BookItem = {
     },
     {
       pageNumber: 6,
-      title: '5. Penerapan Model di Berbagai Bidang',
+      title: '5. Analogi Sederhana: Ahli Matematika, Ahli Ekonomi, & Masalah Konteks',
+      content:
+        'Agar lebih mudah dibayangkan dalam kehidupan nyata, bayangkan tiga orang:\n' +
+        '• **Ahli Matematika** (terbiasa berpikir lewat aksioma, pembuktian, dan struktur formal).\n' +
+        '• **Ahli Ekonomi** (terbiasa berpikir lewat insentif, biaya peluang, pasar, dan perilaku manusia).\n' +
+        '• **Setengah Matematika, Setengah Ekonomi** (memiliki gabungan kedua cara pandang tersebut).\n\n' +
+        '**Mengapa Hasil Mereka Bisa Berbeda?**\n' +
+        '• **Urutan Belajar yang Berbeda:** Ketiganya menempuh urutan *step* belajar yang berbeda sejak awal, sehingga masing-masing membentuk **konteks akumulasi pribadi yang berbeda** pula.\n' +
+        '• **Konteks Global Tim vs. Konteks Khas Individu:** Saat ketiganya digabungkan dalam satu tim penelitian, seluruh temuan bersama menjadi **konteks global**. Namun di saat yang sama, setiap individu tetap membawa **konteks akumulasi pribadinya yang khas**, dengan **bobot pengaruh** serta **batas atas kapasitas konteks** seperti yang telah dijelaskan sebelumnya.\n\n' +
+        '**Masalah Konteks dalam Praktik Sehari-hari:**\n' +
+        'Dalam implementasi yang lebih sederhana—seperti saat melakukan **penelitian**, **proses belajar**, maupun **membangun proyek**—masalah pengelolaan konteks inilah yang paling sering memicu hambatan:\n' +
+        '• Kebanyakan konteks global membuat fokus pecah atau asumsi keliru ikut terbawa.\n' +
+        '• Kesalahan pemahaman di awal yang lupa di-*rollback* menumpuk menjadi hambatan di tahap akhir.\n' +
+        '• Keterbatasan kapasitas konteks membuat *insight* penting tergeser menjadi berbobot nol.'
+    },
+    {
+      pageNumber: 7,
+      title: '6. Penerapan Model di Berbagai Bidang',
       content:
         '1. **Prompting & AI Agents:**\n' +
         '   - Satu tujuan (*Start*) bisa dicoba lewat banyak gaya prompt (*Target*). Mengulang prompt pada sesi yang terisolasi mencegah kesalahan chat lama (*konteks global tercemar*) merusak jawaban baru.\n' +
@@ -96,16 +113,26 @@ export const BUILTIN_START_TO_TARGET_BOOK: BookItem = {
         '   - Eksperimen kecil sebelum berkomitmen penuh, belajar dari jalur lain (*konteks global*) tanpa terjebak *sunk cost fallacy* ketika sebuah jalur terbukti tidak menjanjikan.'
     },
     {
-      pageNumber: 7,
-      header: 'PEMBANDING LITERATUR (BUKAN SUMBER ASAL MODEL)',
-      title: '6. Referensi Konsep yang Sejalan di Dunia Akademis',
+      pageNumber: 8,
+      header: 'PEMBANDING LITERATUR & KUTIPAN TOKOH AI',
+      title: '7. Referensi Sejalan & Kutipan Kenneth Owen Stanley',
       content:
         'Meskipun model ini dirumuskan secara mandiri oleh penulis tanpa membaca literatur berikut terlebih dahulu, beberapa kerangka ilmiah mapan membahas fenomena yang sejajar:\n\n' +
         '• **Exploration–Exploitation Dilemma & Multi-Armed Bandits** (Richard S. Sutton & Andrew G. Barto, *Reinforcement Learning: An Introduction*): Keseimbangan antara menekuni jalur terbaik saat ini vs. mencoba jalur baru di tengah ketidakpastian hasil.\n' +
         '• **Monte Carlo Tree Search (MCTS)** (Coulom, 2006; Silver et al., *AlphaGo/MuZero*): Pencabangan jalur keputusan, evaluasi selektif apakah suatu cabang layak dilanjutkan, dan pembaruan nilai berdasarkan hasil simulasi.\n' +
         '• **Tree of Thoughts (ToT)** (Shunyu Yao et al., 2023): Penalaran bercabang pada LLM yang mengevaluasi beberapa jalur pikiran dan melakukan *backtracking* saat menemukan kesalahan.\n' +
         '• **Prioritized Experience Replay** (Tom Schaul et al., 2015): Memberi bobot berbeda pada pengalaman lampau berdasarkan seberapa besar *insight*/kejutan error-nya untuk pembelajaran berikutnya.\n' +
-        '• **Attention Mechanism & Context Window Limits** (Ashish Vaswani et al., 2017, *"Attention Is All You Need"*): Pembatasan jumlah token/konteks aktif dengan pemberian bobot (*attention weights*) yang berubah dinamis tergantung konteks saat itu.',
+        '• **Attention Mechanism & Context Window Limits** (Ashish Vaswani et al., 2017, *"Attention Is All You Need"*): Pembatasan jumlah token/konteks aktif dengan pemberian bobot (*attention weights*) yang berubah dinamis tergantung konteks saat itu.\n\n' +
+        '**Kutipan Kenneth Owen Stanley (Why Greatness Cannot Be Planned, 2015):**\n' +
+        '> *"Objectives are well and good when they are sufficiently modest, but things get a lot more complicated when they\'re more ambitious. In fact, objectives actually become obstacles towards more exciting achievements, like those involving discovery, creativity, invention, or innovation—or even achieving true happiness. In other words (and here is the paradox), the greatest achievements become less likely when they are made objectives."* — Kenneth O. Stanley & Joel Lehman\n\n' +
+        'Inti gagasan Stanley: untuk mencapai *Target* terbaik (penemuan besar), kita tidak bisa hanya merancang jalur lurus yang kaku menuju target itu—dibutuhkan percobaan baru yang menjelajah di luar konteks/jalur yang sudah dilakukan sebelumnya (*stepping stones* dan *novelty*).\n\n' +
+        '**Siapa Kenneth Owen Stanley & Kredibilitasnya:**\n' +
+        '• **Penemu Algoritma AI:** Pencipta **NEAT** (*Neuroevolution of Augmenting Topologies*) dan konsep **Novelty Search** (pencarian berbasis kebaruan).\n' +
+        '• **University of Central Florida (UCF):** Profesor Ilmu Komputer lebih dari satu dekade dan Direktur *Evolutionary Complexity Research Group (EPlex)*.\n' +
+        '• **Geometric Intelligence → Uber AI Labs:** Co-founder Geometric Intelligence (diakuisisi Uber pada 2016 menjadi Uber AI Labs) dan menjabat sebagai **Head of Core AI Research**.\n' +
+        '• **OpenAI:** Memimpin **Open-Endedness Team** di OpenAI untuk riset AI yang mampu bereksplorasi secara berkelanjutan.\n' +
+        '• **Maven:** Pendiri (Founder) & CEO Maven.\n' +
+        '• **Lila Sciences (sekarang):** Menjabat sebagai **Senior Vice President of Open-Endedness** di Lila Sciences untuk penemuan ilmiah otomatis berbasis AI.',
       footer: 'Model "From Start to Target" bersifat terbuka untuk terus disempurnakan maupun diformalkan di masa depan.'
     }
   ]

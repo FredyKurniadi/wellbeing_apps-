@@ -67,7 +67,7 @@ describe('booksService', () => {
       (b) => b.id === BUILTIN_START_TO_TARGET_BOOK.id
     );
     expect(startTargetBook?.title).toContain('From Start to Target');
-    expect(startTargetBook?.pages).toHaveLength(7);
+    expect(startTargetBook?.pages).toHaveLength(8);
     expect(startTargetBook?.tags).toContain('eksplorasi');
   });
 

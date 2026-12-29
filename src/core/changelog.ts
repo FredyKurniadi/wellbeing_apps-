@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.18';
+export const APP_VERSION = '1.10.19';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.19',
+    date: '2026-12-30',
+    title: 'Analogi Sederhana & Kutipan Kenneth O. Stanley di From Start to Target',
+    changes: [
+      'Menambahkan analogi sederhana (Ahli Matematika, Ahli Ekonomi, & Setengah-Setengah) mengenai urutan belajar, konteks global tim, konteks khas individu, serta masalah konteks di riset/proyek.',
+      'Menambahkan kutipan dari Kenneth Owen Stanley (Why Greatness Cannot Be Planned, 2015) beserta riwayat karier & kredibilitasnya (UCF, Geometric Intelligence / Uber AI Labs, OpenAI, Maven, Lila Sciences).'
+    ]
+  },
   {
     version: '1.10.18',
     date: '2026-12-30',
