@@ -522,15 +522,15 @@ export function SimpleMarkdown({ content, resolveImageSrc }: SimpleMarkdownProps
       continue;
     }
 
-    // Unordered list
-    if (/^[-*]\s+/.test(trimmed)) {
+    // Unordered list (-, *, atau bullet Unicode •, ●, ◦, ▪)
+    if (/^[-*•●◦▪]\s+/.test(trimmed)) {
       const items: string[] = [];
-      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*]\s+/, ''));
+      while (i < lines.length && /^[-*•●◦▪]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*•●◦▪]\s+/, ''));
         i++;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
+        <ul key={`ul-${i}`} className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {items.map((it, idx) => (
             <li key={idx}>{renderInline(it)}</li>
           ))}
@@ -547,7 +547,7 @@ export function SimpleMarkdown({ content, resolveImageSrc }: SimpleMarkdownProps
         i++;
       }
       blocks.push(
-        <ol key={`ol-${i}`} className="list-decimal space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
+        <ol key={`ol-${i}`} className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {items.map((it, idx) => (
             <li key={idx}>{renderInline(it)}</li>
           ))}
@@ -568,8 +568,9 @@ export function SimpleMarkdown({ content, resolveImageSrc }: SimpleMarkdownProps
       !lines[i].trim().startsWith('\\[') &&
       !lines[i].trim().startsWith('>') &&
       !/^[-*_]{3,}$/.test(lines[i].trim()) &&
-      !/^[-*]\s+/.test(lines[i].trim()) &&
+      !/^[-*•●◦▪]\s+/.test(lines[i].trim()) &&
       !/^\d+\.\s+/.test(lines[i].trim()) &&
+      !/^→\s+/.test(lines[i].trim()) &&
       !/^<details>/i.test(lines[i].trim()) &&
       !/^<a\s+id=["'][^"']+["']\s*><\/a>$/i.test(lines[i].trim()) &&
       !/^!\[[^\]]*\]\([^)]+\)$/.test(lines[i].trim()) &&

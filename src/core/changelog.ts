@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.17';
+export const APP_VERSION = '1.10.18';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.18',
+    date: '2026-12-30',
+    title: 'Perbaikan Render Bullet Unicode (•) & Jarak Antar Poin di Semua Bacaan',
+    changes: [
+      'Mengupgrade SimpleMarkdown agar baris berawalan bullet Unicode (•, ●, ◦, ▪) otomatis dirender sebagai daftar poin terpisah (<ul><li>) dengan jarak antar poin yang lega di seluruh buku dan modul belajar.'
+    ]
+  },
   {
     version: '1.10.17',
     date: '2026-12-30',

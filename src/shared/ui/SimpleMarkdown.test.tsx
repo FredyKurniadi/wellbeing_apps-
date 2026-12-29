@@ -42,4 +42,14 @@ describe('SimpleMarkdown', () => {
     expect(html).toContain('Kunci Jawaban');
     expect(html).toContain('data:image/png;base64,AA==');
   });
+
+  it('merender bullet Unicode (•) sebagai list terpisah <ul><li> dengan spasi rapi', () => {
+    const md = [
+      '• **Poin Pertama:** Penjelasan satu.',
+      '• **Poin Kedua:** Penjelasan dua.'
+    ].join('\n');
+    const html = renderToStaticMarkup(<SimpleMarkdown content={md} />);
+    expect(html).toContain('<ul');
+    expect(html.match(/<li>/g)).toHaveLength(2);
+  });
 });
