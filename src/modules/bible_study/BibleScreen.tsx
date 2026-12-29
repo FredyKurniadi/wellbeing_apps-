@@ -61,6 +61,7 @@ import {
   type ReadingGoal
 } from './bibleGuide';
 import {
+  CHURCH_TEACHING_CONTRAST,
   CREDIBLE_SOURCE_WARNING,
   GOSPEL_EVIDENCE_INTRO,
   GOSPEL_EVIDENCE_SECTIONS,
@@ -1995,6 +1996,15 @@ export function BibleScreen() {
                       )}
                     </article>
                   ))}
+
+                  <article className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 dark:border-indigo-900/50 dark:bg-indigo-950/25">
+                    <h3 className="text-xs font-extrabold text-indigo-800 dark:text-indigo-300">
+                      {CHURCH_TEACHING_CONTRAST.heading}
+                    </h3>
+                    <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                      {CHURCH_TEACHING_CONTRAST.body}
+                    </p>
+                  </article>
                 </div>
               </div>
             );

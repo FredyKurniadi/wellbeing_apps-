@@ -6,6 +6,7 @@ import {
 } from '@shared/categories/categoryService';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
 import {
+  CHURCH_TEACHING_CONTRAST,
   CREDIBLE_SOURCE_WARNING,
   GOSPEL_EVIDENCE_INTRO,
   GOSPEL_EVIDENCE_SECTIONS,
@@ -272,7 +273,12 @@ export const BUILTIN_GOSPEL_EVIDENCE_BOOK: BookItem = {
       footer: sec.references?.length
         ? `Sumber: ${sec.references.join(' | ')}`
         : undefined
-    }))
+    })),
+    {
+      pageNumber: GOSPEL_EVIDENCE_SECTIONS.length + 3,
+      title: CHURCH_TEACHING_CONTRAST.heading,
+      content: CHURCH_TEACHING_CONTRAST.body
+    }
   ]
 };
 
@@ -314,7 +320,12 @@ export const BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK: BookItem = {
       footer: sec.references?.length
         ? `Sumber: ${sec.references.join(' | ')}`
         : undefined
-    }))
+    })),
+    {
+      pageNumber: QURAN_GOSPEL_COMPARISON_SECTIONS.length + 3,
+      title: CHURCH_TEACHING_CONTRAST.heading,
+      content: CHURCH_TEACHING_CONTRAST.body
+    }
   ]
 };
 

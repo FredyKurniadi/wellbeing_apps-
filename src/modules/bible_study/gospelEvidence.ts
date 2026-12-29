@@ -10,8 +10,9 @@ export const GOSPEL_EVIDENCE_TITLE =
 export const CREDIBLE_SOURCE_WARNING: EvidenceSection = {
   heading: 'Peringatan Penting: Penulisan AI, Standar Sumber Kredibel, & Cara Bertanya yang Benar',
   body:
-    'Penafian Penulis & Kepenulisan AI:\n' +
+    'Penafian Penulis, GRII, & Kepenulisan AI:\n' +
     '• Seluruh teks kajian di bagian Argumen & Bukti ini disusun menggunakan bantuan AI berdasarkan rancangan pembuat aplikasi—BUKAN dibuat oleh GRII dan BUKAN pula pernyataan resmi dari gereja atau denominasi mana pun.\n' +
+    '• Per tanggal 29 Desember 2026, sepanjang pengetahuan pembuat aplikasi (dan penelusuran katalog PLK Momentum), GRII belum pernah menerbitkan buku yang isinya membahas atau membandingkan Al-Quran secara khusus seperti tulisan perbandingan di aplikasi ini.\n' +
     '• Penafian ini dicantumkan agar tidak menimbulkan kesalahpahaman atau pelemparan tanggung jawab kepada gereja mana pun apabila terdapat kekeliruan penulisan.\n\n' +
     'Sebelum menerima isi bacaan apa pun—termasuk tulisan di aplikasi ini—pembaca diperingatkan untuk menguji sumbernya secara mandiri:\n\n' +
     '1. Standar Menilai Kredibilitas Sumber:\n' +
@@ -27,6 +28,21 @@ export const CREDIBLE_SOURCE_WARNING: EvidenceSection = {
   references: [
     'Prinsip Kritik Sumber Sejarah (External & Internal Criticism) dalam Historiografi Modern'
   ]
+};
+
+export const CHURCH_TEACHING_CONTRAST: EvidenceSection = {
+  heading: 'Kontras Ajaran: Mengapa Beberapa Gereja Tidak Mengajarkan Hal yang Sama?',
+  body:
+    'Pembaca perlu menyadari bahwa tidak semua gereja mengajarkan pendekatan yang sama dengan tulisan di aplikasi ini. Berikut kontras nyata antar-pandangan di kalangan gereja agar pembaca dapat menimbang secara objektif:\n\n' +
+    '1. Otoritas Alkitab vs. Tradisi Gereja / Pemimpin Mutlak:\n' +
+    '• Sebagian gereja historis menempatkan Tradisi Suci dan keputusan pimpinan/konsili gereja sejajar sebagai penafsir resmi yang mengikat; sedangkan di sebagian kelompok otoriter/kultus, jemaat dilarang mempertanyakan perkataan pemimpin.\n' +
+    '• Kontras dengan bacaan ini: Penulis berpegang bahwa Alkitab adalah standar kebenaran tertinggi, pemimpin gereja mana pun bisa salah, dan jemaat justru diperintahkan menguji segala sesuatu dengan Kitab Suci (1 Tes. 5:21; Kis. 17:11).\n\n' +
+    '2. Kebangkitan sebagai Fakta Sejarah vs. Sekadar Simbol:\n' +
+    '• Sebagian gereja liberal modern menafsirkan mukjizat dan kebangkitan Yesus secara metaforis/simbolis serta menganggap semua jalan kepercayaan sama saja.\n' +
+    '• Kontras dengan bacaan ini: Kebangkitan Yesus dipandang sebagai peristiwa sejarah nyata yang menjadi penentu sah atau sia-sianya iman Kristen (1 Kor. 15:14), sambil tetap menghormati sesama manusia secara bermartabat.\n\n' +
+    '3. Kesiapan Menanggung Salib vs. Teologi Kemakmuran & Kenyamanan:\n' +
+    '• Sebagian gereja menekankan bahwa iman identik dengan kelimpahan materi, kenyamanan, dan bebas penderitaan (theology of glory), atau memilih diam agar aman secara sosial/politik.\n' +
+    '• Kontras dengan bacaan ini: Jalan mengikut Kristus tidak selalu mudah (seperti para martir abad pertama), namun pemberita Injil yang benar dipanggil untuk tetap teguh memberitakan kebenaran tanpa takut karena Tuhan sendiri menjaga firman-Nya (2 Tim. 2:9).'
 };
 
 export const GOSPEL_EVIDENCE_INTRO =

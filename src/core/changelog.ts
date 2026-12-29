@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.17';
+export const APP_VERSION = '1.6.18';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.18',
+    date: '2026-12-29',
+    title: 'Klarifikasi Katalog GRII (Per 29 Des 2026) & Kontras Ajaran Beberapa Gereja',
+    changes: [
+      'Tab Argumen & Bukti (Baca Alkitab) & Perpustakaan Buku: Menambahkan keterangan eksplisit bahwa per tanggal 29 Desember 2026 (sepengetahuan pembuat aplikasi), GRII belum pernah menerbitkan buku yang membahas perbandingan Al-Quran seperti tulisan ini.',
+      'Menambahkan bagian "Kontras Ajaran: Mengapa Beberapa Gereja Tidak Mengajarkan Hal yang Sama?" yang memperlihatkan kontras antara otoritas Alkitab vs. tradisi mutlak/otoriter, kebangkitan historis vs. simbolik, serta kesiapan menanggung salib vs. teologi kemakmuran.'
+    ]
+  },
   {
     version: '1.6.17',
     date: '2026-12-29',
