@@ -51,8 +51,21 @@ export const GEMINI_SESSION_RULES: Array<{
   }
 ];
 
-export function selectDeterministicGeminiModel(tier: GeminiTaskTier = 'standard'): string {
-  // Gunakan gemini-3.5-flash-lite sesuai ketentuan terbaru Google AI Studio untuk pengguna baru
+export const GEMINI_WORKING_MODEL_KEY = 'gemini_working_model_v1';
+
+const FALLBACK_MODEL_CANDIDATES = [
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash'
+];
+
+export function selectDeterministicGeminiModel(
+  tier: GeminiTaskTier = 'standard',
+  storage: StorageAdapter = defaultStorage
+): string {
+  const cached = storage.getItem<string>(GEMINI_WORKING_MODEL_KEY, '');
+  if (cached && cached.trim()) return cached.trim();
   return tier === 'lite' ? 'gemini-3.5-flash-lite' : 'gemini-3.5-flash-lite';
 }
 
@@ -66,7 +79,7 @@ export function getGeminiConfig(
   const core = loadSharedProfileState(storage).core;
   return {
     apiKey: core?.geminiApiKey?.trim() ?? '',
-    model: selectDeterministicGeminiModel(tier)
+    model: selectDeterministicGeminiModel(tier, storage)
   };
 }
 
@@ -190,6 +203,84 @@ async function postGeminiWithModel(
   }
 }
 
+/**
+ * Memilih daftar model Gemini yang mendukung `generateContent` dari respons `/v1beta/models`,
+ * diurutkan dari yang paling cocok (flash-lite / flash versi terbaru, menghindari model non-teks).
+ */
+export function pickAvailableGeminiModels(modelsPayload: Record<string, unknown>): string[] {
+  const rawModels = Array.isArray(modelsPayload.models) ? modelsPayload.models : [];
+  const validNames: string[] = [];
+
+  for (const item of rawModels) {
+    if (!item || typeof item !== 'object') continue;
+    const m = item as Record<string, unknown>;
+    const rawName = typeof m.name === 'string' ? m.name : '';
+    const methods = Array.isArray(m.supportedGenerationMethods)
+      ? m.supportedGenerationMethods
+      : [];
+    if (!methods.includes('generateContent')) continue;
+
+    const shortName = rawName.replace(/^models\//, '').trim();
+    if (!shortName) continue;
+    const lower = shortName.toLowerCase();
+    // Skip model khusus non-teks/embedding/tts/image/video
+    if (
+      !lower.includes('gemini') ||
+      lower.includes('embedding') ||
+      lower.includes('imagen') ||
+      lower.includes('veo') ||
+      lower.includes('tts') ||
+      lower.includes('audio') ||
+      lower.includes('robotics') ||
+      lower.includes('computer-use')
+    ) {
+      continue;
+    }
+    validNames.push(shortName);
+  }
+
+  // Prioritaskan flash-lite / flash terbaru
+  const score = (name: string): number => {
+    const l = name.toLowerCase();
+    let s = 0;
+    if (l.includes('flash-lite')) s += 40;
+    else if (l.includes('flash')) s += 30;
+    else if (l.includes('pro')) s += 10;
+    if (l.includes('3.5')) s += 35;
+    else if (l.includes('3.0') || l.includes('3-')) s += 30;
+    else if (l.includes('2.5')) s += 25;
+    else if (l.includes('2.0')) s += 15;
+    if (l.includes('exp') || l.includes('preview')) s -= 5;
+    return s;
+  };
+
+  return Array.from(new Set(validNames)).sort((a, b) => score(b) - score(a));
+}
+
+async function fetchLiveAvailableGeminiModels(apiKey: string): Promise<string[]> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(
+    apiKey
+  )}`;
+  try {
+    let data: Record<string, unknown>;
+    if (Capacitor.isNativePlatform()) {
+      const res = await CapacitorHttp.get({ url });
+      if (res.status < 200 || res.status >= 300) return [];
+      data =
+        typeof res.data === 'string'
+          ? (JSON.parse(res.data) as Record<string, unknown>)
+          : ((res.data ?? {}) as Record<string, unknown>);
+    } else {
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      data = (await res.json()) as Record<string, unknown>;
+    }
+    return pickAvailableGeminiModels(data);
+  } catch {
+    return [];
+  }
+}
+
 async function postGeminiTurns(
   turns: GeminiTurn[],
   storage: StorageAdapter = defaultStorage,
@@ -210,15 +301,31 @@ async function postGeminiTurns(
   }
 
   const first = await postGeminiWithModel(turns, apiKey, model);
-  // Fallback deterministik jika kena rate limit (429) atau model deprecated (404/400)
-  if (
-    !first.ok &&
-    (first.status === 429 || first.status === 404 || first.status === 400) &&
-    model !== 'gemini-2.5-flash-lite'
-  ) {
-    const second = await postGeminiWithModel(turns, apiKey, 'gemini-2.5-flash-lite');
-    if (second.ok) return second;
+  if (first.ok) return first;
+
+  // Jika gagal karena model tidak tersedia / deprecated / rate-limit (400/403/404/429),
+  // cari otomatis model yang tersedia dari daftar resmi API lalu simpan model yang berhasil.
+  const isModelOrQuotaError =
+    first.status === 400 ||
+    first.status === 403 ||
+    first.status === 404 ||
+    first.status === 429;
+
+  if (isModelOrQuotaError) {
+    const liveModels = await fetchLiveAvailableGeminiModels(apiKey);
+    const tryQueue = Array.from(
+      new Set([...liveModels, ...FALLBACK_MODEL_CANDIDATES])
+    ).filter((m) => m !== model);
+
+    for (const candidate of tryQueue.slice(0, 4)) {
+      const retry = await postGeminiWithModel(turns, apiKey, candidate);
+      if (retry.ok) {
+        storage.setItem(GEMINI_WORKING_MODEL_KEY, candidate);
+        return retry;
+      }
+    }
   }
+
   return first;
 }
 

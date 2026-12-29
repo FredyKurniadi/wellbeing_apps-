@@ -6,7 +6,8 @@ import {
   callGeminiStateless,
   extractGeminiResponseText,
   GEMINI_SESSION_RULES,
-  hasGeminiApiKey
+  hasGeminiApiKey,
+  pickAvailableGeminiModels
 } from './geminiClient';
 
 describe('geminiClient', () => {
@@ -51,5 +52,18 @@ describe('geminiClient', () => {
       candidates: [{ content: { parts: [{ text: 'Hasil ' }, { text: 'Gemini' }] } }]
     });
     expect(extracted).toBe('Hasil Gemini');
+  });
+
+  it('memilih model teks terbaik yang mendukung generateContent dari daftar /v1beta/models', () => {
+    const picked = pickAvailableGeminiModels({
+      models: [
+        { name: 'models/embedding-001', supportedGenerationMethods: ['embedContent'] },
+        { name: 'models/gemini-2.0-flash', supportedGenerationMethods: ['generateContent'] },
+        { name: 'models/gemini-3.5-flash-lite', supportedGenerationMethods: ['generateContent'] },
+        { name: 'models/gemini-2.5-pro', supportedGenerationMethods: ['generateContent'] }
+      ]
+    });
+    expect(picked[0]).toBe('gemini-3.5-flash-lite');
+    expect(picked).not.toContain('embedding-001');
   });
 });
