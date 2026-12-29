@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Coffee, ExternalLink, Play, PlaySquare, WifiOff } from 'lucide-react';
 import { BottomSheet } from '@shared/ui/BottomSheet';
+import { InviteButton } from './InviteButton';
 
 interface TutorialEntry {
   id: string;
@@ -161,6 +162,9 @@ export function SupportAndTutorialsModal({
             </p>
           )}
         </section>
+
+        {/* Ajak Orang Lain Bergabung */}
+        <InviteButton variant="card" />
       </div>
     </BottomSheet>
   );

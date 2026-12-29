@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.3';
+export const APP_VERSION = '1.10.4';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.4',
+    date: '2026-12-30',
+    title: 'Tombol Salin Link Ajak Bergabung',
+    changes: [
+      'Menambahkan tombol "Salin Link Ajak Bergabung" di Pengaturan Aplikasi (Beranda) dan modal Video & Donasi untuk membagikan tautan resmi aplikasi dengan cepat.',
+      'Mendukung salin 1-klik ke clipboard serta tombol Share bawaan HP (jika didukung browser/perangkat) tanpa mengekspos tautan video unlisted.'
+    ]
+  },
   {
     version: '1.10.3',
     date: '2026-12-30',

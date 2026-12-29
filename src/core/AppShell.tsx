@@ -46,6 +46,7 @@ import {
   type InboxState
 } from '@core/inboxService';
 import { SupportAndTutorialsModal } from '@core/SupportAndTutorialsModal';
+import { InviteButton } from '@core/InviteButton';
 import { TutorialOverlay } from '@core/TutorialOverlay';
 import { computeBibleDebtAndPoints, loadBibleState } from '@modules/bible_study/bibleService';
 import { isEveningReminderDue, loadMistakeTrackerState } from '@modules/mistake_tracker/mistakeTrackerService';
@@ -1069,6 +1070,7 @@ function HubView({
                 : 'Kotak Saran & Akun Akses Khusus'}
             </span>
           </button>
+          <InviteButton variant="tile" />
         </div>
         <div className="flex items-center justify-center gap-1.5 pt-1 text-[10px] text-slate-500">
           <PlaySquare className="h-3.5 w-3.5 text-rose-500" />
