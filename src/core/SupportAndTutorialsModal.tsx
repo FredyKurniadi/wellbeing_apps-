@@ -122,7 +122,7 @@ export function SupportAndTutorialsModal({
         <section className="space-y-1.5 rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5 dark:border-sky-900/50 dark:bg-sky-950/20">
           <div className="flex items-center gap-1.5 font-extrabold text-sky-900 dark:text-sky-200">
             <Smartphone className="h-4 w-4" />
-            <span>Cara Install &amp; Update di HP (PWA Vercel)</span>
+            <span>Cara Install di HP (PWA Vercel)</span>
           </div>
           <ol className="list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-slate-700 dark:text-slate-200">
             <li>Buka alamat web Vercel aplikasi ini di Chrome HP Android.</li>
@@ -134,11 +134,10 @@ export function SupportAndTutorialsModal({
               Jika sebelumnya memakai localhost/APK lama, export backup JSON dari
               aplikasi lama lalu import ke PWA Vercel.
             </li>
-            <li>
-              Untuk pembaruan berikutnya, cukup buka aplikasi saat ada internet—update
-              terunduh otomatis tanpa perlu export/import ulang.
-            </li>
           </ol>
+          <p className="rounded-lg bg-white/70 px-2.5 py-1.5 text-[11px] font-semibold text-sky-900 dark:bg-slate-900/60 dark:text-sky-200">
+            Update dilakukan otomatis saat ada koneksi internet.
+          </p>
         </section>
 
         {/* Donasi Sukarela */}

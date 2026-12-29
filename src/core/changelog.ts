@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.7.0';
+export const APP_VERSION = '1.7.1';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.7.1',
+    date: '2026-12-29',
+    title: 'Penyederhanaan Info Update Otomatis di Modal Video & Donasi',
+    changes: [
+      'Menyederhanakan bagian Cara Install di HP pada modal Video Tutorial & Donasi (cukup menampilkan panduan install PWA dan keterangan bahwa update dilakukan otomatis).'
+    ]
+  },
   {
     version: '1.7.0',
     date: '2026-12-29',
