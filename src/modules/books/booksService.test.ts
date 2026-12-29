@@ -16,10 +16,11 @@ describe('booksService', () => {
     const book = state.items.find((b) => b.id === BUILTIN_EVANGELISM_BOOK.id);
     expect(book).toBeDefined();
     expect(book?.title).toBe('BAGAIMANAKAN NASIBKU?');
-    expect(book?.pages).toHaveLength(10);
+    expect(book?.pages).toHaveLength(11);
     expect(book?.pages[0].title).toBe('RENCANA ALLAH');
     expect(book?.pages[6].header).toBe('Berikut ini sebuah saran doa:');
     expect(book?.pages[9].footer).toContain('Tuhan memberkati Saudara.');
+    expect(book?.pages[10].content).toContain('Pusat Literatur Kristen Momentum');
   });
 
   it('menambah kategori & buku baru serta melindungi kategori yang masih berisi buku', () => {

@@ -109,6 +109,15 @@ export const BUILTIN_EVANGELISM_BOOK: BookItem = {
         '4. Berbakti bersama orang percaya lainnya di dalam gereja.',
       footer:
         'Jika isi buku ini Saudara rasakan manfaatnya, maukah Saudara memberikannya kepada orang lain lagi? Tuhan memberkati Saudara.'
+    },
+    {
+      pageNumber: 11,
+      title: 'KREDIT PENERBIT',
+      content:
+        'Traktat ini diterbitkan oleh Pusat Literatur Kristen Momentum\n' +
+        'FINE BOOK SELECTION\n' +
+        'PENGINJILAN\n' +
+        '11600009'
     }
   ]
 };
@@ -133,7 +142,9 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
       saved.categories.length > 0 ? saved.categories : [...DEFAULT_BOOKS_CATEGORIES],
     items: Array.isArray(saved.items)
       ? hasBuiltin
-        ? saved.items
+        ? saved.items.map((b) =>
+            b.id === BUILTIN_EVANGELISM_BOOK.id ? BUILTIN_EVANGELISM_BOOK : b
+          )
         : [BUILTIN_EVANGELISM_BOOK, ...saved.items]
       : [BUILTIN_EVANGELISM_BOOK]
   };
