@@ -136,4 +136,20 @@ describe('storageAdapter', () => {
     expect(Array.isArray(books.categories)).toBe(true);
     expect(Array.isArray(books.items)).toBe(true);
   });
+
+  it('memigrasikan backup v11 ke v12 (tags pada books_v1) dengan aman', () => {
+    const v11Backup = JSON.stringify({
+      version: 11,
+      data: {
+        books_v1: {
+          categories: [],
+          items: [{ id: 'b1', title: 'Buku Uji' }]
+        }
+      }
+    });
+    const storage = new MemoryStorageAdapter();
+    importAllAppData(v11Backup, storage);
+    const books = storage.getItem<{ items?: Array<{ tags?: unknown[] }> }>('books_v1', {});
+    expect(Array.isArray(books.items?.[0]?.tags)).toBe(true);
+  });
 });

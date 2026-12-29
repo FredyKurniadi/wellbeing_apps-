@@ -21,6 +21,7 @@ import {
 import { addCategory, type Category } from '@shared/categories/categoryService';
 import { formatDisplayDate, getTodayIsoDate } from '@shared/date/dateUtils';
 import { BottomSheet } from '@shared/ui/BottomSheet';
+import { ChristianReadingDisclaimer } from '@shared/ui/ChristianReadingDisclaimer';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { FilterChips, type FilterChipOption } from '@shared/ui/FilterChips';
@@ -424,6 +425,8 @@ export function PlannerScreen() {
               {BUILTIN_TIME_TRACT_BOOK.author}
             </p>
           </div>
+
+          <ChristianReadingDisclaimer sourceLabel="GRII / STEMI (Stephen Tong Evangelistic Ministries International)" />
 
           <div className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
             {BUILTIN_TIME_TRACT_BOOK.pages[0]?.content}

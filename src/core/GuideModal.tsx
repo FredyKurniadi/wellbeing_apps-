@@ -295,6 +295,12 @@ function BibleGuide() {
           singkat beserta link sumber.
         </li>
         <li>
+          <strong>Tab Argumen &amp; Bukti (Draft):</strong> Berada setelah tab{' '}
+          <em>Panduan</em> untuk menampung kajian bukti historis, arkeologi, manuskrip, dan
+          apologetika kebenaran Alkitab (status saat ini: belum selesai; setiap penambahan konten
+          wajib mencantumkan sumber yang kredibel).
+        </li>
+        <li>
           <strong>Tab Progres (Target, Hutang, &amp; Point):</strong> Atur jam baca harian dan
           target (pasal/perikop). Kekurangan harian tercatat sebagai <strong>Hutang</strong>;
           membaca melebihi target tidak mengurangi hutang, melainkan menjadi <strong>Point</strong>{' '}
@@ -670,7 +676,13 @@ function BooksGuide() {
       <ul className="list-disc space-y-1.5 pl-4">
         <li>
           Tampilan awal menampilkan daftar <strong>Judul Buku</strong> per kategori (termasuk
-          buku bawaan <strong>BAGAIMANAKAN NASIBKU?</strong> di kategori Penginjilan &amp; Iman).
+          buku bawaan <strong>BAGAIMANAKAN NASIBKU?</strong>, <strong>APA ITU WAKTU?</strong>,
+          dan <strong>Siapa Bilang Saya Orang Berdosa?</strong>).
+        </li>
+        <li>
+          Gunakan kolom pencarian atau chip <strong>Tag</strong> untuk mencari buku berdasarkan{' '}
+          <strong>kategori, judul, tag, atau isi</strong>. Saat menambah buku baru, tag dibuat
+          otomatis jika dikosongkan.
         </li>
         <li>
           Ketuk judul buku untuk membuka isinya halaman demi halaman lengkap dengan tombol{' '}
@@ -694,6 +706,12 @@ function MistakeTrackerGuide() {
         <span>Cara Pakai Tracker Kesalahan / Dosa</span>
       </div>
       <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          <strong>Tab Bacaan Dosa:</strong> Menampilkan traktat{' '}
+          <strong>Siapa Bilang Saya Orang Berdosa?</strong> (STEMI / GRII — Pdt. Dr. Stephen Tong)
+          lengkap dengan ajakan doa sebelum membaca, tautan sumber GRII, catatan netralitas &amp;
+          standar Alkitab, serta tombol menuju <em>Argumen &amp; Bukti Alkitab</em>.
+        </li>
         <li>
           <strong>Tab Catat:</strong> Ketuk <strong>+</strong> / <strong>-</strong> kapan pun
           dalam sehari untuk menghitung berapa kali suatu kesalahan/dosa terulang. Ketuk{' '}

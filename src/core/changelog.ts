@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.11';
+export const APP_VERSION = '1.6.12';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.12',
+    date: '2026-12-29',
+    title: 'Bacaan Tracker Dosa, Penafian Sumber GRII & Standar Alkitab, Tab Argumen & Bukti, & Tag Buku',
+    changes: [
+      'Tracker Kesalahan / Dosa: Menambahkan tab pertama "Bacaan Dosa" berisi "Siapa Bilang Saya Orang Berdosa?" (Khotbah Pdt. Dr. Stephen Tong / STEMI), sekaligus menyimpannya ke Perpustakaan Buku.',
+      'Menambahkan komponen pengantar bacaan rohani (ChristianReadingDisclaimer) pada bacaan GRII/STEMI: ajakan berdoa meminta pimpinan Roh Kudus, link website grii.org & stemi.id yang dapat diklik, catatan netralitas gereja & standar kebenaran ALKITAB, serta tombol menuju tab Argumen & Bukti Alkitab.',
+      'Baca Alkitab: Menambahkan tab "Argumen & Bukti" setelah tab Panduan (berstatus Belum Selesai / Draft dengan pengingat sumber kredibel).',
+      'Perpustakaan Buku: Menambahkan sistem Tag otomatis & filter pencarian berdasarkan kategori, judul, tag, atau isi, serta migrasi backup v11 → v12.'
+    ]
+  },
   {
     version: '1.6.11',
     date: '2026-12-29',

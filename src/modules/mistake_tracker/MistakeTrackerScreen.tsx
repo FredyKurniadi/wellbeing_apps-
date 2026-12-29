@@ -15,9 +15,11 @@ import {
 } from 'lucide-react';
 import { getTodayIsoDate } from '@shared/date/dateUtils';
 import { BottomSheet } from '@shared/ui/BottomSheet';
+import { ChristianReadingDisclaimer } from '@shared/ui/ChristianReadingDisclaimer';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
+import { BUILTIN_SINNER_TRACT_BOOK } from '@modules/books/booksService';
 import {
   addMistakeDefinition,
   computeMistakeStats,
@@ -35,13 +37,13 @@ import {
 } from './mistakeTrackerService';
 import type { MistakeDefinition, MistakeTrackerState } from './types';
 
-type TrackerTab = 'log' | 'stats' | 'settings';
+type TrackerTab = 'tract' | 'log' | 'stats' | 'settings';
 
 export function MistakeTrackerScreen() {
   const [state, setState] = useState<MistakeTrackerState>(() =>
     loadMistakeTrackerState()
   );
-  const [activeTab, setActiveTab] = useState<TrackerTab>('log');
+  const [activeTab, setActiveTab] = useState<TrackerTab>('tract');
   const [selectedDate, setSelectedDate] = useState(() => getTodayIsoDate());
   const [toast, setToast] = useState<string | null>(null);
 
@@ -103,9 +105,9 @@ export function MistakeTrackerScreen() {
         setNoteTargetId(null);
         return;
       }
-      if (cur.activeTab !== 'log') {
+      if (cur.activeTab !== 'tract') {
         ev.preventDefault();
-        setActiveTab('log');
+        setActiveTab('tract');
       }
     };
     window.addEventListener('wellbeing:back', onBack);
@@ -217,11 +219,22 @@ export function MistakeTrackerScreen() {
       )}
 
       {/* Sub-navigation */}
-      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+      <div className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+        <button
+          type="button"
+          onClick={() => setActiveTab('tract')}
+          className={`min-h-[40px] rounded-xl px-1 text-[10px] font-bold transition-colors ${
+            activeTab === 'tract'
+              ? 'bg-white text-rose-700 shadow-sm dark:bg-slate-900 dark:text-rose-400'
+              : 'text-slate-600 dark:text-slate-300'
+          }`}
+        >
+          Bacaan Dosa
+        </button>
         <button
           type="button"
           onClick={() => setActiveTab('log')}
-          className={`min-h-[40px] rounded-xl text-[11px] font-bold transition-colors ${
+          className={`min-h-[40px] rounded-xl px-1 text-[10px] font-bold transition-colors ${
             activeTab === 'log'
               ? 'bg-white text-rose-700 shadow-sm dark:bg-slate-900 dark:text-rose-400'
               : 'text-slate-600 dark:text-slate-300'
@@ -232,7 +245,7 @@ export function MistakeTrackerScreen() {
         <button
           type="button"
           onClick={() => setActiveTab('stats')}
-          className={`min-h-[40px] rounded-xl text-[11px] font-bold transition-colors ${
+          className={`min-h-[40px] rounded-xl px-1 text-[10px] font-bold transition-colors ${
             activeTab === 'stats'
               ? 'bg-white text-rose-700 shadow-sm dark:bg-slate-900 dark:text-rose-400'
               : 'text-slate-600 dark:text-slate-300'
@@ -243,17 +256,60 @@ export function MistakeTrackerScreen() {
         <button
           type="button"
           onClick={() => setActiveTab('settings')}
-          className={`min-h-[40px] rounded-xl text-[11px] font-bold transition-colors ${
+          className={`min-h-[40px] rounded-xl px-1 text-[10px] font-bold transition-colors ${
             activeTab === 'settings'
               ? 'bg-white text-rose-700 shadow-sm dark:bg-slate-900 dark:text-rose-400'
               : 'text-slate-600 dark:text-slate-300'
           }`}
         >
-          Pengingat &amp; Pilihan
+          Pengingat
         </button>
       </div>
 
-      {/* TAB 1: CATAT HARIAN */}
+      {/* TAB 1: BACAAN "SIAPA BILANG SAYA ORANG BERDOSA?" */}
+      {activeTab === 'tract' && (
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-2">
+              <span className="rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                STEMI
+              </span>
+              <span className="text-[10px] font-semibold text-slate-500">
+                Bacaan Pengantar Tracker Dosa
+              </span>
+            </div>
+            <h2 className="mt-1.5 text-base font-extrabold text-slate-900 dark:text-white">
+              {BUILTIN_SINNER_TRACT_BOOK.title}
+            </h2>
+            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              {BUILTIN_SINNER_TRACT_BOOK.author}
+            </p>
+          </div>
+
+          <ChristianReadingDisclaimer sourceLabel="GRII / STEMI (Khotbah Pdt. Dr. Stephen Tong)" />
+
+          <div className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+            {BUILTIN_SINNER_TRACT_BOOK.pages[0]?.content}
+          </div>
+
+          {BUILTIN_SINNER_TRACT_BOOK.pages[0]?.footer && (
+            <p className="rounded-xl bg-slate-50 p-2.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800/70 dark:text-slate-300">
+              {BUILTIN_SINNER_TRACT_BOOK.pages[0].footer}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('log')}
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-rose-600 text-xs font-bold text-white active:bg-rose-700"
+          >
+            <ShieldAlert className="h-4 w-4" />
+            <span>Mulai Catat &amp; Evaluasi Hari Ini &rarr;</span>
+          </button>
+        </section>
+      )}
+
+      {/* TAB 2: CATAT HARIAN */}
       {activeTab === 'log' && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">

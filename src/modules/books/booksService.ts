@@ -18,7 +18,8 @@ export const BUILTIN_EVANGELISM_BOOK: BookItem = {
   id: 'book_bagaimanakan_nasibku',
   title: 'BAGAIMANAKAN NASIBKU?',
   categoryId: 'bkat_penginjilan',
-  author: 'Traktat Penginjilan',
+  author: 'Traktat Penginjilan · GRII / Pusat Literatur Kristen Momentum',
+  tags: ['penginjilan', 'keselamatan', 'iman', 'doa', 'anugerah', 'grii', 'momentum'],
   isBuiltIn: true,
   createdAt: '2026-12-29T00:00:00.000Z',
   updatedAt: '2026-12-29T00:00:00.000Z',
@@ -126,7 +127,8 @@ export const BUILTIN_TIME_TRACT_BOOK: BookItem = {
   id: 'book_apa_itu_waktu',
   title: 'APA ITU WAKTU?',
   categoryId: 'bkat_penginjilan',
-  author: 'STEPHEN TONG EVANGELISTIC MINISTRIES INTERNATIONAL (STEMI)',
+  author: 'STEPHEN TONG EVANGELISTIC MINISTRIES INTERNATIONAL (STEMI) · GRII',
+  tags: ['waktu', 'stemi', 'grii', 'stephen tong', 'bijaksana', 'jadwal', 'kesempatan'],
   isBuiltIn: true,
   createdAt: '2026-12-29T00:00:00.000Z',
   updatedAt: '2026-12-29T00:00:00.000Z',
@@ -160,10 +162,64 @@ export const BUILTIN_TIME_TRACT_BOOK: BookItem = {
   ]
 };
 
+export const BUILTIN_SINNER_TRACT_BOOK: BookItem = {
+  id: 'book_siapa_bilang_orang_berdosa',
+  title: 'Siapa Bilang Saya Orang Berdosa?',
+  categoryId: 'bkat_penginjilan',
+  author: 'Khotbah Pdt. Dr. Stephen Tong (terjemahan) · STEMI · GRII',
+  tags: [
+    'dosa',
+    'natur berdosa',
+    'pertobatan',
+    'pengampunan',
+    'kehendak bebas',
+    'stemi',
+    'grii',
+    'stephen tong'
+  ],
+  isBuiltIn: true,
+  createdAt: '2026-12-29T00:00:00.000Z',
+  updatedAt: '2026-12-29T00:00:00.000Z',
+  pages: [
+    {
+      pageNumber: 1,
+      header: 'STEMI • STEPHEN TONG EVANGELISTIC MINISTRIES INTERNATIONAL',
+      title: 'Siapa Bilang Saya Orang Berdosa?',
+      content:
+        '"Semua orang telah menyeleweng, mereka semua tidak berguna, tidak ada yang berbuat baik, seorangpun tidak" (Roma 3:12)\n\n' +
+        'Saudara, jika ada orang yang bertanya padamu, "Apakah engkau orang baik?" Mungkin engkau akan menjawab dengan spontan, "Saya tidak mencuri, apalagi merampok. Tentu saya orang baik!"\n\n' +
+        'Hanya karena kita tidak mencuri, apakah itu berarti kita tidak serakah?\n' +
+        'Mungkin kita tidak merampok, namun apakah itu berarti kita tidak egois?\n' +
+        'Mungkin kita tidak membunuh, apakah itu berarti kita juga tidak membenci?\n\n' +
+        'Ketika engkau bertanya pada dirimu,\n' +
+        '"Apakah saya orang baik?"\n\n' +
+        'Betapa pun tidak relanya engkau, di dalam sudut hatimu yang paling dalam engkau harus mengaku bahwa sekali pun dirimu tidak pernah melanggar peraturan atau melakukan kejahatan yang besar berdasarkan standar manusia, setiap dari kita sungguh memiliki benih keberdosaan. Oleh sebab itu, ketika kita bertanya, "Apakah ada orang baik?" maka jawabannya adalah seperti kata pepatah, "Orang baik hanya ada dua macam. Yang pertama, baru saja meninggal. Yang kedua, masih belum lahir."\n\n' +
+        'Natur berdosa berbeda dengan perbuatan dosa. Natur berdosa menghasilkan dosa.\n\n' +
+        'Semua manusia berdosa di hadapan Allah karena telah mewarisi natur berdosa dari nenek moyang mereka, yaitu Adam. Oleh sebab itu, Kekristenan lebih menekankan motivasi di balik perbuatan (sebab) dan bukan ekspresi perbuatan itu sendiri (akibat).\n\n' +
+        'Apakah manusia dihakimi karena natur berdosa atau karena perbuatan dosanya? Alkitab memberitahukan kepada kita, "Setiap orang akan menerima balasan sesuai dengan perbuatannya masing-masing. Entah itu perbuatan baik mau pun perbuatan jahat." Alkitab tidak mengatakan, "Manusia dihakimi karena manusia adalah keturunan Adam." Alkitab juga mengatakan, "Manusia dinyatakan berdosa karena apa yang dilakukannya layak untuk dihakimi dan karena Allah kita adalah adil adanya." Anak kecil mau pun bayi yang telah meninggal sebelum mengerti apa-apa, apakah Allah akan menghakimi mereka? Walau pun Allah adalah adil namun Ia juga penuh kasih dan belas kasihan. Dia tidak akan menghakimi mereka. Bahkan mungkin sekali Allah akan memberikan kepada mereka anugerah pengampunan dosa.\n\n' +
+        'Manusia diciptakan oleh Allah. Tetapi kita tidak dapat berkata bahwa Allah menciptakan manusia berdosa. Bukan Allah yang menciptakan manusia berdosa. Sebaliknya, Allah mengasihi manusia sehingga Dia memberikan kehendak bebas kepada manusia. Apakah bebas itu baik? Ada sisi positif dan negatifnya. Dengan adanya kebebasan maka manusia dapat membuat pilihan. Manusia dapat memilih apa yang bermoral dan apa yang baik sehingga dunia menjadi penuh warna dan menarik.\n\n' +
+        'Dengan adanya kebebasan, manusia dapat memiliki kesempatan untuk menikmati kebahagiaan. Jika Allah tidak memberikan kebebasan kepada manusia maka setiap manusia akan memiliki pilihan yang sama, melakukan perbuatan yang sama, memiliki logika dan cara berpikir yang sama. Jika demikian, bukankah manusia telah menjadi sekumpulan robot?\n\n' +
+        'Setiap hal pastilah memiliki dua sisi. Kebebasan juga akan membawa bahaya yang melewati batas sehingga memungkinkan timbulnya berbagai perbuatan dosa.\n\n' +
+        'Ketika manusia menikmati kebebasan, manusia juga harus mengendalikan diri supaya ia tidak menjadi brutal. Ketika manusia menikmati berkat dari Tuhan maka ada tanggung jawab yang melekat padanya. Ini adalah pengertian yang tidak boleh dilupakan oleh manusia.\n\n' +
+        'Karena semua manusia berdosa dan upah dosa adalah maut, apa yang selanjutnya harus kita lakukan?\n\n' +
+        'Setiap manusia membutuhkan Yesus seperti orang sakit membutuhkan dokter. Rumah sakit adalah tempat yang paling higienis. Tetapi rumah sakit juga adalah tempat yang didatangi oleh semua orang yang membawa paling banyak kuman berpenyakit. Hanya dokter yang dapat menghadapi penyakit. Hanya Yesus Kristus yang dapat menghadapi semua dosa kita.\n\n' +
+        'Dia adalah Anak Tunggal Allah, hanya Dia yang dapat menyelamatkan kita dari kematian kekal!\n\n' +
+        'Demi menyelamatkan kita dari akibat dosa, Dia rela mati di atas kayu salib, dan bangkit pada hari yang ketiga sehingga orang yang percaya kepada-Nya, mengaku dosa dan bertobat, akan diampuni dan tidak lagi menjadi budak dosa. Mereka tidak perlu lagi menghadapi penghukuman neraka. Melainkan mereka akan menikmati kebahagiaan hidup yang kekal.\n\n' +
+        'Saudara yang terkasih, semoga engkau tidak hanya mendapat jawaban atas pertanyaanmu melainkan kiranya engkau juga dapat bersandar kepada Tuhan Yesus supaya engkau menang dari dosa dan mendapatkan hidup baru yang penuh sukacita!',
+      footer:
+        'Khotbah Pdt. Dr. Stephen Tong (terjemahan) · STEMI (Stephen Tong Evangelistic Ministries International)'
+    }
+  ]
+};
+
 export function createInitialBooksState(): BooksState {
   return {
     categories: [...DEFAULT_BOOKS_CATEGORIES],
-    items: [BUILTIN_EVANGELISM_BOOK, BUILTIN_TIME_TRACT_BOOK]
+    items: [
+      BUILTIN_EVANGELISM_BOOK,
+      BUILTIN_TIME_TRACT_BOOK,
+      BUILTIN_SINNER_TRACT_BOOK
+    ]
   };
 }
 
@@ -176,12 +232,18 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
   const withoutBuiltins = existingItems.filter(
     (b) =>
       b.id !== BUILTIN_EVANGELISM_BOOK.id &&
-      b.id !== BUILTIN_TIME_TRACT_BOOK.id
+      b.id !== BUILTIN_TIME_TRACT_BOOK.id &&
+      b.id !== BUILTIN_SINNER_TRACT_BOOK.id
   );
   return {
     categories:
       saved.categories.length > 0 ? saved.categories : [...DEFAULT_BOOKS_CATEGORIES],
-    items: [BUILTIN_EVANGELISM_BOOK, BUILTIN_TIME_TRACT_BOOK, ...withoutBuiltins]
+    items: [
+      BUILTIN_EVANGELISM_BOOK,
+      BUILTIN_TIME_TRACT_BOOK,
+      BUILTIN_SINNER_TRACT_BOOK,
+      ...withoutBuiltins
+    ]
   };
 }
 
@@ -216,6 +278,42 @@ export function deleteBooksCategory(
   return { ok: true, state: { ...state, categories: res.categories } };
 }
 
+export function generateBookTags(input: {
+  title: string;
+  author?: string;
+  categoryName?: string;
+  manualTags?: string[];
+}): string[] {
+  const stopWords = new Set([
+    'yang',
+    'dan',
+    'di',
+    'ke',
+    'dari',
+    'untuk',
+    'dengan',
+    'atau',
+    'apa',
+    'itu',
+    'ini',
+    'siapa',
+    'saya',
+    'aku'
+  ]);
+  const base = (input.manualTags ?? [])
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+  if (base.length > 0) {
+    return Array.from(new Set(base)).slice(0, 10);
+  }
+  const tokens = `${input.title} ${input.author ?? ''} ${input.categoryName ?? ''}`
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !stopWords.has(w));
+  return Array.from(new Set(tokens)).slice(0, 8);
+}
+
 export function addBook(
   state: BooksState,
   input: {
@@ -223,6 +321,7 @@ export function addBook(
     categoryId?: string;
     newCategoryName?: string;
     author?: string;
+    tags?: string[];
     pages: Array<Omit<BookPage, 'pageNumber'>>;
   },
   now: Date = new Date()
@@ -259,12 +358,22 @@ export function addBook(
     targetCategoryId = nextCategories[0]?.id ?? DEFAULT_BOOKS_CATEGORIES[0].id;
   }
 
+  const catName =
+    nextCategories.find((c) => c.id === targetCategoryId)?.name ?? '';
+  const tags = generateBookTags({
+    title,
+    author: input.author,
+    categoryName: catName,
+    manualTags: input.tags
+  });
+
   const isoNow = now.toISOString();
   const book: BookItem = {
     id: generateId('book'),
     title,
     categoryId: targetCategoryId,
     author: input.author?.trim() || undefined,
+    tags,
     pages: validPages,
     createdAt: isoNow,
     updatedAt: isoNow
@@ -290,17 +399,28 @@ export function deleteBook(state: BooksState, bookId: string): BooksState {
 
 export function queryBooks(
   state: BooksState,
-  options: { categoryId?: string; searchQuery?: string }
+  options: { categoryId?: string; searchQuery?: string; tag?: string }
 ): BookItem[] {
   const q = (options.searchQuery ?? '').trim().toLowerCase();
+  const tagFilter = (options.tag ?? '').trim().toLowerCase();
+  const catNameMap = new Map(
+    state.categories.map((c) => [c.id, c.name.toLowerCase()])
+  );
   return state.items.filter((b) => {
     if (options.categoryId && options.categoryId !== 'all' && b.categoryId !== options.categoryId) {
       return false;
     }
+    if (tagFilter) {
+      const tags = (b.tags ?? []).map((t) => t.toLowerCase());
+      if (!tags.includes(tagFilter)) return false;
+    }
     if (q) {
+      const catName = catNameMap.get(b.categoryId) ?? '';
       return (
         b.title.toLowerCase().includes(q) ||
+        catName.includes(q) ||
         (b.author ?? '').toLowerCase().includes(q) ||
+        (b.tags ?? []).some((t) => t.toLowerCase().includes(q)) ||
         b.pages.some((p) => p.content.toLowerCase().includes(q))
       );
     }

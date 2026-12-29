@@ -13,6 +13,7 @@ export interface BookItem {
   title: string;
   categoryId: string;
   author?: string;
+  tags?: string[];
   pages: BookPage[];
   isBuiltIn?: boolean;
   createdAt: string;

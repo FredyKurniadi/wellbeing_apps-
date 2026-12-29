@@ -11,6 +11,7 @@ import {
   X
 } from 'lucide-react';
 import { BottomSheet } from '@shared/ui/BottomSheet';
+import { ChristianReadingDisclaimer } from '@shared/ui/ChristianReadingDisclaimer';
 import { EmptyState } from '@shared/ui/EmptyState';
 import {
   addBook,
@@ -26,6 +27,7 @@ import type { BookItem, BooksState } from './types';
 export function BooksScreen() {
   const [state, setState] = useState<BooksState>(() => loadBooksState());
   const [categoryFilterId, setCategoryFilterId] = useState<string>('all');
+  const [tagFilter, setTagFilter] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeBook, setActiveBook] = useState<BookItem | null>(null);
   const [pageIdx, setPageIdx] = useState(0);
@@ -35,6 +37,7 @@ export function BooksScreen() {
   const [addBookOpen, setAddBookOpen] = useState(false);
   const [bookTitle, setBookTitle] = useState('');
   const [bookAuthor, setBookAuthor] = useState('');
+  const [bookTags, setBookTags] = useState('');
   const [bookCatId, setBookCatId] = useState(state.categories[0]?.id ?? 'bkat_penginjilan');
   const [bookNewCat, setBookNewCat] = useState('');
   const [bookRawPages, setBookRawPages] = useState('');
@@ -52,9 +55,22 @@ export function BooksScreen() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
+  const allTags = useMemo(() => {
+    const set = new Set<string>();
+    for (const b of state.items) {
+      for (const t of b.tags ?? []) set.add(t);
+    }
+    return Array.from(set).sort();
+  }, [state.items]);
+
   const filteredBooks = useMemo(
-    () => queryBooks(state, { categoryId: categoryFilterId, searchQuery }),
-    [state, categoryFilterId, searchQuery]
+    () =>
+      queryBooks(state, {
+        categoryId: categoryFilterId,
+        searchQuery,
+        tag: tagFilter || undefined
+      }),
+    [state, categoryFilterId, searchQuery, tagFilter]
   );
 
   const getCategoryName = (id: string) =>
@@ -70,9 +86,15 @@ export function BooksScreen() {
       content: blk
     }));
 
+    const parsedTags = bookTags
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
     const res = addBook(state, {
       title: bookTitle,
       author: bookAuthor,
+      tags: parsedTags.length > 0 ? parsedTags : undefined,
       categoryId: bookCatId === '__new__' ? undefined : bookCatId,
       newCategoryName: bookCatId === '__new__' ? bookNewCat : undefined,
       pages
@@ -85,6 +107,7 @@ export function BooksScreen() {
     setAddBookOpen(false);
     setBookTitle('');
     setBookAuthor('');
+    setBookTags('');
     setBookRawPages('');
     setBookNewCat('');
     setToast('Buku ditambahkan ke perpustakaan!');
@@ -133,7 +156,27 @@ export function BooksScreen() {
             {activeBook.author && (
               <p className="text-[11px] text-slate-500 dark:text-slate-400">{activeBook.author}</p>
             )}
+            {activeBook.tags && activeBook.tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1">
+                {activeBook.tags.map((t) => (
+                  <span
+                    key={t}
+                    className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                  >
+                    #{t}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
+
+          {activeBook.tags?.includes('grii') && (
+            <div className="mt-3">
+              <ChristianReadingDisclaimer
+                sourceLabel={activeBook.author ?? 'GRII / STEMI'}
+              />
+            </div>
+          )}
 
           {currentPage && (
             <div className="space-y-3 py-4">
@@ -221,7 +264,7 @@ export function BooksScreen() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari judul buku atau isi..."
+              placeholder="Cari judul, kategori, tag, atau isi..."
               className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-8 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
             {searchQuery && (
@@ -298,6 +341,37 @@ export function BooksScreen() {
             </div>
           ))}
         </div>
+
+        {allTags.length > 0 && (
+          <div className="flex items-center gap-1 overflow-x-auto pt-1 no-scrollbar">
+            <span className="shrink-0 text-[10px] font-bold text-slate-400">
+              Tag:
+            </span>
+            {tagFilter && (
+              <button
+                type="button"
+                onClick={() => setTagFilter('')}
+                className="shrink-0 rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-950/40 dark:text-rose-300"
+              >
+                Reset
+              </button>
+            )}
+            {allTags.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTagFilter((prev) => (prev === t ? '' : t))}
+                className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                  tagFilter === t
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                #{t}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Daftar Judul Buku (Klik judul untuk membuka isinya) */}
@@ -329,6 +403,18 @@ export function BooksScreen() {
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {book.pages.length} halaman{book.author ? ` · ${book.author}` : ''}
                 </p>
+                {book.tags && book.tags.length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {book.tags.slice(0, 4).map((t) => (
+                      <span
+                        key={t}
+                        className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        #{t}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
               <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
             </button>
@@ -417,6 +503,13 @@ export function BooksScreen() {
               className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           )}
+          <input
+            type="text"
+            value={bookTags}
+            onChange={(e) => setBookTags(e.target.value)}
+            placeholder="Tag (opsional, pisahkan koma — otomatis dibuat jika kosong)"
+            className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          />
           <div>
             <label className="mb-1 block text-[10px] text-slate-500">
               Isi Buku (pisahkan antar halaman dengan baris <code>---</code>):

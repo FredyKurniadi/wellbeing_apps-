@@ -4,6 +4,7 @@ import {
   addBook,
   addBooksCategory,
   BUILTIN_EVANGELISM_BOOK,
+  BUILTIN_SINNER_TRACT_BOOK,
   BUILTIN_TIME_TRACT_BOOK,
   createInitialBooksState,
   deleteBook,
@@ -26,6 +27,11 @@ describe('booksService', () => {
     const timeBook = state.items.find((b) => b.id === BUILTIN_TIME_TRACT_BOOK.id);
     expect(timeBook?.title).toBe('APA ITU WAKTU?');
     expect(timeBook?.author).toContain('STEMI');
+
+    const sinnerBook = state.items.find((b) => b.id === BUILTIN_SINNER_TRACT_BOOK.id);
+    expect(sinnerBook?.title).toBe('Siapa Bilang Saya Orang Berdosa?');
+    expect(sinnerBook?.tags).toContain('dosa');
+    expect(sinnerBook?.tags).toContain('grii');
   });
 
   it('menambah kategori & buku baru serta melindungi kategori yang masih berisi buku', () => {
@@ -40,6 +46,7 @@ describe('booksService', () => {
       pages: [{ content: 'Halaman 1 tentang konsistensi.' }]
     });
     expect(bookRes.ok).toBe(true);
+    expect(bookRes.book?.tags?.length).toBeGreaterThan(0);
     state = bookRes.state;
 
     const blocked = deleteBooksCategory(state, catRes.category!.id);
@@ -47,6 +54,8 @@ describe('booksService', () => {
     expect(blocked.error).toBe(CATEGORY_NOT_EMPTY_ERROR);
 
     expect(queryBooks(state, { searchQuery: 'Kebiasaan' })).toHaveLength(1);
+    expect(queryBooks(state, { searchQuery: 'Pengembangan Diri' })).toHaveLength(1);
+    expect(queryBooks(state, { tag: 'dosa' })).toHaveLength(1);
 
     state = deleteBook(state, bookRes.book!.id);
     expect(deleteBooksCategory(state, catRes.category!.id).ok).toBe(true);

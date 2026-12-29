@@ -38,6 +38,7 @@ import {
   type TimeFilter
 } from '@shared/date/dateUtils';
 import { BottomSheet } from '@shared/ui/BottomSheet';
+import { ChristianReadingDisclaimer } from '@shared/ui/ChristianReadingDisclaimer';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
@@ -88,7 +89,7 @@ import {
 } from './sabdaScraper';
 import type { BibleBookMeta, BibleStudyEntry, BibleStudyState } from './types';
 
-type BibleSubTab = 'notes' | 'reader' | 'devotion' | 'progress' | 'guide';
+type BibleSubTab = 'notes' | 'reader' | 'devotion' | 'progress' | 'guide' | 'evidence';
 const NEW_CATEGORY_OPTION = '__new__';
 
 export function BibleScreen() {
@@ -98,7 +99,14 @@ export function BibleScreen() {
       const target = window.sessionStorage.getItem('wellbeing_bible_target_tab');
       if (target) {
         window.sessionStorage.removeItem('wellbeing_bible_target_tab');
-        if (target === 'reader' || target === 'devotion' || target === 'progress' || target === 'notes') {
+        if (
+          target === 'reader' ||
+          target === 'devotion' ||
+          target === 'progress' ||
+          target === 'notes' ||
+          target === 'guide' ||
+          target === 'evidence'
+        ) {
           return target;
         }
       }
@@ -473,7 +481,8 @@ export function BibleScreen() {
             { id: 'reader', label: 'Baca Pasal' },
             { id: 'devotion', label: 'Renungan' },
             { id: 'progress', label: `Progres (${progress.totalPercent}%)` },
-            { id: 'guide', label: 'Panduan' }
+            { id: 'guide', label: 'Panduan' },
+            { id: 'evidence', label: 'Argumen & Bukti' }
           ] as const
         ).map((tab) => (
           <button
@@ -1880,6 +1889,48 @@ export function BibleScreen() {
                 <li key={tip}>{tip}</li>
               ))}
             </ul>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: ARGUMEN & BUKTI KEBENARAN ALKITAB */}
+      {activeTab === 'evidence' && (
+        <div className="space-y-4">
+          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  Argumen &amp; Bukti Kebenaran Alkitab
+                </h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Bagian pengkajian bukti historis, manuskrip, arkeologi, dan apologetika.
+                </p>
+              </div>
+              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                BELUM SELESAI (DRAFT)
+              </span>
+            </div>
+
+            <ChristianReadingDisclaimer
+              sourceLabel="Standar Kebenaran: Alkitab (Sumber kajian akan dicantumkan)"
+              showEvidenceButton={false}
+            />
+
+            <div className="space-y-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
+              <p className="font-bold text-slate-900 dark:text-white">
+                Catatan Status Penulisan:
+              </p>
+              <p>
+                Bacaan argumen dan bukti kebenaran Alkitab <strong>belum ditulis</strong> oleh
+                pembuat aplikasi dan masih berstatus <em>belum selesai</em>.
+              </p>
+              <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                <strong>Pengingat untuk Penulis:</strong> Setiap kali menuliskan argumen atau
+                bukti di bagian ini, wajib menyertakan sumber yang kredibel (buku, jurnal,
+                narasumber teologi/sejarah, atau referensi akademis) agar pembaca dapat
+                memeriksa kebenarannya secara mandiri.
+              </p>
+            </div>
           </div>
         </div>
       )}
