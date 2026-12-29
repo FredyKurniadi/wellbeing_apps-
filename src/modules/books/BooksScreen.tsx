@@ -13,6 +13,7 @@ import {
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ChristianReadingDisclaimer } from '@shared/ui/ChristianReadingDisclaimer';
 import { EmptyState } from '@shared/ui/EmptyState';
+import { SENSITIVE_CONTENT_NOTICE } from '@modules/bible_study/gospelEvidence';
 import {
   addBook,
   addBooksCategory,
@@ -175,6 +176,12 @@ export function BooksScreen() {
               <ChristianReadingDisclaimer
                 sourceLabel={activeBook.author ?? 'GRII / STEMI'}
               />
+            </div>
+          )}
+
+          {activeBook.tags?.includes('apologetika') && (
+            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
+              {SENSITIVE_CONTENT_NOTICE}
             </div>
           )}
 

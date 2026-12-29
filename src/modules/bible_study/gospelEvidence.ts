@@ -7,6 +7,16 @@ export interface EvidenceSection {
 export const GOSPEL_EVIDENCE_TITLE =
   'Argumen & Bukti Sejarah Kebenaran Injil Keselamatan';
 
+export const SENSITIVE_CONTENT_NOTICE =
+  'Pemberitahuan Konten (Opt-In): Bagian ini membahas topik iman dan perbandingan sejarah antar-keyakinan secara akademis. Tulisan ini bukan paksaan—Anda berhak penuh untuk setuju, tidak setuju, atau berhenti membaca kapan saja dan kembali ke fitur utama aplikasi.';
+
+export const GOSPEL_EVIDENCE_SUMMARY: string[] = [
+  'Poros iman Kristen bertumpu pada fakta sejarah kebangkitan Yesus (1 Korintus 15:14)—bukan sekadar dongeng moral.',
+  'Surat 1 Korintus (~53–55 M) mengutip kredo lisan abad ke-1 (~30–35 M), didukung naskah awal P46, P75, serta ketelitian arkeologi Lukas (Sir William Ramsay).',
+  'Ratusan saksi mata masih hidup saat Injil diberitakan (1 Kor. 15:6), dan para rasul seperti Yakobus, Petrus, serta Paulus berani mati tanpa keuntungan duniawi.',
+  'Pembaca dianjurkan menguji segala sesuatu secara mandiri (1 Tes. 5:21; Kis. 17:11) dan berdoa memohon pimpinan Roh Kudus.'
+];
+
 export const CREDIBLE_SOURCE_WARNING: EvidenceSection = {
   heading: 'Peringatan Penting: Penulisan AI, Standar Sumber Kredibel, & Cara Bertanya yang Benar',
   body:
@@ -128,6 +138,13 @@ export const GOSPEL_EVIDENCE_SECTIONS: EvidenceSection[] = [
 
 export const QURAN_GOSPEL_COMPARISON_TITLE =
   'Perbandingan Sejarah: Keempat Injil (Matius, Markus, Lukas, Yohanes) vs. Al-Quran';
+
+export const QURAN_GOSPEL_COMPARISON_SUMMARY: string[] = [
+  'Standar historiografi menilai keandalan dari kedekatan waktu & tempat (proximity), sumber primer, kesaksian ganda independen, dan kriteria rasa malu.',
+  'Keempat Injil ditulis pada abad ke-1 (~65–100 M; surat Paulus ~53–55 M) di tengah saksi mata Yudea/Mediterania; Al-Quran dibukukan ~650 M (~600 tahun kemudian) di Jazirah Arab.',
+  'Sejarawan non-Kristen abad ke-1–2 (Tacitus & Flavius Yosefus) mengonfirmasi penyaliban Yesus di bawah Pontius Pilatus.',
+  'Bacaan ini bersifat terbuka untuk diuji: pembaca bebas mengecek sumber primer dan memilih kesimpulannya sendiri dengan saling menghormati.'
+];
 
 export const QURAN_GOSPEL_COMPARISON_INTRO =
   'Bacaan ini mengajak pembaca memeriksa dan membandingkan secara objektif dua sumber sejarah mengenai keselamatan, penyaliban, dan kebangkitan Yesus: keempat Injil (Matius, Markus, Lukas, Yohanes) dan Al-Quran. Pembaca diminta tetap mengecek setiap sumber sejarah secara mandiri dengan sikap hormat dan jujur.';

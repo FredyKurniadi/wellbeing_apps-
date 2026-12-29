@@ -65,10 +65,13 @@ import {
   CREDIBLE_SOURCE_WARNING,
   GOSPEL_EVIDENCE_INTRO,
   GOSPEL_EVIDENCE_SECTIONS,
+  GOSPEL_EVIDENCE_SUMMARY,
   GOSPEL_EVIDENCE_TITLE,
   QURAN_GOSPEL_COMPARISON_INTRO,
   QURAN_GOSPEL_COMPARISON_SECTIONS,
-  QURAN_GOSPEL_COMPARISON_TITLE
+  QURAN_GOSPEL_COMPARISON_SUMMARY,
+  QURAN_GOSPEL_COMPARISON_TITLE,
+  SENSITIVE_CONTENT_NOTICE
 } from './gospelEvidence';
 import {
   addBibleEntry,
@@ -2023,6 +2026,9 @@ export function BibleScreen() {
             const isComp = evidenceTopic === 'comparison';
             const title = isComp ? QURAN_GOSPEL_COMPARISON_TITLE : GOSPEL_EVIDENCE_TITLE;
             const intro = isComp ? QURAN_GOSPEL_COMPARISON_INTRO : GOSPEL_EVIDENCE_INTRO;
+            const summaryPoints = isComp
+              ? QURAN_GOSPEL_COMPARISON_SUMMARY
+              : GOSPEL_EVIDENCE_SUMMARY;
             const sections = isComp
               ? QURAN_GOSPEL_COMPARISON_SECTIONS
               : GOSPEL_EVIDENCE_SECTIONS;
@@ -2043,55 +2049,74 @@ export function BibleScreen() {
                   </span>
                 </div>
 
+                {/* Pemberitahuan Konten Sensitif & Hak Pembaca (Opt-In) */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
+                  {SENSITIVE_CONTENT_NOTICE}
+                </div>
+
+                {/* Ringkasan Inti (TL;DR 4 Poin) */}
+                <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900/50 dark:bg-amber-950/25">
+                  <p className="text-[11px] font-extrabold text-amber-900 dark:text-amber-200">
+                    Ringkasan Inti (Baca Cepat):
+                  </p>
+                  <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                    {summaryPoints.map((pt) => (
+                      <li key={pt}>{pt}</li>
+                    ))}
+                  </ul>
+                </div>
+
                 <ChristianReadingDisclaimer
                   sourceLabel="Standar Kebenaran: Alkitab · Referensi Sejarah, Manuskrip, & Arkeologi Terverifikasi"
                   showEvidenceButton={false}
                 />
 
-                <div className="space-y-3">
-                  <article className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 dark:border-rose-900/50 dark:bg-rose-950/25">
-                    <h3 className="text-xs font-extrabold text-rose-800 dark:text-rose-300">
-                      {CREDIBLE_SOURCE_WARNING.heading}
-                    </h3>
-                    <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                <div className="space-y-2.5">
+                  <details className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 dark:border-rose-900/50 dark:bg-rose-950/25">
+                    <summary className="cursor-pointer text-xs font-extrabold text-rose-800 dark:text-rose-300">
+                      {CREDIBLE_SOURCE_WARNING.heading} (Ketuk untuk baca)
+                    </summary>
+                    <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
                       {CREDIBLE_SOURCE_WARNING.body}
                     </p>
-                  </article>
+                  </details>
 
                   {sections.map((sec) => (
-                    <article
+                    <details
                       key={sec.heading}
-                      className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40"
+                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40"
                     >
-                      <h3 className="text-xs font-extrabold text-amber-800 dark:text-amber-300">
+                      <summary className="cursor-pointer text-xs font-extrabold text-amber-800 dark:text-amber-300">
                         {sec.heading}
-                      </h3>
-                      <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
-                        {sec.body}
-                      </p>
-                      {sec.references && sec.references.length > 0 && (
-                        <div className="border-t border-slate-200/80 pt-2 dark:border-slate-700/70">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                            Sumber / Referensi:
-                          </p>
-                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
-                            {sec.references.map((ref) => (
-                              <li key={ref}>{ref}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </article>
+                      </summary>
+                      <div className="mt-2 space-y-2">
+                        <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                          {sec.body}
+                        </p>
+                        {sec.references && sec.references.length > 0 && (
+                          <div className="border-t border-slate-200/80 pt-2 dark:border-slate-700/70">
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                              Sumber / Referensi:
+                            </p>
+                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
+                              {sec.references.map((ref) => (
+                                <li key={ref}>{ref}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    </details>
                   ))}
 
-                  <article className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 dark:border-indigo-900/50 dark:bg-indigo-950/25">
-                    <h3 className="text-xs font-extrabold text-indigo-800 dark:text-indigo-300">
-                      {CHURCH_TEACHING_CONTRAST.heading}
-                    </h3>
-                    <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                  <details className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 dark:border-indigo-900/50 dark:bg-indigo-950/25">
+                    <summary className="cursor-pointer text-xs font-extrabold text-indigo-800 dark:text-indigo-300">
+                      {CHURCH_TEACHING_CONTRAST.heading} (Ketuk untuk baca)
+                    </summary>
+                    <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
                       {CHURCH_TEACHING_CONTRAST.body}
                     </p>
-                  </article>
+                  </details>
                 </div>
               </div>
             );

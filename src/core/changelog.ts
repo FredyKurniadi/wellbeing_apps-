@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.19';
+export const APP_VERSION = '1.6.20';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.20',
+    date: '2026-12-29',
+    title: 'UX Ramah Audiens: Ringkasan Inti (TL;DR), Bagian Lipat, & Pemberitahuan Konten Opt-In',
+    changes: [
+      'Baca Alkitab (Tab Argumen & Bukti) & Perpustakaan Buku: Menambahkan pemberitahuan konten sensitif yang ramah dan non-konfrontatif (menegaskan hak penuh pembaca untuk setuju, tidak setuju, atau berhenti membaca kapan saja).',
+      'Menambahkan Ringkasan Inti (4 poin cepat) di bagian atas dan mengubah rincian sejarah/manuskrip menjadi kartu lipat (collapsible) agar tidak melelahkan atau membebani pembaca di layar HP.'
+    ]
+  },
   {
     version: '1.6.19',
     date: '2026-12-29',
