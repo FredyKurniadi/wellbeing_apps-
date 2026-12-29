@@ -19,4 +19,27 @@ describe('SimpleMarkdown', () => {
     expect(html).toContain('Kolom A');
     expect(html).toContain('const a = 1;');
   });
+
+  it('merender details/summary, anchor, tautan lompat, dan gambar dengan resolveImageSrc', () => {
+    const md = [
+      '<a id="bagian-1"></a>',
+      'Lihat [Bagian 1](#bagian-1)',
+      '<details>',
+      '<summary>Kunci Jawaban</summary>',
+      'Nilai akhir adalah $9$.',
+      '</details>',
+      '![Grafik Fungsi](kelas_10/assets/exp.png)'
+    ].join('\n');
+
+    const html = renderToStaticMarkup(
+      <SimpleMarkdown
+        content={md}
+        resolveImageSrc={(src) => (src === 'kelas_10/assets/exp.png' ? 'data:image/png;base64,AA==' : undefined)}
+      />
+    );
+    expect(html).toContain('id="bagian-1"');
+    expect(html).toContain('<details');
+    expect(html).toContain('Kunci Jawaban');
+    expect(html).toContain('data:image/png;base64,AA==');
+  });
 });

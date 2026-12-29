@@ -5,6 +5,7 @@ import { copyTextToClipboard } from '@shared/ui/clipboard';
 
 interface SimpleMarkdownProps {
   content: string;
+  resolveImageSrc?: (src: string) => string | undefined;
 }
 
 function renderLatexHtml(tex: string, displayMode: boolean): string {
@@ -20,9 +21,9 @@ function renderLatexHtml(tex: string, displayMode: boolean): string {
 }
 
 function renderInline(text: string): ReactNode[] {
-  // Split display/inline math ($$...$$, \[...\], \(...\), $...$), inline code `...`, bold **...**, dan italic *...*
+  // Split display/inline math ($$...$$, \[...\], \(...\), $...$), anchor link [label](#id), inline code `...`, bold **...**, dan italic *...*
   const tokens = text.split(
-    /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$|`[^`]+`|\*\*[^*]+\*\*|\*[^*\n]+?\*)/g
+    /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$|\[[^\]]+\]\(#[^)]+\)|`[^`]+`|\*\*[^*]+\*\*|\*[^*\n]+?\*)/g
   );
   return tokens.map((token, idx) => {
     if (
@@ -51,6 +52,23 @@ function renderInline(text: string): ReactNode[] {
           className="inline-block max-w-full overflow-x-auto align-middle"
           dangerouslySetInnerHTML={{ __html: renderLatexHtml(tex, false) }}
         />
+      );
+    }
+    const anchorLinkMatch = token.match(/^\[([^\]]+)\]\(#([^)]+)\)$/);
+    if (anchorLinkMatch) {
+      const [, label, targetId] = anchorLinkMatch;
+      return (
+        <button
+          key={idx}
+          type="button"
+          onClick={() => {
+            const el = document.getElementById(targetId);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+          className="inline font-semibold text-indigo-600 underline decoration-indigo-300 underline-offset-2 dark:text-indigo-400"
+        >
+          {label}
+        </button>
       );
     }
     if (token.startsWith('`') && token.endsWith('`') && token.length >= 2) {
@@ -142,7 +160,7 @@ function normalizeMarkdownInput(raw: string): string {
  * Renderer Markdown + LaTeX (KaTeX) + Code Block ringan untuk materi belajar offline.
  * Mendukung heading, list, tabel, blok kode (dengan tombol salin), serta math inline/display.
  */
-export function SimpleMarkdown({ content }: SimpleMarkdownProps) {
+export function SimpleMarkdown({ content, resolveImageSrc }: SimpleMarkdownProps) {
   const lines = normalizeMarkdownInput(content).split('\n');
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -152,6 +170,79 @@ export function SimpleMarkdown({ content }: SimpleMarkdownProps) {
     const trimmed = line.trim();
 
     if (!trimmed) {
+      i++;
+      continue;
+    }
+
+    // HTML anchor <a id="..."></a>
+    const anchorMatch = trimmed.match(/^<a\s+id=["']([^"']+)["']\s*><\/a>$/i);
+    if (anchorMatch) {
+      blocks.push(<span key={`anc-${i}`} id={anchorMatch[1]} className="block scroll-mt-16" />);
+      i++;
+      continue;
+    }
+
+    // Collapsible <details> ... <summary>...</summary> ... </details>
+    if (/^<details>/i.test(trimmed)) {
+      const detailLines: string[] = [];
+      i++;
+      while (i < lines.length && !/<\/details>/i.test(lines[i].trim())) {
+        detailLines.push(lines[i]);
+        i++;
+      }
+      if (i < lines.length) i++;
+      const joined = detailLines.join('\n');
+      const sumMatch = joined.match(/<summary>([\s\S]*?)<\/summary>/i);
+      const summaryText = sumMatch ? sumMatch[1].trim() : 'Detail Penjelasan';
+      const innerContent = sumMatch
+        ? joined.replace(/<summary>[\s\S]*?<\/summary>/i, '').trim()
+        : joined.trim();
+      blocks.push(
+        <details
+          key={`det-${i}`}
+          className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/40"
+        >
+          <summary className="cursor-pointer font-bold text-indigo-700 dark:text-indigo-300">
+            {summaryText}
+          </summary>
+          <div className="mt-2.5 border-t border-slate-200/70 pt-2.5 dark:border-slate-700/70">
+            <SimpleMarkdown content={innerContent} resolveImageSrc={resolveImageSrc} />
+          </div>
+        </details>
+      );
+      continue;
+    }
+
+    // Markdown image ![alt](src)
+    const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (imgMatch) {
+      const [, altText, rawSrc] = imgMatch;
+      const resolvedSrc = resolveImageSrc ? resolveImageSrc(rawSrc.trim()) : rawSrc.trim();
+      blocks.push(
+        <figure
+          key={`img-${i}`}
+          className="my-2 overflow-hidden rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900"
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {resolvedSrc ? (
+            <img
+              src={resolvedSrc}
+              alt={altText || 'Ilustrasi materi'}
+              draggable={false}
+              className="mx-auto max-h-[420px] w-auto max-w-full select-none rounded-lg object-contain"
+            />
+          ) : (
+            <div className="rounded-lg bg-slate-100 p-4 text-center text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              Gambar ({altText || rawSrc}) membutuhkan koneksi internet untuk dimuat.
+            </div>
+          )}
+          {altText && (
+            <figcaption className="mt-1.5 text-center text-[11px] italic text-slate-500 dark:text-slate-400">
+              {altText}
+            </figcaption>
+          )}
+        </figure>
+      );
       i++;
       continue;
     }
@@ -373,6 +464,9 @@ export function SimpleMarkdown({ content }: SimpleMarkdownProps) {
       !/^[-*_]{3,}$/.test(lines[i].trim()) &&
       !/^[-*]\s+/.test(lines[i].trim()) &&
       !/^\d+\.\s+/.test(lines[i].trim()) &&
+      !/^<details>/i.test(lines[i].trim()) &&
+      !/^<a\s+id=["'][^"']+["']\s*><\/a>$/i.test(lines[i].trim()) &&
+      !/^!\[[^\]]*\]\([^)]+\)$/.test(lines[i].trim()) &&
       !(
         lines[i].trim().startsWith('|') &&
         i + 1 < lines.length &&

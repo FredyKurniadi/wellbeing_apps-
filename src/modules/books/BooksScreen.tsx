@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Cloud,
   FolderPlus,
   Lock,
   Plus,
   Search,
   Trash2,
+  Upload,
+  WifiOff,
   X
 } from 'lucide-react';
 import {
@@ -19,6 +22,7 @@ import {
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ChristianReadingDisclaimer } from '@shared/ui/ChristianReadingDisclaimer';
 import { EmptyState } from '@shared/ui/EmptyState';
+import { SimpleMarkdown } from '@shared/ui/SimpleMarkdown';
 import { SENSITIVE_CONTENT_NOTICE } from '@modules/bible_study/gospelEvidence';
 import {
   addBook,
@@ -29,6 +33,13 @@ import {
   queryBooks,
   saveBooksState
 } from './booksService';
+import {
+  deleteLockedBookFromFirestore,
+  extractAssetKeysFromBook,
+  loadLockedBookAssetsFromFirestore,
+  loadLockedBooksFromFirestore,
+  uploadLockedBooksBatchFromFiles
+} from './lockedBooksService';
 import type { BookItem, BooksState } from './types';
 
 export function BooksScreen() {
@@ -50,6 +61,25 @@ export function BooksScreen() {
   const [bookNewCat, setBookNewCat] = useState('');
   const [bookRawPages, setBookRawPages] = useState('');
   const [authSession, setAuthSession] = useState<AuthUserSession | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [cloudLockedBooks, setCloudLockedBooks] = useState<BookItem[]>([]);
+  const [lockedAssets, setLockedAssets] = useState<Record<string, string>>({});
+  const [loadingCloudBooks, setLoadingCloudBooks] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const folderInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isFirebaseConfigured()) return;
@@ -59,6 +89,40 @@ export function BooksScreen() {
   const canOpenLockedBooks = Boolean(
     authSession && (authSession.isAdmin || authSession.isWhitelisted)
   );
+
+  // Buku terkunci hanya dimuat di memori saat online & terverifikasi (tidak pernah disimpan ke localStorage)
+  useEffect(() => {
+    if (!canOpenLockedBooks || !isOnline) {
+      setCloudLockedBooks([]);
+      setLockedAssets({});
+      setActiveBook((prev) => (prev?.isLocked ? null : prev));
+      return;
+    }
+    let cancelled = false;
+    setLoadingCloudBooks(true);
+    loadLockedBooksFromFirestore().then((res) => {
+      if (cancelled) return;
+      setLoadingCloudBooks(false);
+      if (res.ok) setCloudLockedBooks(res.books);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [canOpenLockedBooks, isOnline]);
+
+  useEffect(() => {
+    if (!activeBook?.isLocked || !isOnline || !canOpenLockedBooks) return;
+    const keys = extractAssetKeysFromBook(activeBook).filter((k) => !lockedAssets[k]);
+    if (keys.length === 0) return;
+    let cancelled = false;
+    loadLockedBookAssetsFromFirestore(keys).then((loaded) => {
+      if (cancelled || Object.keys(loaded).length === 0) return;
+      setLockedAssets((prev) => ({ ...prev, ...loaded }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeBook, isOnline, canOpenLockedBooks, lockedAssets]);
 
   const [addCatOpen, setAddCatOpen] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -73,26 +137,67 @@ export function BooksScreen() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
+  const mergedCategories = useMemo(() => {
+    const hasMathCat = state.categories.some((c) => c.id === 'bkat_matematika_khusus');
+    if (cloudLockedBooks.length > 0 && !hasMathCat) {
+      return [
+        ...state.categories,
+        {
+          id: 'bkat_matematika_khusus',
+          name: 'Matematika (Akses Khusus)',
+          createdAt: '2026-12-30T00:00:00.000Z'
+        }
+      ];
+    }
+    return state.categories;
+  }, [state.categories, cloudLockedBooks.length]);
+
+  const allVisibleItems = useMemo(
+    () => [...state.items, ...cloudLockedBooks],
+    [state.items, cloudLockedBooks]
+  );
+
   const allTags = useMemo(() => {
     const set = new Set<string>();
-    for (const b of state.items) {
+    for (const b of allVisibleItems) {
       for (const t of b.tags ?? []) set.add(t);
     }
     return Array.from(set).sort();
-  }, [state.items]);
+  }, [allVisibleItems]);
 
   const filteredBooks = useMemo(
     () =>
-      queryBooks(state, {
-        categoryId: categoryFilterId,
-        searchQuery,
-        tag: tagFilter || undefined
-      }),
-    [state, categoryFilterId, searchQuery, tagFilter]
+      queryBooks(
+        {
+          ...state,
+          categories: mergedCategories,
+          items: allVisibleItems
+        },
+        {
+          categoryId: categoryFilterId,
+          searchQuery,
+          tag: tagFilter || undefined
+        }
+      ),
+    [state, mergedCategories, allVisibleItems, categoryFilterId, searchQuery, tagFilter]
   );
 
   const getCategoryName = (id: string) =>
-    state.categories.find((c) => c.id === id)?.name ?? 'Umum';
+    mergedCategories.find((c) => c.id === id)?.name ?? 'Umum';
+
+  const handleUploadLockedFolder = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadProgress('Memulai pembacaan folder...');
+    const res = await uploadLockedBooksBatchFromFiles(files, (msg) => setUploadProgress(msg));
+    setUploadProgress(null);
+    if (!res.ok) {
+      setToast(res.error ?? 'Gagal mengunggah modul terkunci.');
+      return;
+    }
+    const refreshed = await loadLockedBooksFromFirestore();
+    if (refreshed.ok) setCloudLockedBooks(refreshed.books);
+    setToast(`Berhasil mengunggah ${res.booksCount} modul & ${res.assetsCount} gambar!`);
+  };
 
   const handleCreateBook = (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,11 +254,20 @@ export function BooksScreen() {
             <ArrowLeft className="h-4 w-4" />
             <span>Kembali ke Daftar Buku</span>
           </button>
-          {!activeBook.isBuiltIn && (
+          {!activeBook.isBuiltIn && (!activeBook.isLocked || authSession?.isAdmin) && (
             <button
               type="button"
-              onClick={() => {
-                setState((prev) => deleteBook(prev, activeBook.id));
+              onClick={async () => {
+                if (activeBook.isLocked && cloudLockedBooks.some((b) => b.id === activeBook.id)) {
+                  const res = await deleteLockedBookFromFirestore(activeBook.id);
+                  if (!res.ok) {
+                    setToast(res.error ?? 'Gagal menghapus buku cloud.');
+                    return;
+                  }
+                  setCloudLockedBooks((prev) => prev.filter((b) => b.id !== activeBook.id));
+                } else {
+                  setState((prev) => deleteBook(prev, activeBook.id));
+                }
                 setActiveBook(null);
                 setToast('Buku dihapus.');
               }}
@@ -165,7 +279,7 @@ export function BooksScreen() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="min-w-0 overflow-x-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
             <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
               {getCategoryName(activeBook.categoryId)}
@@ -236,9 +350,15 @@ export function BooksScreen() {
                 </h2>
               )}
 
-              <div className="whitespace-pre-line text-sm leading-relaxed text-slate-800 dark:text-slate-100">
-                {currentPage.content}
-              </div>
+              <SimpleMarkdown
+                content={currentPage.content}
+                resolveImageSrc={(src) =>
+                  lockedAssets[src] ??
+                  (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('data:')
+                    ? src
+                    : undefined)
+                }
+              />
 
               {currentPage.footer && (
                 <div className="rounded-xl border-l-4 border-amber-500 bg-amber-50/70 p-3 text-xs font-semibold text-amber-950 dark:bg-amber-950/30 dark:text-amber-200">
@@ -278,6 +398,50 @@ export function BooksScreen() {
       {toast && (
         <div className="fixed left-1/2 top-16 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-xs font-medium text-white shadow-lg">
           {toast}
+        </div>
+      )}
+
+      {/* Status Online-Only Buku Akses Khusus & Panel Upload Admin */}
+      {canOpenLockedBooks && (
+        <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-xs dark:border-amber-900/50 dark:bg-amber-950/25">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
+              {isOnline ? <Cloud className="h-4 w-4" /> : <WifiOff className="h-4 w-4 text-rose-600" />}
+              <span>
+                {isOnline
+                  ? loadingCloudBooks
+                    ? 'Memuat Buku Akses Khusus...'
+                    : `Buku Akses Khusus Online (${cloudLockedBooks.length} modul)`
+                  : 'Offline: Buku Akses Khusus memerlukan internet'}
+              </span>
+            </div>
+          </div>
+          {authSession?.isAdmin && (
+            <div className="space-y-1.5 border-t border-amber-200/70 pt-2 dark:border-amber-900/40">
+              <input
+                ref={folderInputRef}
+                type="file"
+                multiple
+                webkitdirectory=""
+                className="hidden"
+                onChange={(e) => {
+                  handleUploadLockedFolder(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                disabled={!isOnline || Boolean(uploadProgress)}
+                onClick={() => folderInputRef.current?.click()}
+                className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-3 text-[11px] font-bold text-white disabled:opacity-50"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>
+                  {uploadProgress ?? 'Upload Folder Modul Terkunci (Admin · MA*.md & PNG)'}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -331,9 +495,9 @@ export function BooksScreen() {
                 : 'border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
-            Semua ({state.items.length})
+            Semua ({allVisibleItems.length})
           </button>
-          {state.categories.map((cat) => (
+          {mergedCategories.map((cat) => (
             <div key={cat.id} className="flex items-center gap-0.5">
               <button
                 type="button"
@@ -346,7 +510,7 @@ export function BooksScreen() {
               >
                 {cat.name}
               </button>
-              {state.categories.length > 1 && (
+              {state.categories.length > 1 && cat.id !== 'bkat_matematika_khusus' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -416,8 +580,12 @@ export function BooksScreen() {
               key={book.id}
               type="button"
               onClick={() => {
-                if (lockedOut) {
-                  setToast('Buku terkunci. Login dengan email terdaftar di menu Akun & Kotak Saran.');
+                if (lockedOut || (book.isLocked && !isOnline)) {
+                  setToast(
+                    !isOnline
+                      ? 'Buku terkunci memerlukan koneksi internet dan tidak disimpan offline.'
+                      : 'Buku terkunci. Login dengan email terdaftar di menu Akun & Kotak Saran.'
+                  );
                   return;
                 }
                 setActiveBook(book);

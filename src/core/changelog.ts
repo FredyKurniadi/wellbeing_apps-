@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.7';
+export const APP_VERSION = '1.10.8';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.8',
+    date: '2026-12-30',
+    title: 'Buku Terkunci Online-Only & Dukungan Penuh Markdown Matematika',
+    changes: [
+      'Menambahkan layanan buku terkunci online-only via Firebase Firestore (tidak pernah tertanam di bundle aplikasi dan tidak disimpan ke localStorage).',
+      'Mengupgrade SimpleMarkdown untuk merender <details>/<summary>, anchor <a id>, tautan lompat (#id), rumus LaTeX bertingkat, dan gambar ilustrasi.',
+      'Menambahkan tombol Upload Folder Modul Terkunci khusus Admin di Perpustakaan Buku.'
+    ]
+  },
   {
     version: '1.10.7',
     date: '2026-12-30',

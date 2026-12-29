@@ -90,6 +90,10 @@ function getFirebaseServices(): { auth: Auth; db: Firestore } | null {
   };
 }
 
+export function getFirestoreDb(): Firestore | null {
+  return getFirebaseServices()?.db ?? null;
+}
+
 export async function computeSha256Hex(text: string): Promise<string> {
   const normalized = text.trim().toLowerCase();
   if (typeof crypto !== 'undefined' && crypto.subtle) {

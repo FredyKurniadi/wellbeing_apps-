@@ -14,6 +14,10 @@ import {
   deleteBooksCategory,
   queryBooks
 } from './booksService';
+import {
+  extractAssetKeysFromBook,
+  parseMatematikaMarkdownBook
+} from './lockedBooksService';
 
 describe('booksService', () => {
   it('menyediakan buku bawaan Bagaimanakan Nasibku? dengan 10 halaman lengkap', () => {
@@ -80,5 +84,32 @@ describe('booksService', () => {
 
     state = deleteBook(state, bookRes.book!.id);
     expect(deleteBooksCategory(state, catRes.category!.id).ok).toBe(true);
+  });
+
+  it('mem-parse modul Matematika Markdown menjadi BookItem terkunci dengan halaman & asset key', () => {
+    const sampleMd = `# Modul Belajar Matematika Kelas X: Eksponen dan Logaritma
+> **Rancangan & Progres:** [rancangan](./rancangan_MA10_1.md)
+
+## Daftar Isi
+1. [Bagian 1](#bagian-1)
+
+## 1. Bentuk Akar
+<a id="bagian-1"></a>
+Rumus: $a^{\\frac{1}{2}} = \\sqrt{a}$
+![Grafik Eksponen](./assets/exp_ubah_basis.png)
+`;
+    const book = parseMatematikaMarkdownBook(
+      'MA10_1_eksponen_dan_logaritma.md',
+      'Matematika/kelas_10/MA10_1_eksponen_dan_logaritma.md',
+      sampleMd
+    );
+    expect(book.isLocked).toBe(true);
+    expect(book.title).toContain('Eksponen dan Logaritma');
+    expect(book.tags).toContain('matematika');
+    expect(book.tags).toContain('kelas-10');
+    expect(book.pages).toHaveLength(2);
+    expect(book.pages[1].content).not.toContain('rancangan_MA10_1.md');
+    expect(book.pages[1].content).toContain('kelas_10/assets/exp_ubah_basis.png');
+    expect(extractAssetKeysFromBook(book)).toEqual(['kelas_10/assets/exp_ubah_basis.png']);
   });
 });
