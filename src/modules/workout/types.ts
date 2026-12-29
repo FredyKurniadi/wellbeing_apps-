@@ -34,6 +34,8 @@ export interface SmartBandMetrics {
   steps?: number;
 }
 
+export type EquipmentAccess = 'no_equipment' | 'home_dumbbell' | 'full_gym';
+
 export interface PreWorkoutCheckIn {
   id: string;
   date: string;
@@ -43,6 +45,7 @@ export interface PreWorkoutCheckIn {
   sleepHours?: number;
   soreAreas: string[];
   activeInjuryNote: string;
+  equipmentAccess?: EquipmentAccess;
   smartBand?: SmartBandMetrics;
   sessionPreference: string;
   createdAt: string;

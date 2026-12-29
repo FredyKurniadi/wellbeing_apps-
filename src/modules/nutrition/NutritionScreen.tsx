@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ClipboardCopy,
   Clock,
-  Droplets,
   Dumbbell,
   Plus,
   Search,
@@ -46,9 +45,10 @@ import {
 import {
   addAiNutritionAdvices,
   addCustomFoodPreset,
-  addWaterIntake,
+  adjustWaterIntake,
   deleteFoodLog,
   deleteWaterIntake,
+  getRecentWorkoutDaysSummary,
   getTodayWorkoutMinutesFromStorage,
   getWaterIntakeForDate,
   loadNutritionState,
@@ -99,6 +99,7 @@ export function NutritionScreen() {
   const [state, setState] = useState<NutritionState>(() => loadNutritionState());
   const [activeTab, setActiveTab] = useState<NutritionSubTab>('log');
   const [toast, setToast] = useState<string | null>(null);
+  const [stickyBanner, setStickyBanner] = useState<string | null>(null);
 
   useEffect(() => {
     saveNutritionState(state);
@@ -116,6 +117,20 @@ export function NutritionScreen() {
     () => getTodayWorkoutMinutesFromStorage(todayIso),
     [todayIso]
   );
+  const recentWorkoutsSummary = useMemo(
+    () => getRecentWorkoutDaysSummary(todayIso, 4),
+    [todayIso]
+  );
+  const recentFoodSummary = useMemo(() => {
+    const yesterday = new Date(`${todayIso}T00:00:00`);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yIso = getTodayIsoDate(yesterday);
+    const yLogs = state.foodLogs.filter((l) => l.date === yIso);
+    if (yLogs.length === 0) return [];
+    const cal = yLogs.reduce((s, l) => s + l.calories, 0);
+    const pro = Math.round(yLogs.reduce((s, l) => s + l.proteinGrams, 0));
+    return [`  • ${yIso}: ${yLogs.length} item (${cal} kcal, Protein ${pro}g)`];
+  }, [state.foodLogs, todayIso]);
 
   const targets = useMemo(
     () => calculateDailyNutritionTargets(sharedProfile, todayWorkoutMinutes),
@@ -185,7 +200,6 @@ export function NutritionScreen() {
 
   // Manual Custom Food sheet & AI Food Estimation sheet
   const [customSheetOpen, setCustomSheetOpen] = useState(false);
-  const [allNutrientsOpen, setAllNutrientsOpen] = useState(false);
   const [aiEstimateSheetOpen, setAiEstimateSheetOpen] = useState(false);
   const [estFoodName, setEstFoodName] = useState('');
   const [estPortion, setEstPortion] = useState('');
@@ -208,7 +222,6 @@ export function NutritionScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [actionLog, setActionLog] = useState<FoodLogEntry | null>(null);
-  const [customWaterMl, setCustomWaterMl] = useState(200);
 
   const filteredLocalCatalog = useMemo(() => {
     const q = localFilter.trim().toLowerCase();
@@ -399,6 +412,8 @@ export function NutritionScreen() {
       targets,
       todayLogs,
       todayWorkoutMinutes,
+      recentWorkoutsSummary,
+      recentFoodSummary,
       waterMl: todayWaterMl,
       complaints: selectedComplaints,
       mealPreference,
@@ -419,7 +434,9 @@ export function NutritionScreen() {
     setState((prev) => addAiNutritionAdvices(prev, parsed.items!, todayIso));
     setAiJsonInput('');
     setActiveTab('impact_rec');
-    setToast(`${parsed.items.length} rekomendasi AI ditambahkan ke Dampak & Saran!`);
+    setStickyBanner(
+      `${parsed.items.length} saran makanan dari AI berhasil ditambahkan ke daftar di bawah.`
+    );
   };
 
   const selectedOffCount = Object.keys(selectedOffIds).length;
@@ -430,6 +447,20 @@ export function NutritionScreen() {
       {toast && (
         <div className="fixed left-1/2 top-16 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-xs font-medium text-white shadow-lg">
           {toast}
+        </div>
+      )}
+
+      {stickyBanner && (
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+          <span>{stickyBanner}</span>
+          <button
+            type="button"
+            onClick={() => setStickyBanner(null)}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-200/70 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100"
+            aria-label="Tutup notifikasi"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
@@ -485,16 +516,34 @@ export function NutritionScreen() {
                     : `Cukup (+${todayProtein - targets.proteinGrams}g)`}
                 </p>
               </div>
-              <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-800/70">
+              <div className="rounded-xl bg-sky-50/70 p-2 dark:bg-sky-950/30">
                 <p className="text-[10px] text-slate-500">Air Minum</p>
                 <p className="text-xs font-bold text-sky-600 dark:text-sky-400">
-                  {(todayWaterMl / 1000).toFixed(1)}/{(targets.waterMl / 1000).toFixed(1)}L
+                  {todayWaterMl} / {targets.waterMl} ml
                 </p>
-                <p className="text-[9px] text-slate-500">
-                  {targets.waterMl - todayWaterMl > 0
-                    ? `Kurang ${targets.waterMl - todayWaterMl}ml`
-                    : 'Terpenuhi'}
-                </p>
+                <div className="mt-1 flex items-center justify-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={todayWaterMl <= 0}
+                    onClick={() =>
+                      setState((prev) => adjustWaterIntake(prev, -100, mealDate, new Date(), mealTime))
+                    }
+                    className="flex h-7 w-8 items-center justify-center rounded-lg border border-sky-200 bg-white text-xs font-bold text-sky-700 disabled:opacity-40 dark:border-sky-800 dark:bg-slate-800 dark:text-sky-300"
+                    aria-label="Kurangi 100ml air"
+                  >
+                    −
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setState((prev) => adjustWaterIntake(prev, 100, mealDate, new Date(), mealTime))
+                    }
+                    className="flex h-7 w-8 items-center justify-center rounded-lg bg-sky-600 text-xs font-bold text-white active:bg-sky-700"
+                    aria-label="Tambah 100ml air"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -534,78 +583,21 @@ export function NutritionScreen() {
               </select>
             </div>
 
-            {/* Input Air Minum (Stepper kelipatan 100ml agar tidak salah tekan) */}
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-200/80 bg-sky-50/50 p-2 dark:border-sky-900/50 dark:bg-sky-950/20">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setCustomWaterMl((v) => Math.max(100, (Number(v) || 100) - 100))}
-                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-sky-200 bg-white text-sm font-bold text-sky-700 active:bg-sky-100 dark:border-sky-800 dark:bg-slate-800 dark:text-sky-300"
-                  aria-label="Kurangi 100 ml"
-                >
-                  −
-                </button>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    step="100"
-                    min="100"
-                    max="3000"
-                    value={customWaterMl}
-                    onChange={(e) => setCustomWaterMl(Math.max(0, Number(e.target.value)))}
-                    className="min-h-[38px] w-16 rounded-xl border border-sky-200 bg-white px-1.5 text-center text-xs font-bold dark:border-sky-800 dark:bg-slate-800 dark:text-white"
-                  />
-                  <span className="text-[11px] font-semibold text-sky-800 dark:text-sky-200">ml</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCustomWaterMl((v) => Math.min(3000, (Number(v) || 0) + 100))}
-                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-sky-200 bg-white text-sm font-bold text-sky-700 active:bg-sky-100 dark:border-sky-800 dark:bg-slate-800 dark:text-sky-300"
-                  aria-label="Tambah 100 ml"
-                >
-                  +
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const ml = Number(customWaterMl);
-                  if (ml <= 0) return;
-                  setState((prev) => addWaterIntake(prev, ml, mealDate, new Date(), mealTime));
-                  setToast(`+${ml} ml air dicatat (${mealTime}).`);
-                }}
-                className="flex min-h-[38px] items-center gap-1 rounded-xl bg-sky-600 px-3 text-[11px] font-bold text-white active:bg-sky-700"
-              >
-                <Droplets className="h-3.5 w-3.5" />
-                <span>Catat Air</span>
-              </button>
+            {/* Semua Kandungan Nutrisi Hari Ini (Langsung Tampil) */}
+            <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-50 p-2 text-[10px] dark:bg-slate-800/60">
+              <div><strong>Karbo:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.carbsGrams, 0))}g</div>
+              <div><strong>Lemak:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.fatGrams, 0))}g</div>
+              <div><strong>L. Jenuh:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.saturatedFatGrams ?? 0), 0) * 10) / 10}g</div>
+              <div><strong>Serat:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.fiberGrams, 0))}g</div>
+              <div><strong>Gula:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.sugarGrams, 0))}g</div>
+              <div><strong>Natrium:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.sodiumMg, 0))}mg</div>
+              <div><strong>Kalium:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.potassiumMg ?? 0), 0))}mg</div>
+              <div><strong>Kalsium:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.calciumMg ?? 0), 0))}mg</div>
+              <div><strong>Zat Besi:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.ironMg ?? 0), 0) * 10) / 10}mg</div>
+              <div><strong>Vit C:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.vitaminCMg ?? 0), 0) * 10) / 10}mg</div>
+              <div><strong>Kolesterol:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.cholesterolMg ?? 0), 0))}mg</div>
+              <div><strong>Kafein:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.caffeineMg, 0))}mg</div>
             </div>
-
-            {/* Detail Semua Kandungan Nutrisi Hari Ini */}
-            <button
-              type="button"
-              onClick={() => setAllNutrientsOpen((v) => !v)}
-              className="flex w-full items-center justify-between rounded-xl bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800/60 dark:text-slate-300"
-            >
-              <span>Lihat Semua Kandungan Nutrisi Hari Ini (14 Nutrisi)</span>
-              <span>{allNutrientsOpen ? 'Tutup' : 'Buka'}</span>
-            </button>
-            {allNutrientsOpen && (
-              <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-50 p-2 text-[10px] dark:bg-slate-800/60">
-                <div><strong>Karbo:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.carbsGrams, 0))}g</div>
-                <div><strong>Lemak:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.fatGrams, 0))}g</div>
-                <div><strong>L. Jenuh:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.saturatedFatGrams ?? 0), 0) * 10) / 10}g</div>
-                <div><strong>Serat:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.fiberGrams, 0))}g</div>
-                <div><strong>Gula:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.sugarGrams, 0))}g</div>
-                <div><strong>Natrium:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.sodiumMg, 0))}mg</div>
-                <div><strong>Kalium:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.potassiumMg ?? 0), 0))}mg</div>
-                <div><strong>Kalsium:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.calciumMg ?? 0), 0))}mg</div>
-                <div><strong>Zat Besi:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.ironMg ?? 0), 0) * 10) / 10}mg</div>
-                <div><strong>Vit C:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.vitaminCMg ?? 0), 0) * 10) / 10}mg</div>
-                <div><strong>Kolesterol:</strong> {Math.round(todayLogs.reduce((s, l) => s + (l.cholesterolMg ?? 0), 0))}mg</div>
-                <div><strong>Kafein:</strong> {Math.round(todayLogs.reduce((s, l) => s + l.caffeineMg, 0))}mg</div>
-              </div>
-            )}
           </section>
 
           {/* 1. CARI VIA OPEN FOOD FACTS API (PALING ATAS) */}
@@ -1308,33 +1300,37 @@ export function NutritionScreen() {
               onAction={async () => {
                 setAiError(null);
                 setGeminiLoading(true);
-                const prompt = generateNutritionAiPrompt({
-                  date: todayIso,
-                  profile: sharedProfile,
-                  targets,
-                  todayLogs,
-                  todayWorkoutMinutes,
-                  waterMl: todayWaterMl,
-                  complaints: selectedComplaints,
-                  mealPreference,
-                  budgetOrIngredients,
-                  extraComplaintOrQuestion: extraQuestion
-                });
-                const res = await callGeminiStateless(prompt);
-                setGeminiLoading(false);
-                if (!res.ok || !res.text) {
-                  setAiError(res.error ?? 'Gagal menghubungi Gemini.');
-                  return;
-                }
-                const parsed = parseNutritionAiJson(res.text);
-                if (!parsed.ok || !parsed.items) {
-                  setAiJsonInput(res.text);
-                  setAiError(parsed.error ?? 'JSON dari Gemini tidak sesuai skema.');
-                  return;
-                }
-                setState((prev) => addAiNutritionAdvices(prev, parsed.items!, todayIso));
-                setActiveTab('impact_rec');
-                setToast(`${parsed.items.length} rekomendasi Gemini ditambahkan!`);
+                  const prompt = generateNutritionAiPrompt({
+                    date: todayIso,
+                    profile: sharedProfile,
+                    targets,
+                    todayLogs,
+                    todayWorkoutMinutes,
+                    recentWorkoutsSummary,
+                    recentFoodSummary,
+                    waterMl: todayWaterMl,
+                    complaints: selectedComplaints,
+                    mealPreference,
+                    budgetOrIngredients,
+                    extraComplaintOrQuestion: extraQuestion
+                  });
+                  const res = await callGeminiStateless(prompt);
+                  setGeminiLoading(false);
+                  if (!res.ok || !res.text) {
+                    setAiError(res.error ?? 'Gagal menghubungi Gemini.');
+                    return;
+                  }
+                  const parsed = parseNutritionAiJson(res.text);
+                  if (!parsed.ok || !parsed.items) {
+                    setAiJsonInput(res.text);
+                    setAiError(parsed.error ?? 'JSON dari Gemini tidak sesuai skema.');
+                    return;
+                  }
+                  setState((prev) => addAiNutritionAdvices(prev, parsed.items!, todayIso));
+                  setActiveTab('impact_rec');
+                  setStickyBanner(
+                    `${parsed.items.length} saran makanan dari Gemini berhasil ditambahkan ke daftar di bawah.`
+                  );
               }}
             />
           </section>

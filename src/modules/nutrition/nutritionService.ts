@@ -81,6 +81,38 @@ export function getTodayWorkoutMinutesFromStorage(
   return Math.round(totalSec / 60);
 }
 
+/**
+ * Mengambil ringkasan sesi olahraga beberapa hari ke belakang (hari ini + N hari lalu)
+ * agar AI gizi memahami akumulasi beban latihan pengguna.
+ */
+export function getRecentWorkoutDaysSummary(
+  todayIso: string,
+  days: number = 4,
+  storage: StorageAdapter = defaultStorage
+): string[] {
+  const workoutState = loadWorkoutState(storage);
+  const byDate = new Map<string, { minutes: number; titles: Set<string> }>();
+
+  const cutoff = new Date(`${todayIso}T00:00:00`);
+  cutoff.setDate(cutoff.getDate() - Math.max(1, days - 1));
+  const cutoffIso = getTodayIsoDate(cutoff);
+
+  for (const s of workoutState.sessions) {
+    if (s.date < cutoffIso || s.date > todayIso) continue;
+    const entry = byDate.get(s.date) ?? { minutes: 0, titles: new Set<string>() };
+    entry.minutes += Math.round(s.activeDurationSeconds / 60);
+    entry.titles.add(s.title);
+    byDate.set(s.date, entry);
+  }
+
+  return Array.from(byDate.entries())
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .map(
+      ([date, info]) =>
+        `  • ${date}: ${info.minutes} menit (${Array.from(info.titles).join(', ')})`
+    );
+}
+
 export function logFoodFromCatalog(
   state: NutritionState,
   input: {
@@ -324,6 +356,43 @@ export function deleteWaterIntake(state: NutritionState, waterId: string): Nutri
   return {
     ...state,
     waterLogs: state.waterLogs.filter((w) => w.id !== waterId)
+  };
+}
+
+/**
+ * Mengubah akumulasi air minum hari berjalan secara langsung (+delta atau -delta ml).
+ * Jika negatif, otomatis memotong/menghapus catatan air minum terbaru di tanggal tersebut.
+ */
+export function adjustWaterIntake(
+  state: NutritionState,
+  deltaMl: number,
+  date?: string,
+  now: Date = new Date(),
+  time?: string
+): NutritionState {
+  if (deltaMl === 0) return state;
+  const targetDate = date?.trim() || getTodayIsoDate(now);
+  if (deltaMl > 0) {
+    return addWaterIntake(state, deltaMl, targetDate, now, time);
+  }
+
+  let remainingToDeduct = Math.abs(Math.round(deltaMl));
+  const nextWaterLogs: WaterLogEntry[] = [];
+  for (const entry of state.waterLogs) {
+    if (entry.date === targetDate && remainingToDeduct > 0) {
+      if (entry.ml <= remainingToDeduct) {
+        remainingToDeduct -= entry.ml;
+        continue; // Hapus catatan ini dari histori asupan
+      }
+      nextWaterLogs.push({ ...entry, ml: entry.ml - remainingToDeduct });
+      remainingToDeduct = 0;
+    } else {
+      nextWaterLogs.push(entry);
+    }
+  }
+  return {
+    ...state,
+    waterLogs: nextWaterLogs
   };
 }
 

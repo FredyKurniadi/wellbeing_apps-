@@ -182,7 +182,7 @@ export function NotesScreen() {
           </button>
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+        <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => setCategoryFilterId('all')}

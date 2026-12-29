@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.8';
+export const APP_VERSION = '1.6.9';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.9',
+    date: '2026-12-29',
+    title: 'Alkitab Per Perikop, Air ±100ml Langsung, Konteks Multi-Hari & Belajar Gemini Auto-Fill',
+    changes: [
+      'Baca Alkitab: Menambahkan dropdown Pilih Perikop di Tab Baca Pasal sehingga prompt & Tanya Gemini Langsung berfokus per perikop.',
+      'Makanan & Minuman: Mengganti input air minum menjadi tombol − / + 100ml langsung pada akumulasi (otomatis memotong histori asupan jika dikurangi), menampilkan seluruh 14 nutrisi langsung di ringkasan harian, menyertakan riwayat olahraga 4 hari terakhir & asupan kemarin ke AI, serta notifikasi saran AI persisten dengan tombol tutup X.',
+      'Olahraga & Tata Letak: Menambahkan pilihan ketersediaan alat (Tanpa Alat / Dumbbell / Gym Lengkap) di form AI Olahraga dan merapikan dropdown/daftar tombol agar membungkus ke baris berikutnya (wrap) di layar HP.',
+      'Belajar: Mengintegrasikan Gemini 1-klik yang otomatis mengisi form pertanyaan Tahap 2 (jawaban pengguna tetap manual) serta mengimpor hasil modul Tahap 2.'
+    ]
+  },
   {
     version: '1.6.8',
     date: '2026-12-29',

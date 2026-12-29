@@ -29,9 +29,11 @@ import {
   type Category
 } from '@shared/categories/categoryService';
 import { formatDisplayDate, getTodayIsoDate } from '@shared/date/dateUtils';
+import { callGeminiStateless } from '@shared/ai/geminiClient';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
+import { GeminiActionButton } from '@shared/ui/GeminiActionButton';
 import { SimpleMarkdown } from '@shared/ui/SimpleMarkdown';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
 import {
@@ -144,6 +146,7 @@ export function StudyScreen() {
   // Prompt AI (General 2-Stage Flow)
   // =====================================
   const [promptStage, setPromptStage] = useState<PromptStage>('stage1');
+  const [geminiStudyLoading, setGeminiStudyLoading] = useState(false);
   const [topic, setTopic] = useState('');
   const [depthLevel, setDepthLevel] = useState<StudyDepthLevel>('Umum / Hobi');
   const [specificField, setSpecificField] = useState('');
@@ -1733,6 +1736,67 @@ export function StudyScreen() {
                 rows={12}
                 value={generatedPrompt}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] leading-relaxed"
+              />
+
+              <GeminiActionButton
+                label={
+                  promptStage === 'stage1'
+                    ? 'Tanya Gemini & Isi Form Tahap 2 Otomatis'
+                    : 'Jalankan Prompt Tahap 2 di Gemini (Buat Modul)'
+                }
+                loadingLabel={
+                  promptStage === 'stage1'
+                    ? 'Membuat Pertanyaan Tahap 2...'
+                    : 'Menghasilkan Modul Belajar...'
+                }
+                loading={geminiStudyLoading}
+                onAction={async () => {
+                  setPromptError(null);
+                  setGeminiStudyLoading(true);
+                  const res = await callGeminiStateless(generatedPrompt);
+                  setGeminiStudyLoading(false);
+                  if (!res.ok || !res.text) {
+                    setPromptError(res.error ?? 'Gagal menghubungi Gemini.');
+                    return;
+                  }
+
+                  if (promptStage === 'stage1') {
+                    const parsed = parseImportedQuestionsJson(res.text);
+                    if (!parsed.ok) {
+                      setRawJsonImport(res.text);
+                      setImportError(parsed.error ?? 'JSON Tahap 1 belum sesuai.');
+                      setPromptStage('stage2');
+                      return;
+                    }
+                    setImportedOverview(parsed.overview ?? null);
+                    setImportedQuestions(parsed.questions);
+                    setPromptStage('stage2');
+                    setGeneratedPrompt('');
+                    setToast(
+                      `${parsed.questions.length} pertanyaan otomatis mengisi Form Tahap 2! Silakan lengkapi jawaban manual.`
+                    );
+                    return;
+                  }
+
+                  const imported = importStudyAiOutput(state, res.text, new Date(), {
+                    categoryId: importCatId || undefined,
+                    linkedMaterialId: importLinkedMaterialId || undefined
+                  });
+                  if (!imported.ok || !imported.track) {
+                    setRawModuleImport(res.text);
+                    setModuleImportError(
+                      imported.error ?? 'Silakan periksa/import manual di Tab Modul.'
+                    );
+                    setLibrarySubView('create');
+                    setActiveTab('library');
+                    return;
+                  }
+                  setState(imported.state);
+                  setLibrarySubView('list');
+                  setSelectedTrackId(imported.track.id);
+                  setActiveTab('library');
+                  setToast(`Modul dari Gemini berhasil dibuat & disimpan!`);
+                }}
               />
             </div>
           )}

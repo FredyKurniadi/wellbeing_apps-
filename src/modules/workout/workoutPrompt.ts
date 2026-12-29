@@ -23,6 +23,15 @@ const MEAL_TYPE_LABELS: Record<PreWorkoutCheckIn['lastMealType'], string> = {
   heavy: 'Makanan berat'
 };
 
+const EQUIPMENT_LABELS: Record<
+  NonNullable<PreWorkoutCheckIn['equipmentAccess']>,
+  string
+> = {
+  no_equipment: 'Di rumah tanpa alat (Bodyweight saja)',
+  home_dumbbell: 'Di rumah dengan Dumbbell / Resistance Band',
+  full_gym: 'Di tempat gym (Alat lengkap)'
+};
+
 const VALID_MUSCLE_GROUPS = new Set<MuscleGroupId>([
   'chest',
   'back',
@@ -70,6 +79,9 @@ export function generateWorkoutAiPrompt(
           checkIn.soreAreas.length > 0 ? checkIn.soreAreas.join(', ') : 'Tidak ada'
         }`,
         `- Keluhan/Cedera Hari Ini: ${checkIn.activeInjuryNote || 'Tidak ada'}`,
+        `- Akses Alat Olahraga: ${
+          EQUIPMENT_LABELS[checkIn.equipmentAccess ?? 'no_equipment']
+        }`,
         checkIn.smartBand &&
         (checkIn.smartBand.spo2 ||
           checkIn.smartBand.restingHr ||

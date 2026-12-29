@@ -9,6 +9,8 @@ export function generateNutritionAiPrompt(params: {
   targets: DailyNutritionTargets;
   todayLogs: FoodLogEntry[];
   todayWorkoutMinutes: number;
+  recentWorkoutsSummary?: string[];
+  recentFoodSummary?: string[];
   waterMl: number;
   complaints?: string[];
   mealPreference?: string;
@@ -21,6 +23,8 @@ export function generateNutritionAiPrompt(params: {
     targets,
     todayLogs,
     todayWorkoutMinutes,
+    recentWorkoutsSummary = [],
+    recentFoodSummary = [],
     waterMl,
     complaints = [],
     mealPreference = '',
@@ -69,9 +73,12 @@ ${profileLines}
 - Target Protein: ${targets.proteinGrams} g | Serat: ${targets.fiberGrams} g | Air: ${targets.waterMl} ml
 - Batas Maksimal Harian: Gula ≤ ${targets.maxSugarGrams} g | Natrium ≤ ${targets.maxSodiumMg} mg
 
-[3. ASUPAN HARI INI]
-- Sudah masuk: ${consumedCal} kcal | Protein: ${consumedPro} g | Gula: ${consumedSugar} g | Air: ${waterMl} ml
+[3. ASUPAN HARI INI & RIWAYAT OLAHRAGA / MAKAN BEBERAPA HARI TERAKHIR]
+- Sudah masuk hari ini: ${consumedCal} kcal | Protein: ${consumedPro} g | Gula: ${consumedSugar} g | Air: ${waterMl} ml
 ${logSummary}
+- Riwayat Olahraga 4 Hari Terakhir:
+${recentWorkoutsSummary.length > 0 ? recentWorkoutsSummary.join('\n') : '  • Tidak ada sesi olahraga tercatat dalam 4 hari terakhir.'}
+${recentFoodSummary.length > 0 ? `- Ringkasan Asupan Kemarin:\n${recentFoodSummary.join('\n')}` : ''}
 
 [4. FORM KELUHAN, PREFERENSI & KONDISI PENGGUNA]
 - Keluhan / Kondisi Saat Ini: ${complaints.length > 0 ? complaints.join(', ') : 'Tidak ada keluhan khusus'}

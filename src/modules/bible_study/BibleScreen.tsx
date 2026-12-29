@@ -112,6 +112,7 @@ export function BibleScreen() {
   const [showSabdaPane, setShowSabdaPane] = useState(true);
   const [showAiPane, setShowAiPane] = useState(true);
   const [aiLoading, setAiLoading] = useState(false);
+  const [selectedPericopeId, setSelectedPericopeId] = useState<string>('all');
   const [readerToast, setReaderToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -157,6 +158,8 @@ export function BibleScreen() {
       const res = await fetchSabdaPassage(book.name, targetChapter);
       setReaderData(res);
       setShowSabdaPane(true);
+      const firstHeadingIdx = res.verses.findIndex((v) => Boolean(v.heading));
+      setSelectedPericopeId(firstHeadingIdx >= 0 ? `p_${firstHeadingIdx}` : 'all');
     } catch (err) {
       setReaderData(null);
       setReaderError(
@@ -555,7 +558,7 @@ export function BibleScreen() {
                 />
               )}
 
-              <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={() => setCategoryFilterId('all')}
@@ -1004,54 +1007,130 @@ export function BibleScreen() {
                 </button>
               </div>
 
-              {/* Tombol Prompt Tafsir AI & Paste Hasil AI */}
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const prompt = generateBiblePassageAiPrompt(currentBook, readerChapter);
-                    const ok = await copyTextToClipboard(prompt);
-                    setReaderToast(
-                      ok
-                        ? `Prompt tafsir ${currentBook.name} ${readerChapter} tersalin!`
-                        : 'Salin manual jika clipboard diblokir.'
-                    );
-                  }}
-                  className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-2 text-[11px] font-bold text-white active:bg-violet-700"
-                >
-                  <ClipboardCopy className="h-3.5 w-3.5 shrink-0" />
-                  <span>Salin Prompt Tafsir AI</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAiInputOpen((v) => !v)}
-                  className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-violet-300 bg-violet-50 px-2 text-[11px] font-bold text-violet-800 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
-                >
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                  <span>{aiInputOpen ? 'Tutup Form AI' : 'Paste Hasil AI'}</span>
-                </button>
-              </div>
+              {/* Pilih Perikop untuk Tafsir AI */}
+              {(() => {
+                const pericopes: Array<{
+                  id: string;
+                  title: string;
+                  verseRangeLabel: string;
+                  label: string;
+                }> = [];
+                if (readerData?.verses) {
+                  readerData.verses.forEach((v, idx) => {
+                    if (!v.heading) return;
+                    let endV = v.verse;
+                    for (let j = idx + 1; j < readerData.verses.length; j++) {
+                      if (readerData.verses[j].heading) break;
+                      endV = readerData.verses[j].verse;
+                    }
+                    const range = endV > v.verse ? `${v.verse}-${endV}` : `${v.verse}`;
+                    pericopes.push({
+                      id: `p_${idx}`,
+                      title: v.heading,
+                      verseRangeLabel: range,
+                      label: `${v.heading} (${readerChapter}:${range})`
+                    });
+                  });
+                }
+                const activePericope = pericopes.find((p) => p.id === selectedPericopeId);
 
-              <GeminiActionButton
-                label="Tanya Gemini Langsung (Session Baru)"
-                loadingLabel="Meminta Tafsir Gemini..."
-                loading={aiLoading}
-                onAction={async () => {
-                  setAiLoading(true);
-                  const prompt = generateBiblePassageAiPrompt(currentBook, readerChapter);
-                  const res = await callGeminiStateless(prompt);
-                  setAiLoading(false);
-                  if (!res.ok || !res.text) {
-                    setReaderToast(res.error ?? 'Gagal memanggil Gemini.');
-                    return;
-                  }
-                  setAiCommentary(res.text);
-                  setAiDraftInput(res.text);
-                  setShowAiPane(true);
-                  setAiInputOpen(false);
-                  setReaderToast(`Tafsir ${currentBook.name} ${readerChapter} dimuat!`);
-                }}
-              />
+                return (
+                  <div className="space-y-2">
+                    {pericopes.length > 0 && (
+                      <div>
+                        <label className="mb-1 block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                          Pilih Perikop untuk Tanya AI:
+                        </label>
+                        <select
+                          value={selectedPericopeId}
+                          onChange={(e) => setSelectedPericopeId(e.target.value)}
+                          className="min-h-[38px] w-full rounded-xl border border-violet-200 bg-violet-50/50 px-2.5 text-xs font-semibold text-slate-900 dark:border-violet-800 dark:bg-slate-800 dark:text-white"
+                        >
+                          {pericopes.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.label}
+                            </option>
+                          ))}
+                          <option value="all">Seluruh Pasal {readerChapter}</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {/* Tombol Prompt Tafsir AI & Paste Hasil AI */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const prompt = generateBiblePassageAiPrompt(
+                            currentBook,
+                            readerChapter,
+                            activePericope?.title,
+                            activePericope?.verseRangeLabel
+                          );
+                          const ok = await copyTextToClipboard(prompt);
+                          setReaderToast(
+                            ok
+                              ? `Prompt tafsir ${
+                                  activePericope
+                                    ? `"${activePericope.title}"`
+                                    : `${currentBook.name} ${readerChapter}`
+                                } tersalin!`
+                              : 'Salin manual jika clipboard diblokir.'
+                          );
+                        }}
+                        className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-2 text-[11px] font-bold text-white active:bg-violet-700"
+                      >
+                        <ClipboardCopy className="h-3.5 w-3.5 shrink-0" />
+                        <span>Salin Prompt Tafsir AI</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAiInputOpen((v) => !v)}
+                        className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-violet-300 bg-violet-50 px-2 text-[11px] font-bold text-violet-800 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                        <span>{aiInputOpen ? 'Tutup Form AI' : 'Paste Hasil AI'}</span>
+                      </button>
+                    </div>
+
+                    <GeminiActionButton
+                      label={
+                        activePericope
+                          ? `Tanya Gemini: ${activePericope.title}`
+                          : 'Tanya Gemini Langsung (Session Baru)'
+                      }
+                      loadingLabel="Meminta Tafsir Gemini..."
+                      loading={aiLoading}
+                      onAction={async () => {
+                        setAiLoading(true);
+                        const prompt = generateBiblePassageAiPrompt(
+                          currentBook,
+                          readerChapter,
+                          activePericope?.title,
+                          activePericope?.verseRangeLabel
+                        );
+                        const res = await callGeminiStateless(prompt);
+                        setAiLoading(false);
+                        if (!res.ok || !res.text) {
+                          setReaderToast(res.error ?? 'Gagal memanggil Gemini.');
+                          return;
+                        }
+                        setAiCommentary(res.text);
+                        setAiDraftInput(res.text);
+                        setShowAiPane(true);
+                        setAiInputOpen(false);
+                        setReaderToast(
+                          `Tafsir ${
+                            activePericope
+                              ? activePericope.title
+                              : `${currentBook.name} ${readerChapter}`
+                          } dimuat!`
+                        );
+                      }}
+                    />
+                  </div>
+                );
+              })()}
 
               {readerToast && (
                 <p className="rounded-lg bg-slate-900 px-3 py-1.5 text-center text-[11px] font-semibold text-white">

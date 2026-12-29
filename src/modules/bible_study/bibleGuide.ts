@@ -208,18 +208,24 @@ export function getDeterministicBibleGuide(
 }
 
 /**
- * Membuat prompt tafsir pasal Alkitab deterministik (konteks asli, perikop sebelum/sesudah,
- * ayat paralel PL/PB, dan studi kata bahasa asli Ibrani/Aram/Yunani).
+ * Membuat prompt tafsir Alkitab deterministik (per perikop atau pasal)
+ * mencakup konteks asli, perikop sebelum/sesudah, ayat paralel PL/PB,
+ * dan studi kata bahasa asli Ibrani/Aram/Yunani.
  */
 export function generateBiblePassageAiPrompt(
   book: BibleBookMeta,
-  chapter: number
+  chapter: number,
+  pericopeTitle?: string,
+  verseRangeLabel?: string
 ): string {
   const originalLang =
     book.testament === 'PL' ? 'Ibrani / Aram (Perjanjian Lama)' : 'Yunani Koine (Perjanjian Baru)';
+  const targetLabel = pericopeTitle
+    ? `${book.name} ${chapter}${verseRangeLabel ? `:${verseRangeLabel}` : ''} — Perikop "${pericopeTitle}"`
+    : `${book.name} Pasal ${chapter}`;
 
   return `Anda adalah pengajar Alkitab & teolog biblika yang setia pada teks dan konteks historis-gramatikal.
-Tolong jelaskan secara mendalam namun mudah dipahami mengenai **${book.name} Pasal ${chapter}**.
+Tolong jelaskan secara mendalam namun mudah dipahami mengenai **${targetLabel}**.
 
 [DATA KONTEKS KITAB]
 - Kitab: ${book.name} (${book.testament === 'PL' ? 'Perjanjian Lama' : 'Perjanjian Baru'})
@@ -229,10 +235,10 @@ Tolong jelaskan secara mendalam namun mudah dipahami mengenai **${book.name} Pas
 
 [STRUKTUR PENJELASAN WAJIB]
 Tuliskan penjelasan dalam format Markdown yang rapi dengan 6 bagian berikut:
-1. **Makna Utama & Garis Besar Pasal**: Apa pesan inti ${book.name} ${chapter} dan pembagian perikopnya?
-2. **Konteks Asli (Historis & Budaya)**: Bagaimana situasi penulis, penerima mula-mula, serta kebiasaan budaya yang melatarbelakangi peristiwa/pengajaran di pasal ini?
-3. **Konteks Perikop Sebelum & Sesudah**: Bagaimana hubungan pasal ${chapter} dengan pasal sebelum (pasal ${Math.max(1, chapter - 1)}) dan sesudahnya (pasal ${chapter + 1 <= book.chapters ? chapter + 1 : book.chapters}) dalam alur kitab ${book.name}?
-4. **Konteks Paralel (PL, PB, & Kitab Injil/Surat Lain)**: Sebutkan ayat atau pasal paralel di bagian Alkitab lain yang menggenapi, menjelaskan, atau sejajar dengan tema pasal ini.
-5. **Terjemahan Asli & Studi Kata Kunci**: Sebutkan bahwa teks asli ditulis dalam bahasa **${originalLang}**. Pilih 3–5 kata/istilah kunci penting di pasal ini, tuliskan kata aslinya + transliterasi, arti leksikalnya, dan bagaimana nuansa terjemahannya membantu memahami teks lebih tepat.
+1. **Makna Utama & Alur Perikop**: Apa pesan inti dari ${targetLabel} dan poin-poin pentingnya?
+2. **Konteks Asli (Historis & Budaya)**: Bagaimana situasi penulis, penerima mula-mula, serta kebiasaan budaya yang melatarbelakangi peristiwa/pengajaran di perikop ini?
+3. **Konteks Perikop Sebelum & Sesudah**: Bagaimana hubungan ${targetLabel} dengan perikop/pasal sebelum dan sesudahnya dalam kitab ${book.name}?
+4. **Konteks Paralel (PL, PB, & Kitab Injil/Surat Lain)**: Sebutkan ayat atau perikop paralel di bagian Alkitab lain yang menggenapi, menjelaskan, atau sejajar dengan tema bagian ini.
+5. **Terjemahan Asli & Studi Kata Kunci**: Sebutkan bahwa teks asli ditulis dalam bahasa **${originalLang}**. Pilih 3–5 kata/istilah kunci penting di perikop ini, tuliskan kata aslinya + transliterasi, arti leksikalnya, dan bagaimana nuansa terjemahannya membantu memahami teks lebih tepat.
 6. **Penerapan Praktis**: 2–3 poin refleksi nyata untuk hidup orang percaya hari ini.`;
 }

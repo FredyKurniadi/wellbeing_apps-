@@ -165,7 +165,8 @@ describe('bibleService', () => {
     expect(promptNt).toContain('Konteks Paralel');
 
     const mazmur = getBibleBookById('mazmur')!;
-    const promptOt = generateBiblePassageAiPrompt(mazmur, 23);
+    const promptOt = generateBiblePassageAiPrompt(mazmur, 23, 'TUHAN, gembalaku yang baik', '1-6');
     expect(promptOt).toContain('Ibrani / Aram');
+    expect(promptOt).toContain('Mazmur 23:1-6 — Perikop "TUHAN, gembalaku yang baik"');
   });
 });

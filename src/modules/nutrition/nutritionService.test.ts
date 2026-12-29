@@ -18,6 +18,7 @@ import {
   addAiNutritionAdvices,
   addNutritionTodo,
   addWaterIntake,
+  adjustWaterIntake,
   calculateNutritionPeriodSummary,
   createEmptyNutritionState,
   deleteWaterIntake,
@@ -199,5 +200,14 @@ describe('nutritionService & deterministic analyzer', () => {
     );
     expect(estParsed.ok).toBe(true);
     expect(estParsed.items?.[0].potassiumMg).toBe(350);
+
+    // Pengurangan air minum langsung memotong histori waterLogs
+    state = adjustWaterIntake(state, 300, '2026-12-19', now13);
+    expect(getWaterIntakeForDate(state, '2026-12-19')).toBe(300);
+    state = adjustWaterIntake(state, -100, '2026-12-19', now13);
+    expect(getWaterIntakeForDate(state, '2026-12-19')).toBe(200);
+    state = adjustWaterIntake(state, -200, '2026-12-19', now13);
+    expect(getWaterIntakeForDate(state, '2026-12-19')).toBe(0);
+    expect(state.waterLogs.filter((w) => w.date === '2026-12-19')).toHaveLength(0);
   });
 });

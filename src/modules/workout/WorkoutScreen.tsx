@@ -69,6 +69,7 @@ import {
   setWorkoutTodoStatus
 } from './workoutService';
 import type {
+  EquipmentAccess,
   ExerciseStep,
   FitnessLevel,
   GenderOption,
@@ -468,6 +469,9 @@ export function WorkoutScreen() {
   const [activeInjuryNote, setActiveInjuryNote] = useState(
     state.latestCheckIn?.activeInjuryNote ?? ''
   );
+  const [equipmentAccess, setEquipmentAccess] = useState<EquipmentAccess>(
+    state.latestCheckIn?.equipmentAccess ?? 'no_equipment'
+  );
   const [spo2Input, setSpo2Input] = useState(
     state.latestCheckIn?.smartBand?.spo2 ? String(state.latestCheckIn.smartBand.spo2) : ''
   );
@@ -518,6 +522,7 @@ export function WorkoutScreen() {
     sleepHours: sleepHours ? Number(sleepHours) : undefined,
     soreAreas,
     activeInjuryNote,
+    equipmentAccess,
     smartBand:
       spo2Input || hrInput || sleepScoreInput || stepsInput
         ? {
@@ -735,7 +740,7 @@ export function WorkoutScreen() {
                 value={selectedPackage?.id ?? ''}
                 onChange={(e) => setSelectedPackageId(e.target.value)}
                 disabled={sessionRunning}
-                className="min-h-[40px] flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="min-h-[40px] min-w-0 w-full flex-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 {allPackages.map((pkg) => (
                   <option key={pkg.id} value={pkg.id}>
@@ -1291,6 +1296,21 @@ export function WorkoutScreen() {
 
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Ketersediaan Alat Olahraga
+              </label>
+              <select
+                value={equipmentAccess}
+                onChange={(e) => setEquipmentAccess(e.target.value as EquipmentAccess)}
+                className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              >
+                <option value="no_equipment">Di Rumah (Tanpa Alat / Bodyweight)</option>
+                <option value="home_dumbbell">Di Rumah (Dumbbell / Resistance Band)</option>
+                <option value="full_gym">Di Tempat Gym (Alat Lengkap)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 Preferensi / Target Sesi yang Diinginkan
               </label>
               <input
@@ -1797,7 +1817,7 @@ export function WorkoutScreen() {
               <span>Panduan Membesarkan & Melatih Otot</span>
             </h3>
 
-            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <div className="flex flex-wrap gap-1.5">
               {MUSCLE_GUIDES.map((m) => (
                 <button
                   key={m.id}
