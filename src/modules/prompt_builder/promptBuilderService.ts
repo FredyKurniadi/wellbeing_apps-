@@ -427,7 +427,8 @@ export function recordPromptHistory(
   state: PromptBuilderState,
   draft: PromptDraftInput,
   renderedPrompt: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  finalOutput?: string
 ): PromptBuilderState {
   if (!renderedPrompt.trim()) return state;
   const titleSource = draft.task.trim() || draft.context.trim() || 'Prompt Tanpa Judul';
@@ -437,12 +438,35 @@ export function recordPromptHistory(
     id: generateId('pbh'),
     title,
     renderedPrompt,
+    finalOutput: finalOutput?.trim() || undefined,
     draft,
     createdAt: now.toISOString()
   };
   return {
     ...state,
     history: [item, ...state.history].slice(0, 15)
+  };
+}
+
+export function deletePromptHistoryItem(
+  state: PromptBuilderState,
+  historyId: string
+): PromptBuilderState {
+  return {
+    ...state,
+    history: state.history.filter((h) => h.id !== historyId)
+  };
+}
+
+export function clearPromptHistoryOutput(
+  state: PromptBuilderState,
+  historyId: string
+): PromptBuilderState {
+  return {
+    ...state,
+    history: state.history.map((h) =>
+      h.id === historyId ? { ...h, finalOutput: undefined } : h
+    )
   };
 }
 

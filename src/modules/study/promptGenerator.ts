@@ -387,6 +387,53 @@ KEMBALIKAN HANYA BLOK JSON PERSIS BERIKUT:
   };
 }
 
+function safeParseAiJsonObject(candidate: string): Record<string, unknown> {
+  try {
+    return JSON.parse(candidate) as Record<string, unknown>;
+  } catch {
+    // Perbaiki koma berlebih di akhir objek/array serta newline & backslash LaTeX di dalam string JSON
+    let repaired = candidate.replace(/,\s*([}\]])/g, '$1');
+    let out = '';
+    let inString = false;
+    let escaped = false;
+    for (let i = 0; i < repaired.length; i++) {
+      const ch = repaired[i];
+      if (escaped) {
+        if ('"\\/bfnrtu'.includes(ch)) {
+          out += '\\' + ch;
+        } else {
+          out += '\\\\' + ch;
+        }
+        escaped = false;
+        continue;
+      }
+      if (ch === '\\' && inString) {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        inString = !inString;
+        out += ch;
+        continue;
+      }
+      if (inString && ch === '\n') {
+        out += '\\n';
+        continue;
+      }
+      if (inString && ch === '\r') {
+        out += '\\r';
+        continue;
+      }
+      if (inString && ch === '\t') {
+        out += '\\t';
+        continue;
+      }
+      out += ch;
+    }
+    return JSON.parse(out) as Record<string, unknown>;
+  }
+}
+
 /**
  * Mengurai output Daftar Modul Kurikulum dari AI (===WELLBEING_ROADMAP_START=== ... ===WELLBEING_ROADMAP_END===).
  */
@@ -405,7 +452,7 @@ export function parseImportedRoadmapJson(rawText: string): {
   const jsonCandidate = extractJsonCandidate(trimmed, 'WELLBEING_ROADMAP');
 
   try {
-    const parsed = JSON.parse(jsonCandidate) as Record<string, unknown>;
+    const parsed = safeParseAiJsonObject(jsonCandidate);
     const rawList = Array.isArray(parsed.modules)
       ? parsed.modules
       : Array.isArray(parsed.roadmap)
@@ -474,16 +521,22 @@ export function parseImportedModuleJson(
   const jsonCandidate = extractJsonCandidate(trimmed, 'WELLBEING_MODULE');
 
   try {
-    const parsed = JSON.parse(jsonCandidate) as Record<string, unknown>;
+    const parsed = safeParseAiJsonObject(jsonCandidate);
     const sesiObj = (parsed.sesi ?? {}) as Record<string, unknown>;
-    const rawSections = Array.isArray(parsed.bagian_materi) ? parsed.bagian_materi : [];
+    const rawSections = Array.isArray(parsed.bagian_materi)
+      ? parsed.bagian_materi
+      : Array.isArray(parsed.sections)
+        ? parsed.sections
+        : [];
 
     const sections: ModuleSection[] = rawSections
       .map((s) => {
         if (!s || typeof s !== 'object') return null;
         const item = s as Record<string, unknown>;
-        const judul = String(item.judul ?? '').trim();
-        const isiMarkdown = String(item.isi_markdown ?? item.isi ?? '').trim();
+        const judul = String(item.judul ?? item.title ?? '').trim();
+        const isiMarkdown = String(
+          item.isi_markdown ?? item.isi ?? item.content ?? ''
+        ).trim();
         return judul && isiMarkdown ? { judul, isiMarkdown } : null;
       })
       .filter((x): x is ModuleSection => Boolean(x));

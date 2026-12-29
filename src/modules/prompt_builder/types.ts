@@ -60,6 +60,7 @@ export interface PromptHistoryItem {
   id: string;
   title: string;
   renderedPrompt: string;
+  finalOutput?: string;
   draft: PromptDraftInput;
   createdAt: string;
 }

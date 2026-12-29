@@ -118,7 +118,7 @@ export function isTutorialStorageMode(): boolean {
   return defaultStorage.getPrefix() === TUTORIAL_STORAGE_PREFIX;
 }
 
-export const CURRENT_BACKUP_SCHEMA_VERSION = 10;
+export const CURRENT_BACKUP_SCHEMA_VERSION = 11;
 
 /**
  * Mengekspor seluruh data aplikasi ber-prefix wellbeing_apps menjadi JSON string.
@@ -279,6 +279,16 @@ const BACKUP_MIGRATIONS: Record<number, BackupStepMigrator> = {
     const usage = next['usage_tracker_v1'] as Record<string, unknown> | undefined;
     if (usage && typeof usage === 'object' && !Array.isArray(usage.segments)) {
       usage.segments = [];
+    }
+    return next;
+  },
+  // v10 -> v11: pastikan books_v1 (jika ada) memiliki categories & items array
+  10: (raw) => {
+    const next: Record<string, unknown> = { ...raw };
+    const books = next['books_v1'] as Record<string, unknown> | undefined;
+    if (books && typeof books === 'object') {
+      if (!Array.isArray(books.categories)) books.categories = [];
+      if (!Array.isArray(books.items)) books.items = [];
     }
     return next;
   }

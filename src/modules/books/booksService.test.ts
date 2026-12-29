@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { CATEGORY_NOT_EMPTY_ERROR } from '@shared/categories/categoryService';
+import {
+  addBook,
+  addBooksCategory,
+  BUILTIN_EVANGELISM_BOOK,
+  createInitialBooksState,
+  deleteBook,
+  deleteBooksCategory,
+  queryBooks
+} from './booksService';
+
+describe('booksService', () => {
+  it('menyediakan buku bawaan Bagaimanakan Nasibku? dengan 10 halaman lengkap', () => {
+    const state = createInitialBooksState();
+    const book = state.items.find((b) => b.id === BUILTIN_EVANGELISM_BOOK.id);
+    expect(book).toBeDefined();
+    expect(book?.title).toBe('BAGAIMANAKAN NASIBKU?');
+    expect(book?.pages).toHaveLength(10);
+    expect(book?.pages[0].title).toBe('RENCANA ALLAH');
+    expect(book?.pages[6].header).toBe('Berikut ini sebuah saran doa:');
+    expect(book?.pages[9].footer).toContain('Tuhan memberkati Saudara.');
+  });
+
+  it('menambah kategori & buku baru serta melindungi kategori yang masih berisi buku', () => {
+    let state = createInitialBooksState();
+    const catRes = addBooksCategory(state, 'Pengembangan Diri');
+    expect(catRes.ok).toBe(true);
+    state = catRes.state;
+
+    const bookRes = addBook(state, {
+      title: 'Buku Kebiasaan Baik',
+      categoryId: catRes.category!.id,
+      pages: [{ content: 'Halaman 1 tentang konsistensi.' }]
+    });
+    expect(bookRes.ok).toBe(true);
+    state = bookRes.state;
+
+    const blocked = deleteBooksCategory(state, catRes.category!.id);
+    expect(blocked.ok).toBe(false);
+    expect(blocked.error).toBe(CATEGORY_NOT_EMPTY_ERROR);
+
+    expect(queryBooks(state, { searchQuery: 'Kebiasaan' })).toHaveLength(1);
+
+    state = deleteBook(state, bookRes.book!.id);
+    expect(deleteBooksCategory(state, catRes.category!.id).ok).toBe(true);
+  });
+});

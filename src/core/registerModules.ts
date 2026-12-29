@@ -11,11 +11,13 @@ import { smartBandModule } from '@modules/smart_band';
 import { promptBuilderModule } from '@modules/prompt_builder';
 import { mistakeTrackerModule } from '@modules/mistake_tracker';
 import { notesModule } from '@modules/notes';
+import { booksModule } from '@modules/books';
 
 export function registerAllModules(registry: ModuleRegistry): void {
   registry.register(profileModule);
   registerLessonLearnt(registry);
   registry.register(notesModule);
+  registry.register(booksModule);
   registry.register(mistakeTrackerModule);
   registry.register(financeModule);
   registry.register(bibleStudyModule);

@@ -1,0 +1,442 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  FolderPlus,
+  Plus,
+  Search,
+  Trash2,
+  X
+} from 'lucide-react';
+import { BottomSheet } from '@shared/ui/BottomSheet';
+import { EmptyState } from '@shared/ui/EmptyState';
+import {
+  addBook,
+  addBooksCategory,
+  deleteBook,
+  deleteBooksCategory,
+  loadBooksState,
+  queryBooks,
+  saveBooksState
+} from './booksService';
+import type { BookItem, BooksState } from './types';
+
+export function BooksScreen() {
+  const [state, setState] = useState<BooksState>(() => loadBooksState());
+  const [categoryFilterId, setCategoryFilterId] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeBook, setActiveBook] = useState<BookItem | null>(null);
+  const [pageIdx, setPageIdx] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Add Book / Category sheets
+  const [addBookOpen, setAddBookOpen] = useState(false);
+  const [bookTitle, setBookTitle] = useState('');
+  const [bookAuthor, setBookAuthor] = useState('');
+  const [bookCatId, setBookCatId] = useState(state.categories[0]?.id ?? 'bkat_penginjilan');
+  const [bookNewCat, setBookNewCat] = useState('');
+  const [bookRawPages, setBookRawPages] = useState('');
+
+  const [addCatOpen, setAddCatOpen] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+
+  useEffect(() => {
+    saveBooksState(state);
+  }, [state]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const filteredBooks = useMemo(
+    () => queryBooks(state, { categoryId: categoryFilterId, searchQuery }),
+    [state, categoryFilterId, searchQuery]
+  );
+
+  const getCategoryName = (id: string) =>
+    state.categories.find((c) => c.id === id)?.name ?? 'Umum';
+
+  const handleCreateBook = (e: React.FormEvent) => {
+    e.preventDefault();
+    const rawBlocks = bookRawPages
+      .split(/\n---+\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const pages = (rawBlocks.length > 0 ? rawBlocks : [bookRawPages]).map((blk) => ({
+      content: blk
+    }));
+
+    const res = addBook(state, {
+      title: bookTitle,
+      author: bookAuthor,
+      categoryId: bookCatId === '__new__' ? undefined : bookCatId,
+      newCategoryName: bookCatId === '__new__' ? bookNewCat : undefined,
+      pages
+    });
+    if (!res.ok) {
+      setToast(res.error ?? 'Gagal menyimpan buku.');
+      return;
+    }
+    setState(res.state);
+    setAddBookOpen(false);
+    setBookTitle('');
+    setBookAuthor('');
+    setBookRawPages('');
+    setBookNewCat('');
+    setToast('Buku ditambahkan ke perpustakaan!');
+  };
+
+  if (activeBook) {
+    const pages = activeBook.pages;
+    const safeIdx = Math.min(Math.max(0, pageIdx), Math.max(0, pages.length - 1));
+    const currentPage = pages[safeIdx];
+
+    return (
+      <div className="space-y-3 pb-12">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveBook(null)}
+            className="flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Kembali ke Daftar Buku</span>
+          </button>
+          {!activeBook.isBuiltIn && (
+            <button
+              type="button"
+              onClick={() => {
+                setState((prev) => deleteBook(prev, activeBook.id));
+                setActiveBook(null);
+                setToast('Buku dihapus.');
+              }}
+              className="flex min-h-[36px] items-center gap-1 rounded-xl border border-rose-200 px-2.5 text-xs font-semibold text-rose-600 dark:border-rose-900/50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Hapus</span>
+            </button>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
+            <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+              {getCategoryName(activeBook.categoryId)}
+            </span>
+            <h1 className="mt-1.5 text-base font-extrabold text-slate-900 dark:text-white">
+              {activeBook.title}
+            </h1>
+            {activeBook.author && (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">{activeBook.author}</p>
+            )}
+          </div>
+
+          {currentPage && (
+            <div className="space-y-3 py-4">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                <span>
+                  Halaman {currentPage.pageNumber} dari {pages.length}
+                </span>
+                <select
+                  value={safeIdx}
+                  onChange={(e) => setPageIdx(Number(e.target.value))}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] dark:border-slate-700 dark:bg-slate-800"
+                >
+                  {pages.map((p, i) => (
+                    <option key={p.pageNumber} value={i}>
+                      Hal. {p.pageNumber}
+                      {p.title ? ` — ${p.title.slice(0, 24)}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {currentPage.header && (
+                <p className="text-xs font-semibold italic text-slate-600 dark:text-slate-300">
+                  {currentPage.header}
+                </p>
+              )}
+
+              {currentPage.title && (
+                <h2 className="text-sm font-extrabold leading-snug text-indigo-800 dark:text-indigo-300">
+                  {currentPage.title}
+                </h2>
+              )}
+
+              <div className="whitespace-pre-line text-sm leading-relaxed text-slate-800 dark:text-slate-100">
+                {currentPage.content}
+              </div>
+
+              {currentPage.footer && (
+                <div className="rounded-xl border-l-4 border-amber-500 bg-amber-50/70 p-3 text-xs font-semibold text-amber-950 dark:bg-amber-950/30 dark:text-amber-200">
+                  {currentPage.footer}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <button
+              type="button"
+              disabled={safeIdx <= 0}
+              onClick={() => setPageIdx((i) => Math.max(0, i - 1))}
+              className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 disabled:opacity-40 dark:border-slate-700 dark:text-slate-200"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              <span>Sebelumnya</span>
+            </button>
+            <button
+              type="button"
+              disabled={safeIdx >= pages.length - 1}
+              onClick={() => setPageIdx((i) => Math.min(pages.length - 1, i + 1))}
+              className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl bg-indigo-600 text-xs font-bold text-white disabled:opacity-40"
+            >
+              <span>Berikutnya</span>
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3 pb-16">
+      {toast && (
+        <div className="fixed left-1/2 top-16 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-xs font-medium text-white shadow-lg">
+          {toast}
+        </div>
+      )}
+
+      {/* Search & Kategori */}
+      <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-1.5">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari judul buku atau isi..."
+              className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-8 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setAddCatOpen(true)}
+            className="flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+          >
+            <FolderPlus className="h-3.5 w-3.5" />
+            <span>Kategori</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setAddBookOpen(true)}
+            className="flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Buku</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setCategoryFilterId('all')}
+            className={`min-h-[32px] rounded-lg px-2.5 text-[11px] font-semibold ${
+              categoryFilterId === 'all'
+                ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                : 'border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            Semua ({state.items.length})
+          </button>
+          {state.categories.map((cat) => (
+            <div key={cat.id} className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => setCategoryFilterId(cat.id)}
+                className={`min-h-[32px] rounded-lg px-2.5 text-[11px] font-semibold ${
+                  categoryFilterId === cat.id
+                    ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                    : 'border border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                {cat.name}
+              </button>
+              {state.categories.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = deleteBooksCategory(state, cat.id);
+                    if (!res.ok) setToast(res.error ?? 'Kategori masih berisi buku.');
+                    else {
+                      setState(res.state);
+                      if (categoryFilterId === cat.id) setCategoryFilterId('all');
+                      setToast('Kategori dihapus.');
+                    }
+                  }}
+                  className="p-1 text-slate-400 hover:text-rose-500"
+                  aria-label={`Hapus kategori ${cat.name}`}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Daftar Judul Buku (Klik judul untuk membuka isinya) */}
+      {filteredBooks.length === 0 ? (
+        <EmptyState
+          icon={<BookOpen className="h-6 w-6" />}
+          title="Belum ada buku di kategori ini"
+          description="Ketuk + Buku untuk menambahkan buku baru."
+        />
+      ) : (
+        <div className="space-y-2">
+          {filteredBooks.map((book) => (
+            <button
+              key={book.id}
+              type="button"
+              onClick={() => {
+                setActiveBook(book);
+                setPageIdx(0);
+              }}
+              className="flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left transition-colors active:bg-slate-50 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="min-w-0 flex-1">
+                <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                  {getCategoryName(book.categoryId)}
+                </span>
+                <h3 className="mt-1 text-sm font-extrabold text-slate-900 dark:text-white">
+                  {book.title}
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {book.pages.length} halaman{book.author ? ` · ${book.author}` : ''}
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* SHEET TAMBAH KATEGORI */}
+      <BottomSheet
+        open={addCatOpen}
+        onClose={() => setAddCatOpen(false)}
+        title="Tambah Kategori Buku"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const res = addBooksCategory(state, newCatName);
+            if (!res.ok) {
+              setToast(res.error ?? 'Gagal menambah kategori.');
+              return;
+            }
+            setState(res.state);
+            setNewCatName('');
+            setAddCatOpen(false);
+            setToast('Kategori buku ditambahkan.');
+          }}
+          className="space-y-3 text-xs"
+        >
+          <input
+            type="text"
+            value={newCatName}
+            onChange={(e) => setNewCatName(e.target.value)}
+            placeholder="Nama kategori (mis. Pembinaan, Biografi)"
+            className="min-h-[42px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          />
+          <button
+            type="submit"
+            className="min-h-[44px] w-full rounded-xl bg-indigo-600 font-bold text-white"
+          >
+            Simpan Kategori
+          </button>
+        </form>
+      </BottomSheet>
+
+      {/* SHEET TAMBAH BUKU BARU */}
+      <BottomSheet
+        open={addBookOpen}
+        onClose={() => setAddBookOpen(false)}
+        title="Tambah Buku Baru"
+      >
+        <form onSubmit={handleCreateBook} className="space-y-2.5 text-xs">
+          <input
+            type="text"
+            value={bookTitle}
+            onChange={(e) => setBookTitle(e.target.value)}
+            placeholder="Judul buku"
+            className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={bookCatId}
+              onChange={(e) => setBookCatId(e.target.value)}
+              className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            >
+              {state.categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+              <option value="__new__">+ Kategori Baru</option>
+            </select>
+            <input
+              type="text"
+              value={bookAuthor}
+              onChange={(e) => setBookAuthor(e.target.value)}
+              placeholder="Penulis / Sumber (opsional)"
+              className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          {bookCatId === '__new__' && (
+            <input
+              type="text"
+              value={bookNewCat}
+              onChange={(e) => setBookNewCat(e.target.value)}
+              placeholder="Nama kategori baru"
+              className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          )}
+          <div>
+            <label className="mb-1 block text-[10px] text-slate-500">
+              Isi Buku (pisahkan antar halaman dengan baris <code>---</code>):
+            </label>
+            <textarea
+              rows={6}
+              value={bookRawPages}
+              onChange={(e) => setBookRawPages(e.target.value)}
+              placeholder={'Teks halaman 1...\n---\nTeks halaman 2...'}
+              className="w-full rounded-xl border border-slate-200 p-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            />
+          </div>
+          <button
+            type="submit"
+            className="min-h-[44px] w-full rounded-xl bg-indigo-600 text-sm font-bold text-white"
+          >
+            Simpan Buku
+          </button>
+        </form>
+      </BottomSheet>
+    </div>
+  );
+}

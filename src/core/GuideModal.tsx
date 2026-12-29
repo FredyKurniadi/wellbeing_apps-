@@ -7,6 +7,7 @@ import {
   GraduationCap,
   HardDrive,
   HelpCircle,
+  Library,
   Menu,
   ShieldAlert,
   Sparkles,
@@ -39,7 +40,8 @@ const GUIDE_TITLES: Record<string, string> = {
   smart_band: 'Panduan Laporan Smart Band',
   prompt_builder: 'Panduan Prompt Studio',
   mistake_tracker: 'Panduan Tracker Kesalahan / Dosa',
-  notes: 'Panduan Notes Biasa'
+  notes: 'Panduan Notes Biasa',
+  books: 'Panduan Perpustakaan Buku'
 };
 
 export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
@@ -61,6 +63,7 @@ export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
         {activeModuleId === 'prompt_builder' && <PromptBuilderGuide />}
         {activeModuleId === 'mistake_tracker' && <MistakeTrackerGuide />}
         {activeModuleId === 'notes' && <NotesGuide />}
+        {activeModuleId === 'books' && <BooksGuide />}
 
         {/* Pengingat umum selalu disertakan langsung di tiap modul agar mudah ditemukan */}
         <section className="rounded-xl bg-slate-900 p-3 text-white">
@@ -648,6 +651,32 @@ function NotesGuide() {
         <li>
           Setiap catatan otomatis menyimpan metadata <strong>Last Update (Terakhir Diubah)</strong>,
           waktu dibuat, kategori, dan jumlah kata/karakter yang bisa dilihat saat mengetuk catatan.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function BooksGuide() {
+  return (
+    <section className="space-y-2 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-2 font-bold text-indigo-700 dark:text-indigo-300">
+        <Library className="h-4 w-4" />
+        <span>Cara Pakai Perpustakaan Buku</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          Tampilan awal menampilkan daftar <strong>Judul Buku</strong> per kategori (termasuk
+          buku bawaan <strong>BAGAIMANAKAN NASIBKU?</strong> di kategori Penginjilan &amp; Iman).
+        </li>
+        <li>
+          Ketuk judul buku untuk membuka isinya halaman demi halaman lengkap dengan tombol{' '}
+          <strong>Sebelumnya / Berikutnya</strong> atau lompat halaman.
+        </li>
+        <li>
+          Gunakan tombol <strong>+ Kategori</strong> dan <strong>+ Buku</strong> untuk menambah
+          kategori atau buku baru (pisahkan antar halaman dengan <code>---</code>). Kategori kosong
+          dapat dihapus kapan saja.
         </li>
       </ul>
     </section>

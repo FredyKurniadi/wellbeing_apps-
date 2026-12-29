@@ -122,4 +122,18 @@ describe('storageAdapter', () => {
     const usage = storage.getItem<{ segments?: unknown[] }>('usage_tracker_v1', {});
     expect(Array.isArray(usage.segments)).toBe(true);
   });
+
+  it('memigrasikan backup v10 ke v11 (books_v1) dengan aman', () => {
+    const v10Backup = JSON.stringify({
+      version: 10,
+      data: {
+        books_v1: {}
+      }
+    });
+    const storage = new MemoryStorageAdapter();
+    importAllAppData(v10Backup, storage);
+    const books = storage.getItem<{ categories?: unknown[]; items?: unknown[] }>('books_v1', {});
+    expect(Array.isArray(books.categories)).toBe(true);
+    expect(Array.isArray(books.items)).toBe(true);
+  });
 });

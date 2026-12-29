@@ -28,14 +28,17 @@ import { GeminiActionButton } from '@shared/ui/GeminiActionButton';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { EmptyState } from '@shared/ui/EmptyState';
+import { SimpleMarkdown } from '@shared/ui/SimpleMarkdown';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
 import {
   addPromptComponent,
   assemblePrompt,
   buildComponentGeneratorPrompt,
   buildCrossAiReviewPrompt,
+  clearPromptHistoryOutput,
   createEmptyDraft,
   deletePromptComponent,
+  deletePromptHistoryItem,
   deletePromptTemplate,
   exportPromptBundle,
   extractRefinedPromptFromReview,
@@ -130,6 +133,10 @@ export function PromptBuilderScreen() {
   const [reviewRawResult, setReviewRawResult] = useState('');
   const [sessionAHistory, setSessionAHistory] = useState<GeminiTurn[]>([]);
   const [sessionAOutput, setSessionAOutput] = useState('');
+  const [readingOutputModal, setReadingOutputModal] = useState<{
+    title: string;
+    content: string;
+  } | null>(null);
   const [geminiSessionBusy, setGeminiSessionBusy] = useState<
     null | 'session_a' | 'session_b' | 'refine_a'
   >(null);
@@ -829,30 +836,67 @@ export function PromptBuilderScreen() {
                     setToast(res.error ?? 'Gagal memanggil Gemini (Session A).');
                     return;
                   }
-                  setSessionAHistory(res.nextHistory ?? []);
-                  setSessionAOutput(res.text);
-                  setState((prev) => recordPromptHistory(prev, draft, assembled.prompt));
-                  setToast('Jawaban Gemini (Session A) diterima!');
-                }}
-              />
+                    setSessionAHistory(res.nextHistory ?? []);
+                    setSessionAOutput(res.text);
+                    setState((prev) =>
+                      recordPromptHistory(prev, draft, assembled.prompt, new Date(), res.text)
+                    );
+                    setToast('Jawaban Gemini (Session A) diterima & tersimpan di Riwayat!');
+                  }}
+                />
 
               {sessionAOutput && (
                 <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/40 p-3 dark:border-violet-900/50 dark:bg-violet-950/20">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-bold text-violet-900 dark:text-violet-200">
-                      Hasil Session A ({Math.floor(sessionAHistory.length / 2)} putaran):
+                      Output Akhir Session A ({Math.floor(sessionAHistory.length / 2)} putaran):
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setReviewOldPrompt(assembled.prompt);
-                        setReviewAiOutput(sessionAOutput);
-                        setActiveTab('review');
-                      }}
-                      className="rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-bold text-white"
-                    >
-                      Nilai di Session B &rarr;
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReadingOutputModal({
+                            title: draft.task.trim() || 'Output Akhir Session A',
+                            content: sessionAOutput
+                          })
+                        }
+                        className="rounded-lg bg-slate-900 px-2.5 py-1 text-[10px] font-bold text-white dark:bg-sky-600"
+                      >
+                        Baca Penuh
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await copyTextToClipboard(sessionAOutput);
+                          setToast(ok ? 'Output akhir tersalin!' : 'Gagal salin.');
+                        }}
+                        className="rounded-lg border border-violet-300 bg-white px-2.5 py-1 text-[10px] font-bold text-violet-800 dark:border-violet-700 dark:bg-slate-800 dark:text-violet-200"
+                      >
+                        Salin Output
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReviewOldPrompt(assembled.prompt);
+                          setReviewAiOutput(sessionAOutput);
+                          setActiveTab('review');
+                        }}
+                        className="rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-bold text-white"
+                      >
+                        Nilai di Session B &rarr;
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSessionAOutput('');
+                          setSessionAHistory([]);
+                          setToast('Output Session A dihapus.');
+                        }}
+                        className="rounded-lg border border-rose-200 px-2 py-1 text-[10px] font-bold text-rose-600 dark:border-rose-900/50"
+                      >
+                        Hapus
+                      </button>
+                    </div>
                   </div>
                   <textarea
                     readOnly
@@ -1706,8 +1750,17 @@ export function PromptBuilderScreen() {
                       }
                       setSessionAHistory(res.nextHistory ?? []);
                       setSessionAOutput(res.text);
+                      setState((prev) =>
+                        recordPromptHistory(
+                          prev,
+                          draft,
+                          parsedReview.refinedPrompt || assembled.prompt,
+                          new Date(),
+                          res.text
+                        )
+                      );
                       setActiveTab('builder');
-                      setToast('Hasil perbaikan Session A diperbarui dari review Session B!');
+                      setToast('Hasil perbaikan Session A diperbarui & disimpan ke Riwayat!');
                     }}
                   />
                 </div>
@@ -1855,10 +1908,30 @@ export function PromptBuilderScreen() {
                 key={item.id}
                 className="space-y-2 rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-700"
               >
-                <p className="font-bold text-slate-900 dark:text-white">
-                  {item.title}
-                </p>
-                <div className="flex gap-2">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-bold text-slate-900 dark:text-white">
+                    {item.title}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setState((prev) => deletePromptHistoryItem(prev, item.id));
+                      setToast('Riwayat dihapus.');
+                    }}
+                    className="shrink-0 rounded-lg p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                    aria-label="Hapus riwayat"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {item.finalOutput && (
+                  <p className="line-clamp-2 rounded-lg bg-violet-50/60 p-2 text-[11px] text-slate-700 dark:bg-violet-950/20 dark:text-slate-300">
+                    {item.finalOutput}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -1866,10 +1939,11 @@ export function PromptBuilderScreen() {
                         ...createEmptyDraft(),
                         ...item.draft
                       });
+                      if (item.finalOutput) setSessionAOutput(item.finalOutput);
                       setHistoryOpen(false);
                       setToast('Prompt dimuat ulang ke form!');
                     }}
-                    className="min-h-[34px] flex-1 rounded-lg bg-indigo-600 text-[11px] font-bold text-white"
+                    className="min-h-[34px] flex-1 rounded-lg bg-indigo-600 px-2.5 text-[11px] font-bold text-white"
                   >
                     Muat ke Form
                   </button>
@@ -1879,13 +1953,75 @@ export function PromptBuilderScreen() {
                       const ok = await copyTextToClipboard(item.renderedPrompt);
                       setToast(ok ? 'Prompt riwayat tersalin!' : 'Gagal salin.');
                     }}
-                    className="min-h-[34px] rounded-lg border border-slate-200 px-3 text-[11px] font-semibold dark:border-slate-700"
+                    className="min-h-[34px] rounded-lg border border-slate-200 px-2.5 text-[11px] font-semibold dark:border-slate-700"
                   >
-                    Salin
+                    Salin Prompt
                   </button>
+                  {item.finalOutput && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReadingOutputModal({
+                            title: item.title,
+                            content: item.finalOutput!
+                          })
+                        }
+                        className="min-h-[34px] rounded-lg bg-slate-900 px-2.5 text-[11px] font-bold text-white dark:bg-sky-600"
+                      >
+                        Baca Output
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await copyTextToClipboard(item.finalOutput!);
+                          setToast(ok ? 'Output akhir tersalin!' : 'Gagal salin.');
+                        }}
+                        className="min-h-[34px] rounded-lg border border-violet-300 px-2.5 text-[11px] font-semibold text-violet-800 dark:border-violet-700 dark:text-violet-200"
+                      >
+                        Salin Output
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setState((prev) => clearPromptHistoryOutput(prev, item.id));
+                          setToast('Output riwayat dihapus.');
+                        }}
+                        className="min-h-[34px] rounded-lg border border-rose-200 px-2.5 text-[11px] font-semibold text-rose-600 dark:border-rose-900/50"
+                      >
+                        Hapus Output
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </BottomSheet>
+
+      {/* MODAL BACA OUTPUT PENUH */}
+      <BottomSheet
+        open={Boolean(readingOutputModal)}
+        onClose={() => setReadingOutputModal(null)}
+        title={readingOutputModal?.title ?? 'Baca Output Akhir'}
+      >
+        {readingOutputModal && (
+          <div className="space-y-3 text-xs">
+            <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
+              <SimpleMarkdown content={readingOutputModal.content} />
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await copyTextToClipboard(readingOutputModal.content);
+                setToast(ok ? 'Output tersalin!' : 'Gagal salin.');
+              }}
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-violet-600 font-bold text-white"
+            >
+              <Copy className="h-4 w-4" />
+              <span>Salin Seluruh Output</span>
+            </button>
           </div>
         )}
       </BottomSheet>

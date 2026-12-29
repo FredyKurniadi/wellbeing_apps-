@@ -5,9 +5,20 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.9';
+export const APP_VERSION = '1.6.10';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.10',
+    date: '2026-12-29',
+    title: 'Perbaikan Parser JSON Belajar, Output Prompt Studio, & Modul Perpustakaan Buku',
+    changes: [
+      'Belajar: Memperbaiki parser JSON modul (menangani newline/LaTeX backslash/koma berlebih dari keluaran AI) agar modul sesi berhasil di-import.',
+      'Prompt Studio: Menyimpan output akhir ke Riwayat sehingga dapat dibaca penuh, disalin, dihapus outputnya, maupun dihapus item riwayatnya.',
+      'Aplikasi Baru — Perpustakaan Buku: Menyimpan buku-buku per kategori (tambah/hapus kategori & buku baru), menampilkan judul lalu isi per halaman saat diklik, beserta buku bawaan "BAGAIMANAKAN NASIBKU?" (10 halaman penginjilan).',
+      'Menambahkan migrasi skema backup v10 → v11.'
+    ]
+  },
   {
     version: '1.6.9',
     date: '2026-12-29',
