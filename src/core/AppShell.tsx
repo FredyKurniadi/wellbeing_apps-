@@ -14,6 +14,7 @@ import {
   HardDrive,
   HelpCircle,
   History,
+  MessageSquarePlus,
   Moon,
   PlaySquare,
   Settings2,
@@ -23,6 +24,13 @@ import {
   Sunset
 } from 'lucide-react';
 import { appModuleRegistry, type FeatureModule } from '@core/moduleRegistry';
+import { AccountFeedbackModal } from '@core/AccountFeedbackModal';
+import {
+  isFirebaseConfigured,
+  loadDemoSession,
+  subscribeFirebaseAuth,
+  type AuthUserSession
+} from '@core/authAndFeedbackService';
 import { BackupModal } from '@core/BackupModal';
 import { APP_VERSION } from '@core/changelog';
 import { ChangelogModal } from '@core/ChangelogModal';
@@ -96,7 +104,16 @@ export function AppShell() {
   const [inboxOpen, setInboxOpen] = useState(false);
   const [inboxChecking, setInboxChecking] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [authSession, setAuthSession] = useState<AuthUserSession | null>(() =>
+    isFirebaseConfigured() ? null : loadDemoSession()
+  );
   const unreadInboxCount = countUnreadInbox(inboxState);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    return subscribeFirebaseAuth((s) => setAuthSession(s));
+  }, []);
 
   useEffect(() => {
     saveInboxState(inboxState);
@@ -461,6 +478,8 @@ export function AppShell() {
             onOpenGuide={() => setGuideOpen(true)}
             onOpenSupport={() => setSupportOpen(true)}
             onOpenInbox={() => setInboxOpen(true)}
+            onOpenAccount={() => setAccountOpen(true)}
+            authSession={authSession}
             unreadInboxCount={unreadInboxCount}
             onStartTutorial={() => handleStartTutorial('hub')}
           />
@@ -493,6 +512,13 @@ export function AppShell() {
         onClose={() => setSupportOpen(false)}
       />
 
+      <AccountFeedbackModal
+        open={accountOpen}
+        onClose={() => setAccountOpen(false)}
+        session={authSession}
+        onSessionChange={setAuthSession}
+      />
+
       <GuideModal
         open={guideOpen}
         activeModuleId={selectedModuleId}
@@ -521,6 +547,8 @@ interface HubViewProps {
   onOpenGuide: () => void;
   onOpenSupport: () => void;
   onOpenInbox: () => void;
+  onOpenAccount: () => void;
+  authSession: AuthUserSession | null;
   unreadInboxCount: number;
   onStartTutorial: () => void;
 }
@@ -535,6 +563,8 @@ function HubView({
   onOpenGuide,
   onOpenSupport,
   onOpenInbox,
+  onOpenAccount,
+  authSession,
   unreadInboxCount,
   onStartTutorial
 }: HubViewProps) {
@@ -1029,6 +1059,18 @@ function HubView({
           >
             <Coffee className="h-4 w-4 text-amber-600 dark:text-amber-400" />
             <span>Video &amp; Donasi</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenAccount}
+            className="col-span-2 flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 text-xs font-semibold text-indigo-900 active:bg-indigo-100 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-200"
+          >
+            <MessageSquarePlus className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <span>
+              {authSession
+                ? `Akun (${authSession.isAdmin ? 'Admin' : 'Pengguna'}) & Kotak Saran`
+                : 'Akun (OAuth) & Kotak Saran ke Admin'}
+            </span>
           </button>
         </div>
         <div className="flex items-center justify-center gap-1.5 pt-1 text-[10px] text-slate-500">

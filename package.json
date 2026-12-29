@@ -1,7 +1,7 @@
 {
   "name": "wellbeing-apps",
   "private": true,
-  "version": "1.7.2",
+  "version": "1.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,6 +15,7 @@
   "dependencies": {
     "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.0",
+    "firebase": "^13.5.1",
     "katex": "^0.19.1",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",

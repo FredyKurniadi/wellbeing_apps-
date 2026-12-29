@@ -124,7 +124,8 @@ function HubGuide() {
         <li>
           Pengaturan <strong>Light / Dark Mode</strong>,{' '}
           <strong>Export / Import Data (JSON)</strong>, <strong>Inbox Notifikasi Update</strong>{' '}
-          (ikon lonceng), <strong>Video Tutorial per Versi &amp; Donasi</strong>, dan tombol{' '}
+          (ikon lonceng), <strong>Video Tutorial per Versi &amp; Donasi</strong>,{' '}
+          <strong>Akun (OAuth) &amp; Kotak Saran ke Admin</strong>, dan tombol{' '}
           <strong>Reset Semua Data</strong> (dengan konfirmasi) tersedia langsung di Beranda.
         </li>
         <li>
@@ -304,8 +305,8 @@ function BibleGuide() {
         </li>
         <li>
           <strong>Tab Info Gereja:</strong> Direktori gereja lintas denominasi (wilayah Bandung:
-          GRII, GKI, GII, HKBP, GBI) lengkap dengan filter kota, alamat, website resmi, akun
-          Instagram, dan jadwal ibadah.
+          GRII, GKI, GII, HKBP, GBI) lengkap dengan filter kota, alamat (klik untuk{' '}
+          <strong>Google Maps</strong>), website resmi, akun Instagram, dan jadwal ibadah.
         </li>
         <li>
           <strong>Tab Progres (Target, Hutang, &amp; Point):</strong> Atur jam baca harian dan

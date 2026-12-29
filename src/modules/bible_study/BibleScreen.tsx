@@ -565,8 +565,8 @@ export function BibleScreen() {
         </div>
       )}
 
-      {/* Sub-navigation Tabs */}
-      <div className="flex gap-1 overflow-x-auto rounded-2xl bg-slate-200/70 p-1 no-scrollbar dark:bg-slate-800">
+      {/* Sub-navigation Tabs (wrap agar Info Gereja & Argumen langsung terlihat di HP) */}
+      <div className="flex flex-wrap gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
         {(
           [
             { id: 'notes', label: 'Catatan' },
@@ -582,7 +582,7 @@ export function BibleScreen() {
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`min-h-[38px] shrink-0 rounded-xl px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-[34px] rounded-xl px-2.5 text-[11px] font-semibold transition-colors ${
               activeTab === tab.id
                 ? 'bg-white text-slate-900 shadow-2xs dark:bg-slate-900 dark:text-white'
                 : 'text-slate-600 dark:text-slate-300'
@@ -2236,10 +2236,18 @@ export function BibleScreen() {
                           {c.name}
                         </h3>
                         {c.location && (
-                          <p className="mt-0.5 flex items-start gap-1 text-[11px] text-slate-600 dark:text-slate-300">
-                            <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-amber-600" />
-                            <span>{c.location}</span>
-                          </p>
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                              `${c.name} ${c.location}`
+                            )}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-0.5 inline-flex items-start gap-1 text-[11px] font-medium text-emerald-700 underline decoration-emerald-300 dark:text-emerald-300"
+                          >
+                            <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                            <span>{c.location} (Buka Google Maps)</span>
+                            <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" />
+                          </a>
                         )}
                       </div>
                       {!c.isBuiltIn && (

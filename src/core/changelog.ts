@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.7.2';
+export const APP_VERSION = '1.8.0';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.8.0',
+    date: '2026-12-29',
+    title: 'Akun Admin/Pengguna (OAuth), Kotak Saran ke Admin, & Link Google Maps Info Gereja',
+    changes: [
+      'Menambahkan fitur Akun & Kotak Saran ke Admin (AccountFeedbackModal.tsx + authAndFeedbackService.ts) dengan dukungan Google OAuth via Firebase Auth serta mode demo lokal. Admin dikenali melalui environment variable Vercel tanpa mengekspos email pribadi di GitHub.',
+      'Baca Alkitab (Tab Info Gereja): Menambahkan tautan Google Maps pada setiap alamat gereja serta merapikan bar sub-tab agar Info Gereja & Argumen langsung terlihat di layar HP.'
+    ]
+  },
   {
     version: '1.7.2',
     date: '2026-12-29',

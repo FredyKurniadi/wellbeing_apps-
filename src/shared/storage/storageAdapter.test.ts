@@ -178,4 +178,17 @@ describe('storageAdapter', () => {
     const inbox = storage.getItem<{ messages?: unknown[] }>('wellbeing_inbox_v1', {});
     expect(Array.isArray(inbox.messages)).toBe(true);
   });
+
+  it('memigrasikan backup v14 ke v15 (wellbeing_feedback_v1) dengan aman', () => {
+    const v14Backup = JSON.stringify({
+      version: 14,
+      data: {
+        wellbeing_feedback_v1: 'invalid'
+      }
+    });
+    const storage = new MemoryStorageAdapter();
+    importAllAppData(v14Backup, storage);
+    const fb = storage.getItem<unknown[]>('wellbeing_feedback_v1', []);
+    expect(Array.isArray(fb)).toBe(true);
+  });
 });

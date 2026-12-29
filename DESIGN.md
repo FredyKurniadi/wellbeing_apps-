@@ -345,13 +345,11 @@ Status rancangan bagian ini **`[ACCEPTED]`** (pondasi aplikasi telah diimplement
 
 ---
 
-## 13. Rancangan Akun Admin & Pengguna, Kotak Saran ke Admin, & Hak Akses Khusus `[PENDING]`
+## 13. Rancangan Akun Admin & Pengguna, Kotak Saran ke Admin, & Hak Akses Khusus
 
-Status rancangan bagian ini **`[PENDING]`** (rencana lanjutan, belum diimplementasikan).
-
-- **Autentikasi Akun Admin & Pengguna (OAuth / SSO):**
-  - Menggunakan penyedia autentikasi seperti Firebase Auth / Supabase Auth (Login Google / Email) untuk membedakan akun **Admin** (pembuat aplikasi) dan akun **Pengguna**.
-- **Kotak Saran ke Admin:**
-  - Pengguna yang login dapat mengirimkan saran, masukan, atau laporan bug langsung dari dalam aplikasi menuju dashboard/inbox Admin (tanpa mengekspos kontak pribadi Admin ke publik).
-- **Hak Akses Khusus (*Role / Permission* per Pengguna):**
-  - Mendukung pemberian hak akses khusus kepada pengguna tertentu—misalnya membuka akses **buku atau bacaan khusus** yang hanya tampil untuk pengguna yang diberi izin oleh Admin.
+- **Autentikasi Akun Admin & Pengguna (OAuth / SSO) `[ACCEPTED]`:**
+  - Menggunakan Firebase Auth (Google OAuth) dengan mode fallback lokal (`AccountFeedbackModal.tsx` + `authAndFeedbackService.ts`). Admin dikenali melalui `VITE_ADMIN_EMAIL` / `VITE_ADMIN_EMAIL_HASH` di environment Vercel (tanpa menyimpan email pribadi di GitHub); email lainnya otomatis berstatus Pengguna.
+- **Kotak Saran ke Admin `[ACCEPTED]`:**
+  - Pengguna yang login dapat mengirimkan saran, masukan, atau laporan bug langsung ke Admin (tersimpan di Firestore `suggestions` / cache lokal) tanpa mengekspos kontak pribadi Admin ke publik. Admin dapat meninjau, mengubah status, dan menghapus saran masuk.
+- **Hak Akses Khusus (*Role / Permission* per Pengguna) `[PENDING]`:**
+  - Rencana lanjutan untuk memberikan hak akses khusus kepada pengguna tertentu (misalnya membuka akses buku khusus). *(Belum dikerjakan.)*

@@ -92,7 +92,9 @@ Selalu baca file ini dan [DESIGN.md](./DESIGN.md) di awal sesi sebelum memulai p
 - [x] Menulis konten **Argumen & Bukti Kebenaran Alkitab** di modul Baca Alkitab (tab *Argumen & Bukti*, terverifikasi dengan referensi sejarah, manuskrip, & arkeologi kredibel) & menyimpannya di Perpustakaan Buku.
 - [ ] Pengingat Penulis: Setiap kali menambahkan bacaan rohani/traktat baru, selalu nyatakan sumber/gerejanya secara eksplisit.
 - [ ] Penyederhanaan & pengembangan lanjutan **Prompt Studio** (masih terasa rumit, perlu diringkas/disempurnakan lebih lanjut)
-- [ ] **Akun Admin & Pengguna (`[PENDING]` di `DESIGN.md`):** Autentikasi OAuth/SSO untuk membedakan Admin & Pengguna, fitur **Kotak Saran ke Admin**, serta **hak akses khusus** (mis. buku khusus pengguna tertentu).
+- [x] **Akun Admin & Pengguna + Kotak Saran (`v1.8.0`):** Autentikasi Google OAuth (Firebase Auth + fallback demo lokal) & **Kotak Saran ke Admin** (`AccountFeedbackModal.tsx` + `authAndFeedbackService.ts`; email Admin diatur via `VITE_ADMIN_EMAIL` di Vercel agar tidak muncul di GitHub).
+- [ ] **Konfigurasi Firebase Auth & Firestore (Opsional di Vercel):** Buat project Firebase, aktifkan Google Sign-In & Firestore `suggestions`, lalu isi `VITE_FIREBASE_*` dan `VITE_ADMIN_EMAIL` di Vercel Environment Variables.
+- [ ] **Hak Akses Khusus (`[PENDING]` di `DESIGN.md`):** Pemberian izin khusus per pengguna (mis. buku khusus pengguna tertentu) — dikerjakan nanti.
 - [ ] Modul: Evaluasi Pertemanan & Keluarga (insight awal sudah dicatat di `DESIGN.md`)
 - [ ] *Future Enhancement (Keuangan)*: Perhitungan inflasi, *Present Value* (PV), dan *Discounted Cash Flow* (DCF).
 - [ ] *Future Enhancement (Platform)*: Akun berbayar dengan integrasi AI otomatis serta sinkronisasi otomatis ke bank & smartwatch.
