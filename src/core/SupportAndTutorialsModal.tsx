@@ -7,7 +7,7 @@ interface TutorialEntry {
   id: string;
   version: string;
   title: string;
-  youtubeId?: string;
+  videoUrl?: string;
   status?: 'planned' | 'published';
 }
 
@@ -85,7 +85,8 @@ export function SupportAndTutorialsModal({
 
           <div className="space-y-2.5">
             {(feed.tutorials ?? []).map((t) => {
-              const isPlaying = activeVideoId === t.id && Boolean(t.youtubeId);
+              const videoSrc = (t.videoUrl ?? '').trim();
+              const isPlaying = activeVideoId === t.id && Boolean(videoSrc);
               return (
                 <div
                   key={t.id}
@@ -98,18 +99,22 @@ export function SupportAndTutorialsModal({
                   </div>
                   <p className="font-bold text-slate-900 dark:text-white">{t.title}</p>
 
-                  {t.youtubeId ? (
+                  {videoSrc ? (
                     isPlaying ? (
                       isOnline ? (
-                        <div className="mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-xl border border-slate-200 bg-black dark:border-slate-700">
-                          <iframe
-                            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(
-                              t.youtubeId
-                            )}?rel=0&modestbranding=1&playsinline=1`}
-                            title={t.title}
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                            allowFullScreen
-                            className="h-full w-full border-0"
+                        <div
+                          className="mx-auto aspect-[9/16] w-full max-w-[260px] select-none overflow-hidden rounded-xl border border-slate-200 bg-black dark:border-slate-700"
+                          onContextMenu={(e) => e.preventDefault()}
+                        >
+                          <video
+                            src={videoSrc}
+                            controls
+                            autoPlay
+                            playsInline
+                            controlsList="nodownload noplaybackrate"
+                            disablePictureInPicture
+                            onContextMenu={(e) => e.preventDefault()}
+                            className="h-full w-full object-contain"
                           />
                         </div>
                       ) : (
@@ -130,7 +135,7 @@ export function SupportAndTutorialsModal({
                     )
                   ) : (
                     <p className="text-[10px] italic text-amber-700 dark:text-amber-300">
-                      Video belum tersedia.
+                      Video tutorial sedang disiapkan (file .mp4 akan di-host langsung di Vercel tanpa link eksternal).
                     </p>
                   )}
                 </div>

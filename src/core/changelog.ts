@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.4';
+export const APP_VERSION = '1.10.5';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.5',
+    date: '2026-12-30',
+    title: 'Hapus Embed YouTube & Beralih ke Video Vercel',
+    changes: [
+      'Menghapus seluruh tautan dan embed YouTube dari daftar video tutorial.',
+      'Mengganti pemutar video ke HTML5 <video> langsung (file .mp4 di-host di Vercel) tanpa judul YouTube, nama channel, ikon Shorts, atau menu salin link.'
+    ]
+  },
   {
     version: '1.10.4',
     date: '2026-12-30',
