@@ -5,6 +5,7 @@ import {
   addBooksCategory,
   BUILTIN_EVANGELISM_BOOK,
   BUILTIN_GOSPEL_EVIDENCE_BOOK,
+  BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
   BUILTIN_SINNER_TRACT_BOOK,
   BUILTIN_TIME_TRACT_BOOK,
   createInitialBooksState,
@@ -39,6 +40,12 @@ describe('booksService', () => {
     );
     expect(evidenceBook?.title).toContain('Argumen & Bukti');
     expect(evidenceBook?.tags).toContain('arkeologi');
+
+    const compBook = state.items.find(
+      (b) => b.id === BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK.id
+    );
+    expect(compBook?.title).toContain('Al-Quran');
+    expect(compBook?.tags).toContain('alquran');
   });
 
   it('menambah kategori & buku baru serta melindungi kategori yang masih berisi buku', () => {

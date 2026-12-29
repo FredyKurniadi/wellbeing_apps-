@@ -8,7 +8,10 @@ import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdap
 import {
   GOSPEL_EVIDENCE_INTRO,
   GOSPEL_EVIDENCE_SECTIONS,
-  GOSPEL_EVIDENCE_TITLE
+  GOSPEL_EVIDENCE_TITLE,
+  QURAN_GOSPEL_COMPARISON_INTRO,
+  QURAN_GOSPEL_COMPARISON_SECTIONS,
+  QURAN_GOSPEL_COMPARISON_TITLE
 } from '@modules/bible_study/gospelEvidence';
 import type { BookItem, BookPage, BooksState } from './types';
 
@@ -255,6 +258,43 @@ export const BUILTIN_GOSPEL_EVIDENCE_BOOK: BookItem = {
   ]
 };
 
+export const BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK: BookItem = {
+  id: 'book_perbandingan_injil_alquran',
+  title: QURAN_GOSPEL_COMPARISON_TITLE,
+  categoryId: 'bkat_penginjilan',
+  author: 'Kajian Perbandingan Sejarah, Manuskrip, & Saksi Mata',
+  tags: [
+    'perbandingan',
+    'injil',
+    'alquran',
+    'sejarah',
+    'manuskrip',
+    'saksi mata',
+    'penyaliban',
+    'kebangkitan',
+    'apologetika'
+  ],
+  isBuiltIn: true,
+  createdAt: '2026-12-29T00:00:00.000Z',
+  updatedAt: '2026-12-29T00:00:00.000Z',
+  pages: [
+    {
+      pageNumber: 1,
+      header: 'PENGANTAR PERBANDINGAN SEJARAH',
+      title: QURAN_GOSPEL_COMPARISON_TITLE,
+      content: QURAN_GOSPEL_COMPARISON_INTRO
+    },
+    ...QURAN_GOSPEL_COMPARISON_SECTIONS.map((sec, idx) => ({
+      pageNumber: idx + 2,
+      title: sec.heading,
+      content: sec.body,
+      footer: sec.references?.length
+        ? `Sumber: ${sec.references.join(' | ')}`
+        : undefined
+    }))
+  ]
+};
+
 export function createInitialBooksState(): BooksState {
   return {
     categories: [...DEFAULT_BOOKS_CATEGORIES],
@@ -262,7 +302,8 @@ export function createInitialBooksState(): BooksState {
       BUILTIN_EVANGELISM_BOOK,
       BUILTIN_TIME_TRACT_BOOK,
       BUILTIN_SINNER_TRACT_BOOK,
-      BUILTIN_GOSPEL_EVIDENCE_BOOK
+      BUILTIN_GOSPEL_EVIDENCE_BOOK,
+      BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK
     ]
   };
 }
@@ -278,7 +319,8 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
       b.id !== BUILTIN_EVANGELISM_BOOK.id &&
       b.id !== BUILTIN_TIME_TRACT_BOOK.id &&
       b.id !== BUILTIN_SINNER_TRACT_BOOK.id &&
-      b.id !== BUILTIN_GOSPEL_EVIDENCE_BOOK.id
+      b.id !== BUILTIN_GOSPEL_EVIDENCE_BOOK.id &&
+      b.id !== BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK.id
   );
   return {
     categories:
@@ -288,6 +330,7 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
       BUILTIN_TIME_TRACT_BOOK,
       BUILTIN_SINNER_TRACT_BOOK,
       BUILTIN_GOSPEL_EVIDENCE_BOOK,
+      BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
       ...withoutBuiltins
     ]
   };

@@ -63,7 +63,10 @@ import {
 import {
   GOSPEL_EVIDENCE_INTRO,
   GOSPEL_EVIDENCE_SECTIONS,
-  GOSPEL_EVIDENCE_TITLE
+  GOSPEL_EVIDENCE_TITLE,
+  QURAN_GOSPEL_COMPARISON_INTRO,
+  QURAN_GOSPEL_COMPARISON_SECTIONS,
+  QURAN_GOSPEL_COMPARISON_TITLE
 } from './gospelEvidence';
 import {
   addBibleEntry,
@@ -253,6 +256,7 @@ export function BibleScreen() {
   // Deterministic Guide State
   const [experience, setExperience] = useState<ReaderExperience>('new');
   const [goal, setGoal] = useState<ReadingGoal>('know_jesus');
+  const [evidenceTopic, setEvidenceTopic] = useState<'gospel' | 'comparison'>('gospel');
 
   const [toast, setToast] = useState<string | null>(null);
 
@@ -1901,54 +1905,90 @@ export function BibleScreen() {
       {/* TAB: ARGUMEN & BUKTI KEBENARAN ALKITAB */}
       {activeTab === 'evidence' && (
         <div className="space-y-4">
-          <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-                  {GOSPEL_EVIDENCE_TITLE}
-                </h2>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  {GOSPEL_EVIDENCE_INTRO}
-                </p>
-              </div>
-              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                TERREFERENSI
-              </span>
-            </div>
-
-            <ChristianReadingDisclaimer
-              sourceLabel="Standar Kebenaran: Alkitab · Referensi Sejarah, Manuskrip, & Arkeologi Terverifikasi"
-              showEvidenceButton={false}
-            />
-
-            <div className="space-y-3">
-              {GOSPEL_EVIDENCE_SECTIONS.map((sec) => (
-                <article
-                  key={sec.heading}
-                  className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40"
-                >
-                  <h3 className="text-xs font-extrabold text-amber-800 dark:text-amber-300">
-                    {sec.heading}
-                  </h3>
-                  <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
-                    {sec.body}
-                  </p>
-                  {sec.references && sec.references.length > 0 && (
-                    <div className="border-t border-slate-200/80 pt-2 dark:border-slate-700/70">
-                      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                        Sumber / Referensi:
-                      </p>
-                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
-                        {sec.references.map((ref) => (
-                          <li key={ref}>{ref}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setEvidenceTopic('gospel')}
+              className={`min-h-[38px] rounded-xl px-2 text-[11px] font-bold transition-colors ${
+                evidenceTopic === 'gospel'
+                  ? 'bg-white text-amber-800 shadow-2xs dark:bg-slate-900 dark:text-amber-300'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              1. Bukti Sejarah Injil
+            </button>
+            <button
+              type="button"
+              onClick={() => setEvidenceTopic('comparison')}
+              className={`min-h-[38px] rounded-xl px-2 text-[11px] font-bold transition-colors ${
+                evidenceTopic === 'comparison'
+                  ? 'bg-white text-amber-800 shadow-2xs dark:bg-slate-900 dark:text-amber-300'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              2. Injil vs. Al-Quran
+            </button>
           </div>
+
+          {(() => {
+            const isComp = evidenceTopic === 'comparison';
+            const title = isComp ? QURAN_GOSPEL_COMPARISON_TITLE : GOSPEL_EVIDENCE_TITLE;
+            const intro = isComp ? QURAN_GOSPEL_COMPARISON_INTRO : GOSPEL_EVIDENCE_INTRO;
+            const sections = isComp
+              ? QURAN_GOSPEL_COMPARISON_SECTIONS
+              : GOSPEL_EVIDENCE_SECTIONS;
+
+            return (
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+                  <div>
+                    <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                      {title}
+                    </h2>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                      {intro}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-extrabold tracking-wide text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                    TERREFERENSI
+                  </span>
+                </div>
+
+                <ChristianReadingDisclaimer
+                  sourceLabel="Standar Kebenaran: Alkitab · Referensi Sejarah, Manuskrip, & Arkeologi Terverifikasi"
+                  showEvidenceButton={false}
+                />
+
+                <div className="space-y-3">
+                  {sections.map((sec) => (
+                    <article
+                      key={sec.heading}
+                      className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40"
+                    >
+                      <h3 className="text-xs font-extrabold text-amber-800 dark:text-amber-300">
+                        {sec.heading}
+                      </h3>
+                      <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
+                        {sec.body}
+                      </p>
+                      {sec.references && sec.references.length > 0 && (
+                        <div className="border-t border-slate-200/80 pt-2 dark:border-slate-700/70">
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                            Sumber / Referensi:
+                          </p>
+                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-600 dark:text-slate-300">
+                            {sec.references.map((ref) => (
+                              <li key={ref}>{ref}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 

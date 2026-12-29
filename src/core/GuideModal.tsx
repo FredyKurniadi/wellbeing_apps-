@@ -296,10 +296,10 @@ function BibleGuide() {
         </li>
         <li>
           <strong>Tab Argumen &amp; Bukti:</strong> Berada setelah tab <em>Panduan</em>, berisi
-          kajian sejarah, manuskrip (Papirus 46, Papirus 75, Gulungan Yesaya Qumran 1QIsaᵃ),
-          arkeologi (Sir William Ramsay &amp; prasasti Tesalonika), serta argumen kebangkitan
-          Kristus (1 Korintus 15, Lukas 1:1–4, Yosefus, 1 Klemens 5) lengkap dengan daftar
-          referensinya.
+          2 kajian terreferensi: (1) bukti sejarah, manuskrip (Papirus 46, Papirus 75, 1QIsaᵃ),
+          arkeologi (Sir William Ramsay), &amp; kebangkitan Kristus; serta (2) perbandingan
+          sejarah Keempat Injil (Matius, Markus, Lukas, Yohanes) vs. Al-Quran (penanggalan
+          naskah, saksi mata, dan catatan sejarawan abad ke-1–2 seperti Tacitus &amp; Yosefus).
         </li>
         <li>
           <strong>Tab Progres (Target, Hutang, &amp; Point):</strong> Atur jam baca harian dan
@@ -678,8 +678,9 @@ function BooksGuide() {
         <li>
           Tampilan awal menampilkan daftar <strong>Judul Buku</strong> per kategori (termasuk
           buku bawaan <strong>BAGAIMANAKAN NASIBKU?</strong>, <strong>APA ITU WAKTU?</strong>,{' '}
-          <strong>Siapa Bilang Saya Orang Berdosa?</strong>, dan{' '}
-          <strong>Argumen &amp; Bukti Sejarah Kebenaran Injil Keselamatan</strong>).
+          <strong>Siapa Bilang Saya Orang Berdosa?</strong>,{' '}
+          <strong>Argumen &amp; Bukti Sejarah Kebenaran Injil Keselamatan</strong>, dan{' '}
+          <strong>Perbandingan Sejarah: Keempat Injil vs. Al-Quran</strong>).
         </li>
         <li>
           Gunakan kolom pencarian atau chip <strong>Tag</strong> untuk mencari buku berdasarkan{' '}

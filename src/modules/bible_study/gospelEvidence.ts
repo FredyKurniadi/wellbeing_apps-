@@ -73,3 +73,69 @@ export const GOSPEL_EVIDENCE_SECTIONS: EvidenceSection[] = [
     references: ['Alkitab: Kisah Para Rasul 2:24, 32; Roma 1:4']
   }
 ];
+
+export const QURAN_GOSPEL_COMPARISON_TITLE =
+  'Perbandingan Sejarah: Keempat Injil (Matius, Markus, Lukas, Yohanes) vs. Al-Quran';
+
+export const QURAN_GOSPEL_COMPARISON_INTRO =
+  'Bacaan ini mengajak pembaca memeriksa dan membandingkan secara objektif dua sumber sejarah mengenai keselamatan, penyaliban, dan kebangkitan Yesus: keempat Injil (Matius, Markus, Lukas, Yohanes) dan Al-Quran. Pembaca diminta tetap mengecek setiap sumber sejarah secara mandiri dengan sikap hormat dan jujur.';
+
+export const QURAN_GOSPEL_COMPARISON_SECTIONS: EvidenceSection[] = [
+  {
+    heading: '1. Kapan Ditulis & Seberapa Dekat dengan Zaman Yesus?',
+    body:
+      '• Keempat Injil (Matius, Markus, Lukas, Yohanes): Yesus disalibkan sekitar tahun 30 atau 33 M. Menurut konsensus sarjana Perjanjian Baru, Injil Markus ditulis sekitar 65–70 M (~35–40 tahun setelah Yesus), Matius & Lukas sekitar 75–90 M (~45–60 tahun setelah Yesus; sebagian sarjana menempatkan Lukas pada 60–65 M), dan Yohanes sekitar 90–100 M (~60–70 tahun setelah Yesus). Bahkan surat-surat Paulus (seperti 1 Korintus, ~53–55 M) sudah beredar ~20–25 tahun setelah penyaliban. Salinan manuskrip fisik tertua Injil yang masih ada antara lain Papirus 52 (P52, fragmen Yohanes, tradisional ~125 M / rentang abad ke-2), Papirus 75 (P75, Lukas & Yohanes, ~175–225 M), Papirus 66 (P66, Yohanes, ~200 M), serta Papirus 46 (P46, surat Paulus, ~175–225 M).\n' +
+      '• Al-Quran: Menurut sejarah Islam arus utama, wahyu Al-Quran disampaikan secara lisan oleh Nabi Muhammad antara tahun 610–632 M, lalu dikumpulkan dan dibakukan menjadi mushaf resmi pada masa Khalifah Utsman bin Affan sekitar tahun 650 M (naskah fisik tertua seperti Manuskrip Al-Quran Birmingham memiliki penanggalan radiokarbon perkamen 568–645 M). Artinya, Al-Quran muncul sekitar 580–620 tahun setelah peristiwa penyaliban dan kebangkitan Yesus.',
+    references: [
+      'Konsensus penanggalan Injil (Markus ~65–70 M; Matius/Lukas ~75–90 M; Yohanes ~90–100 M) & P52, P66, P75, P46',
+      'Sejarah kodifikasi Mushaf Utsmani (~650 M) & Birmingham Qur’an Manuscript (uji radiokarbon Oxford, 568–645 M)'
+    ]
+  },
+  {
+    heading: '2. Bagaimana Isinya Ditulis & Diberitakan?',
+    body:
+      '• Keempat Injil: Ditulis oleh beberapa penulis berbeda dalam bahasa Yunani Koine di wilayah Mediterania/Yudea–Siria–Asia Kecil pada abad pertama. Matius dan Yohanes secara tradisional dikaitkan dengan rasul saksi mata langsung; Markus meneruskan kesaksian Petrus; Lukas (1:1–4) menyelidiki secara teliti keterangan para saksi mata (autoptai). Keempatnya memiliki sudut pandang masing-masing namun sepakat penuh pada inti Injil: Yesus disalibkan di bawah Pontius Pilatus, mati, dikuburkan, dan bangkit pada hari ketiga.\n' +
+      '• Al-Quran: Disampaikan melalui pewahyuan lisan kepada satu orang (Nabi Muhammad) di Mekah dan Madinah (Jazirah Arab) pada abad ke-7 M, dihafal para sahabat dan dicatat di berbagai bahan sebelum distandardisasi dalam satu mushaf pada masa Khalifah Utsman (~650 M).',
+    references: [
+      'Alkitab: Matius 27–28; Markus 15–16; Lukas 1:1–4, 23–24; Yohanes 19–20',
+      'Sejarah pengumpulan Al-Quran masa Abu Bakar & Utsman bin Affan'
+    ]
+  },
+  {
+    heading: '3. Kepada Siapa Diberitakan & Siapa Saksi Kebenarannya?',
+    body:
+      '• Keempat Injil & Pemberitaan Rasul Abad ke-1: Pertama kali diberitakan di Yerusalem—kota tempat Yesus baru saja disalibkan—dan menyebar ke seluruh Kekaisaran Romawi ketika para saksi mata (baik pengikut maupun penentang Yesus, pemimpin Yahudi, dan prajurit Romawi) masih hidup. Karena itu, klaim kebangkitan dapat langsung diuji oleh ratusan orang yang hidup sezaman.\n' +
+      '• Al-Quran: Awalnya diberitakan kepada suku-suku Arab di Mekah dan Madinah pada abad ke-7 M (sekitar 600 tahun setelah Yesus). Para pendengar dan saksi langsungnya (para Sahabat) adalah saksi atas penyampaian lisan Muhammad di Arab abad ke-7—bukan saksi mata peristiwa sejarah Yesus di Yudea abad ke-1. Penduduk Mekah dan Madinah abad ke-7 tidak hidup di zaman Yesus, tidak menyaksikan langsung penyaliban di Yerusalem, dan tidak memiliki akses kepada para saksi mata abad pertama yang semuanya telah wafat berabad-abad sebelumnya.',
+    references: [
+      '1 Korintus 15:6 ("lebih dari lima ratus saudara... kebanyakan masih hidup")',
+      'Konteks sejarah Mekah & Madinah abad ke-7 M (~610–632 M)'
+    ]
+  },
+  {
+    heading: '4. Mengapa Jarak Waktu & Saksi Mata Penting untuk Menguji Klaim?',
+    body:
+      'Secara prinsip investigasi sejarah, menipu orang yang tidak mengetahui peristiwa aslinya jauh lebih mudah daripada menipu ratusan saksi mata yang menyaksikan langsung kejadian tersebut—kecuali seluruh saksi mata itu sudah tiada.\n' +
+      '• Jika kisah penyaliban dan kebangkitan Yesus adalah rekayasa abad ke-1 di Yerusalem, para penentang yang berkuasa (Sanhedrin dan otoritas Romawi) serta ratusan warga Yerusalem yang masih hidup dapat langsung membantahnya.\n' +
+      '• Sebaliknya, sebuah klaim yang muncul ~600 tahun kemudian di wilayah geografis berbeda (Jazirah Arab) tidak lagi dapat dikonfrontasi dengan satu pun saksi mata abad pertama.',
+    references: ['Prinsip kritik sumber sejarah (kedekatan waktu & kesaksian primer)']
+  },
+  {
+    heading: '5. Perbandingan Sumber Non-Kristen Abad ke-1–2 mengenai Penyaliban',
+    body:
+      'Salah satu perbedaan paling mendasar antara Alkitab dan Al-Quran terletak pada peristiwa salib:\n' +
+      '• Keempat Injil serta surat Paulus menegaskan Yesus sungguh-sungguh mati disalibkan untuk penebusan dosa dan bangkit.\n' +
+      '• Surah An-Nisa (4:157) dalam Al-Quran menyatakan bahwa orang-orang Yahudi tidak membunuh Yesus dan tidak menyalibkannya, melainkan yang disalibkan diserupakan bagi mereka.\n' +
+      '• Bagaimana catatan sejarawan non-Kristen yang paling dekat dengan abad pertama? Sejarawan Romawi Tacitus (Annals 15.44, c. 116 M) dan sejarawan Yahudi Flavius Yosefus (Antiquities of the Jews 18.3.3, c. 93–94 M) keduanya mencatat sebagai fakta sejarah bahwa Yesus dieksekusi di bawah Pontius Pilatus pada masa Kaisar Tiberius. Tidak ada sumber sejarah abad ke-1 maupun abad ke-2 (Kristen, Yahudi, maupun Romawi) yang mencatat bahwa orang lain menggantikan Yesus di kayu salib.',
+    references: [
+      'Tacitus, Annals 15.44 (c. 116 M)',
+      'Flavius Yosefus, Antiquities of the Jews 18.3.3 (c. 93–94 M)',
+      'Al-Quran Surah An-Nisa 4:157; Matius 27; Yohanes 19'
+    ]
+  },
+  {
+    heading: '6. Ajakan Mengecek Ulang dengan Jujur & Hormat',
+    body:
+      'Tulisan ini tidak dimaksudkan untuk merendahkan siapa pun, melainkan mengundang setiap pembaca untuk memeriksa fakta sejarah secara jujur: mana catatan yang lahir paling dekat dengan peristiwa, ditulis oleh saksi mata/penyelidik langsung, dan terkonfirmasi oleh sumber-sumber independen abad pertama. Bacalah keempat Injil secara langsung, periksa referensi sejarahnya, dan berdoalah memohon pimpinan Tuhan untuk menyatakan kebenaran-Nya.',
+    references: ['Matius 7:7; Yohanes 8:32; Kisah Para Rasul 17:11']
+  }
+];

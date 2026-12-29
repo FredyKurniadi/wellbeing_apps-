@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.6.13';
+export const APP_VERSION = '1.6.14';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.6.14',
+    date: '2026-12-29',
+    title: 'Perbandingan Sejarah Terreferensi: Keempat Injil vs. Al-Quran',
+    changes: [
+      'Baca Alkitab (Tab Argumen & Bukti) & Perpustakaan Buku: Menambahkan bacaan "Perbandingan Sejarah: Keempat Injil (Matius, Markus, Lukas, Yohanes) vs. Al-Quran" mengenai penanggalan naskah (P52, P66, P75, P46 vs. Mushaf Utsmani & Manuskrip Birmingham), konteks saksi mata abad ke-1 vs. abad ke-7, serta catatan sejarawan abad ke-1–2 (Tacitus & Flavius Yosefus).'
+    ]
+  },
   {
     version: '1.6.13',
     date: '2026-12-29',
