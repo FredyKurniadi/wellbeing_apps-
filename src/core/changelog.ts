@@ -5,16 +5,15 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.30';
+export const APP_VERSION = '1.10.31';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.30',
+    version: '1.10.31',
     date: '2026-12-30',
-    title: 'Rilis Wellbeing Hub v1.10.30',
+    title: 'Perbaikan Zoom & Geser Gambar di Perpustakaan Buku',
     changes: [
-      'Menyederhanakan Inbox & Notifikasi Update agar hanya menampilkan riwayat rilis mulai versi terbaru.',
-      'Dukungan QR akses 1 jam, kotak saran dengan balasan in-app, serta tombol dukungan Trakteer sudah aktif.'
+      'Penampil gambar fullscreen kini mendukung cubit 2 jari (pinch-to-zoom), geser bebas ke segala arah, serta ketuk 2x untuk reset.'
     ]
   }
 ];

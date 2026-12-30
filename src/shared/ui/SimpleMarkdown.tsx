@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import katex from 'katex';
 import { Check, Copy, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
@@ -166,6 +166,37 @@ function FullscreenImageViewer({
   onClose: () => void;
 }) {
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
+  const gestureRef = useRef<{
+    mode: 'none' | 'pan' | 'pinch';
+    startX: number;
+    startY: number;
+    startPanX: number;
+    startPanY: number;
+    startDist: number;
+    startZoom: number;
+    lastTapMs: number;
+    moved: boolean;
+  }>({
+    mode: 'none',
+    startX: 0,
+    startY: 0,
+    startPanX: 0,
+    startPanY: 0,
+    startDist: 0,
+    startZoom: 1,
+    lastTapMs: 0,
+    moved: false
+  });
+
+  const clampZoom = (z: number) => Math.min(6, Math.max(0.5, Number(z.toFixed(3))));
+
+  const resetView = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -174,6 +205,136 @@ function FullscreenImageViewer({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  const getTouchDistance = (t1: React.Touch, t2: React.Touch) =>
+    Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+  const getTouchMidpoint = (t1: React.Touch, t2: React.Touch) => ({
+    x: (t1.clientX + t2.clientX) / 2,
+    y: (t1.clientY + t2.clientY) / 2
+  });
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (e.touches.length === 2) {
+      const dist = getTouchDistance(e.touches[0], e.touches[1]);
+      const mid = getTouchMidpoint(e.touches[0], e.touches[1]);
+      g.mode = 'pinch';
+      g.startDist = dist || 1;
+      g.startZoom = zoom;
+      g.startX = mid.x;
+      g.startY = mid.y;
+      g.startPanX = pan.x;
+      g.startPanY = pan.y;
+      g.moved = true;
+      setIsDragging(true);
+    } else if (e.touches.length === 1) {
+      g.mode = 'pan';
+      g.startX = e.touches[0].clientX;
+      g.startY = e.touches[0].clientY;
+      g.startPanX = pan.x;
+      g.startPanY = pan.y;
+      g.moved = false;
+      setIsDragging(true);
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (g.mode === 'pinch' && e.touches.length === 2) {
+      const dist = getTouchDistance(e.touches[0], e.touches[1]);
+      const mid = getTouchMidpoint(e.touches[0], e.touches[1]);
+      const nextZoom = clampZoom(g.startZoom * (dist / g.startDist));
+      setZoom(nextZoom);
+      setPan({
+        x: g.startPanX + (mid.x - g.startX),
+        y: g.startPanY + (mid.y - g.startY)
+      });
+      g.moved = true;
+    } else if (g.mode === 'pan' && e.touches.length === 1) {
+      const dx = e.touches[0].clientX - g.startX;
+      const dy = e.touches[0].clientY - g.startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        g.moved = true;
+      }
+      if (zoom > 1 || g.moved) {
+        setPan({
+          x: g.startPanX + dx,
+          y: g.startPanY + dy
+        });
+      }
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (e.touches.length === 1) {
+      // Transisi mulus dari 2 jari ke 1 jari tetap bisa geser
+      g.mode = 'pan';
+      g.startX = e.touches[0].clientX;
+      g.startY = e.touches[0].clientY;
+      g.startPanX = pan.x;
+      g.startPanY = pan.y;
+      return;
+    }
+
+    if (e.touches.length === 0) {
+      setIsDragging(false);
+      if (!g.moved && g.mode === 'pan') {
+        const now = Date.now();
+        if (now - g.lastTapMs < 280) {
+          // Double tap untuk toggle zoom 1x <-> 2.5x
+          if (zoom > 1.1) {
+            resetView();
+          } else {
+            setZoom(2.5);
+          }
+          g.lastTapMs = 0;
+        } else {
+          g.lastTapMs = now;
+        }
+      }
+      g.mode = 'none';
+      if (zoom <= 1) {
+        setPan({ x: 0, y: 0 });
+      }
+    }
+  };
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const g = gestureRef.current;
+    g.mode = 'pan';
+    g.startX = e.clientX;
+    g.startY = e.clientY;
+    g.startPanX = pan.x;
+    g.startPanY = pan.y;
+    g.moved = false;
+    setIsDragging(true);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (g.mode !== 'pan') return;
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+      g.moved = true;
+    }
+    setPan({
+      x: g.startPanX + dx,
+      y: g.startPanY + dy
+    });
+  };
+
+  const handleMouseUp = () => {
+    const g = gestureRef.current;
+    g.mode = 'none';
+    setIsDragging(false);
+    if (zoom <= 1 && !g.moved) {
+      setPan({ x: 0, y: 0 });
+    }
+  };
 
   return (
     <div
@@ -190,7 +351,11 @@ function FullscreenImageViewer({
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.5).toFixed(2))))}
+            onClick={() => {
+              const next = clampZoom(zoom - 0.5);
+              setZoom(next);
+              if (next <= 1) setPan({ x: 0, y: 0 });
+            }}
             className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white active:bg-white/20"
             aria-label="Perkecil gambar"
           >
@@ -201,7 +366,7 @@ function FullscreenImageViewer({
           </span>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(4, Number((z + 0.5).toFixed(2))))}
+            onClick={() => setZoom((z) => clampZoom(z + 0.5))}
             className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white active:bg-white/20"
             aria-label="Perbesar gambar"
           >
@@ -209,7 +374,7 @@ function FullscreenImageViewer({
           </button>
           <button
             type="button"
-            onClick={() => setZoom(1)}
+            onClick={resetView}
             className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white active:bg-white/20"
             aria-label="Reset zoom"
           >
@@ -228,22 +393,41 @@ function FullscreenImageViewer({
       </div>
 
       <div
-        className="flex flex-1 items-center justify-center overflow-auto p-4"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
+        className="relative flex flex-1 touch-none items-center justify-center overflow-hidden p-4 select-none"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        onWheel={(e) => {
+          const delta = e.deltaY < 0 ? 0.25 : -0.25;
+          const next = clampZoom(zoom + delta);
+          setZoom(next);
+          if (next <= 1) setPan({ x: 0, y: 0 });
+        }}
+        onDoubleClick={() => {
+          if (zoom > 1.1) resetView();
+          else setZoom(2.5);
         }}
       >
         <img
           src={src}
           alt={alt}
           draggable={false}
-          onClick={() => setZoom((z) => (z === 1 ? 2 : 1))}
           style={{
-            transform: `scale(${zoom})`,
+            transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
             transformOrigin: 'center center'
           }}
-          className="max-h-full max-w-full cursor-zoom-in select-none rounded-lg object-contain transition-transform duration-150"
+          className={`max-h-full max-w-full select-none rounded-lg object-contain ${
+            isDragging ? '' : 'transition-transform duration-150'
+          }`}
         />
+      </div>
+      <div className="border-t border-white/10 px-3 py-1.5 text-center text-[10px] text-slate-400">
+        Cubit 2 jari untuk zoom · Geser untuk melihat bagian gambar · Ketuk 2x untuk reset
       </div>
     </div>
   );

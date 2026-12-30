@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.10.30",
+  "latestVersion": "1.10.31",
   "releases": [
     {
-      "id": "rel_1_10_30",
-      "version": "1.10.30",
+      "id": "rel_1_10_31",
+      "version": "1.10.31",
       "date": "2026-12-30",
-      "title": "Rilis Wellbeing Hub v1.10.30",
-      "summary": "Pembaruan aplikasi dengan akses QR 1 jam, dukungan Trakteer, dan penyempurnaan privasi serta tampilan.",
+      "title": "Perbaikan Zoom & Geser Gambar di Perpustakaan Buku",
+      "summary": "Penampil gambar fullscreen kini mendukung cubit 2 jari (pinch-to-zoom), geser bebas ke segala arah, serta ketuk 2x untuk reset.",
       "type": "app_update"
     }
   ]
