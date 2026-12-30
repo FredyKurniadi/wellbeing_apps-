@@ -2117,18 +2117,18 @@ export function BibleScreen() {
                     <summary className="cursor-pointer text-xs font-extrabold text-indigo-800 dark:text-indigo-300">
                       {CHURCH_TEACHING_CONTRAST.heading} (Ketuk untuk baca)
                     </summary>
-                    <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
-                      {CHURCH_TEACHING_CONTRAST.body}
-                    </p>
+                    <div className="mt-2">
+                      <SimpleMarkdown content={CHURCH_TEACHING_CONTRAST.body} />
+                    </div>
                   </details>
 
                   <details className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 dark:border-rose-900/50 dark:bg-rose-950/25">
                     <summary className="cursor-pointer text-xs font-extrabold text-rose-800 dark:text-rose-300">
                       {CREDIBLE_SOURCE_WARNING.heading} (Ketuk untuk baca)
                     </summary>
-                    <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
-                      {CREDIBLE_SOURCE_WARNING.body}
-                    </p>
+                    <div className="mt-2">
+                      <SimpleMarkdown content={CREDIBLE_SOURCE_WARNING.body} />
+                    </div>
                   </details>
 
                   {sections.map((sec) => (
@@ -2140,9 +2140,7 @@ export function BibleScreen() {
                         {sec.heading}
                       </summary>
                       <div className="mt-2 space-y-2">
-                        <p className="whitespace-pre-line text-xs leading-relaxed text-slate-800 dark:text-slate-100">
-                          {sec.body}
-                        </p>
+                        <SimpleMarkdown content={sec.body} />
                         {sec.references && sec.references.length > 0 && (
                           <div className="border-t border-slate-200/80 pt-2 dark:border-slate-700/70">
                             <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">

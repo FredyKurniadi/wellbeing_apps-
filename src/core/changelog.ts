@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.23';
+export const APP_VERSION = '1.10.24';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.24',
+    date: '2026-12-30',
+    title: 'Render Markdown Rapi di Argumen & Bukti + Penomoran List Bertingkat',
+    changes: [
+      'Mengganti tampilan teks mentah di tab Argumen & Bukti (BibleScreen) dengan komponen SimpleMarkdown agar tidak ada tanda ** atau * yang tampil mentah.',
+      'Memperbaiki SimpleMarkdown agar nomor urutan (<ol start="...">) tidak kembali ke 1 saat diselingi bullet •, serta mendukung sub-bullet berindentasi.'
+    ]
+  },
   {
     version: '1.10.23',
     date: '2026-12-30',

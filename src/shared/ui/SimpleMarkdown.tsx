@@ -522,32 +522,45 @@ export function SimpleMarkdown({ content, resolveImageSrc }: SimpleMarkdownProps
       continue;
     }
 
-    // Unordered list (-, *, atau bullet Unicode •, ●, ◦, ▪)
+    // Unordered list (-, *, atau bullet Unicode •, ●, ◦, ▪; mendukung sub-indentasi spasi)
     if (/^[-*•●◦▪]\s+/.test(trimmed)) {
-      const items: string[] = [];
+      const items: { text: string; indented: boolean }[] = [];
       while (i < lines.length && /^[-*•●◦▪]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*•●◦▪]\s+/, ''));
+        const rawLine = lines[i];
+        const indented = /^\s{2,}[-*•●◦▪]\s+/.test(rawLine);
+        items.push({
+          text: rawLine.trim().replace(/^[-*•●◦▪]\s+/, ''),
+          indented
+        });
         i++;
       }
       blocks.push(
         <ul key={`ul-${i}`} className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           {items.map((it, idx) => (
-            <li key={idx}>{renderInline(it)}</li>
+            <li key={idx} className={it.indented ? 'ml-4 list-[circle]' : undefined}>
+              {renderInline(it.text)}
+            </li>
           ))}
         </ul>
       );
       continue;
     }
 
-    // Ordered list
+    // Ordered list (mempertahankan nomor awal start={...} jika terputus sub-bullet)
     if (/^\d+\.\s+/.test(trimmed)) {
+      const firstNumMatch = trimmed.match(/^(\d+)\.\s+/);
+      const startNum = firstNumMatch ? Number(firstNumMatch[1]) || 1 : 1;
       const items: string[] = [];
       while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
         items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
         i++;
       }
       blocks.push(
-        <ol key={`ol-${i}`} className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+        <ol
+          key={`ol-${i}`}
+          start={startNum}
+          className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-slate-700 dark:text-slate-300"
+        >
           {items.map((it, idx) => (
             <li key={idx}>{renderInline(it)}</li>
           ))}

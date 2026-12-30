@@ -52,4 +52,10 @@ describe('SimpleMarkdown', () => {
     expect(html).toContain('<ul');
     expect(html.match(/<li>/g)).toHaveLength(2);
   });
+
+  it('mempertahankan nomor start pada ordered list yang diselingi sub-bullet', () => {
+    const md = ['1. Pertama', '• Sub A', '2. Kedua'].join('\n');
+    const html = renderToStaticMarkup(<SimpleMarkdown content={md} />);
+    expect(html).toContain('start="2"');
+  });
 });
