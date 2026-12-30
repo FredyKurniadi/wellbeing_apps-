@@ -5,15 +5,16 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.32';
+export const APP_VERSION = '1.10.33';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.32',
+    version: '1.10.33',
     date: '2026-12-30',
-    title: 'Dukungan Video Penjelasan di Perpustakaan Buku',
+    title: 'Pemutar Video RAM & Fullscreen Sesuai Orientasi',
     changes: [
-      'Perpustakaan Buku kini mendukung pemutar video penjelasan online di setiap buku yang memilikinya, dimulai dari buku From Start to Target.'
+      'Pemutar video buku kini memuat video ke RAM sementara saat ditonton dan otomatis menghapusnya saat ditutup.',
+      'Mode layar penuh (fullscreen) otomatis menyesuaikan orientasi video (portrait untuk video vertikal, landscape untuk video horizontal).'
     ]
   }
 ];

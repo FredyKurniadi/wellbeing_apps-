@@ -8,7 +8,6 @@ import {
   Cloud,
   FolderPlus,
   Lock,
-  PlaySquare,
   Plus,
   Search,
   Trash2,
@@ -29,6 +28,7 @@ import {
   getActiveRecipientQuranPass
 } from '@core/quranQrAccessService';
 import { QuranComparisonLockCard } from '@core/QuranComparisonLockCard';
+import { BookVideoPlayer } from '@shared/ui/BookVideoPlayer';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ChristianReadingDisclaimer } from '@shared/ui/ChristianReadingDisclaimer';
 import { EmptyState } from '@shared/ui/EmptyState';
@@ -427,30 +427,11 @@ export function BooksScreen() {
               activeBook.videoTitle ??
               'Video Penjelasan Buku';
             return (
-              <details className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/25">
-                <summary className="flex cursor-pointer items-center gap-2 text-xs font-extrabold text-indigo-800 dark:text-indigo-200">
-                  <PlaySquare className="h-4 w-4 shrink-0" />
-                  <span>{videoTitle} (Ketuk untuk putar)</span>
-                </summary>
-                <div className="mt-2.5">
-                  {isOnline ? (
-                    <video
-                      src={resolvedVideoUrl}
-                      controls
-                      playsInline
-                      preload="metadata"
-                      controlsList="nodownload"
-                      onContextMenu={(e) => e.preventDefault()}
-                      className="max-h-[460px] w-full rounded-xl bg-black"
-                    />
-                  ) : (
-                    <p className="flex items-center gap-1.5 rounded-lg bg-amber-50 p-2.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-                      <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                      <span>Video membutuhkan koneksi internet dan tidak disimpan offline.</span>
-                    </p>
-                  )}
-                </div>
-              </details>
+              <BookVideoPlayer
+                src={resolvedVideoUrl}
+                title={videoTitle}
+                isOnline={isOnline}
+              />
             );
           })()}
 

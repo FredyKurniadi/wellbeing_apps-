@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.10.32",
+  "latestVersion": "1.10.33",
   "releases": [
     {
-      "id": "rel_1_10_32",
-      "version": "1.10.32",
+      "id": "rel_1_10_33",
+      "version": "1.10.33",
       "date": "2026-12-30",
-      "title": "Dukungan Video Penjelasan di Perpustakaan Buku",
-      "summary": "Perpustakaan Buku kini mendukung pemutar video penjelasan online di setiap buku yang memilikinya, dimulai dari buku From Start to Target.",
+      "title": "Pemutar Video RAM & Fullscreen Sesuai Orientasi",
+      "summary": "Pemutar video buku kini memuat video sementara ke RAM, otomatis menghapusnya setelah ditutup, serta menyesuaikan fullscreen portrait atau landscape sesuai video.",
       "type": "app_update"
     }
   ]
