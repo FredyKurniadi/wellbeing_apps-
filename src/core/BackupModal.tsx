@@ -3,7 +3,9 @@ import { Cloud, Download, ExternalLink, RefreshCw, RotateCcw, Upload } from 'luc
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import {
+  clearCachedDriveToken,
   isGoogleDriveSyncConfigured,
+  loadCachedDriveToken,
   loadDriveSyncMeta,
   requestGoogleDriveAccessToken,
   saveDriveSyncMeta,
@@ -45,7 +47,7 @@ export function BackupModal({
     setDriveConflict(false);
     setIsError(false);
 
-    let token = driveAccessToken ?? null;
+    let token = driveAccessToken ?? loadCachedDriveToken();
     if (!token) {
       const auth = await requestGoogleDriveAccessToken('select_account');
       if (!auth.ok || !auth.accessToken) {
@@ -58,10 +60,25 @@ export function BackupModal({
       onDriveAccessTokenChange?.(token);
     }
 
-    const res = await syncWithGoogleDrive({
+    let res = await syncWithGoogleDrive({
       accessToken: token,
       forceDirection
     });
+
+    // Jika token kedaluwarsa (HTTP 401), minta token baru lalu ulangi 1x
+    if (!res.ok && res.error?.includes('401')) {
+      clearCachedDriveToken();
+      const reauth = await requestGoogleDriveAccessToken('select_account');
+      if (reauth.ok && reauth.accessToken) {
+        token = reauth.accessToken;
+        onDriveAccessTokenChange?.(token);
+        res = await syncWithGoogleDrive({
+          accessToken: token,
+          forceDirection
+        });
+      }
+    }
+
     setDriveSyncing(false);
 
     if (res.action === 'conflict') {
@@ -178,6 +195,7 @@ export function BackupModal({
                         const next = { ...driveMeta, autoSyncEnabled: false };
                         saveDriveSyncMeta(next);
                         setDriveMeta(next);
+                        clearCachedDriveToken();
                         onDriveAccessTokenChange?.(null);
                         setStatusMessage('Sinkronisasi otomatis Google Drive dimatikan.');
                       }}

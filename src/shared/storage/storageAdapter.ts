@@ -42,10 +42,17 @@ export class LocalStorageAdapter implements StorageAdapter {
 
   setItem<T>(key: string, value: T): void {
     window.localStorage.setItem(this.fullKey(key), JSON.stringify(value));
+    const HOUSEKEEPING_KEYS = new Set([
+      'wellbeing_drive_sync_meta_v1',
+      'wellbeing_drive_token_v1',
+      'wellbeing_inbox_v1',
+      'usage_tracker_v1',
+      'wellbeing_last_auto_update_open_ms'
+    ]);
     if (
       typeof window !== 'undefined' &&
       this.prefix === APP_STORAGE_PREFIX &&
-      key !== 'wellbeing_drive_sync_meta_v1'
+      !HOUSEKEEPING_KEYS.has(key)
     ) {
       window.dispatchEvent(
         new CustomEvent('wellbeing-local-data-changed', { detail: { key } })

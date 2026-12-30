@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.10.36",
+  "latestVersion": "1.10.37",
   "releases": [
     {
-      "id": "rel_1_10_36",
-      "version": "1.10.36",
+      "id": "rel_1_10_37",
+      "version": "1.10.37",
       "date": "2026-12-30",
-      "title": "Tautan File Sync Google Drive Langsung",
-      "summary": "Tidak perlu memasukkan link folder Drive secara manual di Data Diri; menu Backup kini langsung menyediakan tautan menuju file sinkronisasi di Google Drive pribadi Anda.",
+      "title": "Perbaikan Sinkronisasi Otomatis Google Drive",
+      "summary": "Memperbaiki sinkronisasi otomatis Google Drive agar perangkat baru langsung menarik data dari Drive tanpa konflik palsu.",
       "type": "app_update"
     }
   ]

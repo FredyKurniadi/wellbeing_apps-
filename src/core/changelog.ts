@@ -5,15 +5,15 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.36';
+export const APP_VERSION = '1.10.37';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.36',
+    version: '1.10.37',
     date: '2026-12-30',
-    title: 'Tautan File Sync Google Drive Langsung',
+    title: 'Perbaikan Sinkronisasi Otomatis Google Drive',
     changes: [
-      'Menyederhanakan Data Diri & menu Backup: tidak perlu mengisi link folder Drive manual lagi; sistem langsung menampilkan tautan ke file sinkronisasi di Google Drive pribadi Anda.'
+      'Memperbaiki sinkronisasi otomatis Google Drive agar perangkat baru langsung menarik data dari Drive tanpa konflik palsu, dan menyimpan sesi Drive secara aman di perangkat.'
     ]
   }
 ];

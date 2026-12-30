@@ -17,6 +17,16 @@ describe('googleDriveSyncService', () => {
     ).toBe('pull_remote');
   });
 
+  it('memutuskan pull_remote untuk perangkat baru yang memiliki key bawaan tetapi belum ada edit pengguna', () => {
+    expect(
+      decideDriveSyncAction({
+        hasRemoteFile: true,
+        remoteModifiedTime: '2026-12-30T10:00:00Z',
+        hasLocalData: true
+      })
+    ).toBe('pull_remote');
+  });
+
   it('memutuskan push_local jika belum ada file di Drive', () => {
     expect(
       decideDriveSyncAction({

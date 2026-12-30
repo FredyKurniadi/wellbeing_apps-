@@ -73,9 +73,10 @@ import {
   type RoutineStepDef
 } from '@shared/routine/dailyRoutineService';
 import {
+  clearCachedDriveToken,
   isGoogleDriveSyncConfigured,
+  loadCachedDriveToken,
   loadDriveSyncMeta,
-  requestGoogleDriveAccessToken,
   saveDriveSyncMeta,
   syncWithGoogleDrive
 } from '@shared/storage/googleDriveSyncService';
@@ -120,7 +121,9 @@ export function AppShell() {
   const [supportOpen, setSupportOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [authSession, setAuthSession] = useState<AuthUserSession | null>(null);
-  const [driveAccessToken, setDriveAccessToken] = useState<string | null>(null);
+  const [driveAccessToken, setDriveAccessToken] = useState<string | null>(() =>
+    loadCachedDriveToken()
+  );
   const unreadInboxCount = countUnreadInbox(inboxState);
 
   useEffect(() => {
@@ -145,7 +148,7 @@ export function AppShell() {
     void handleCheckRemoteUpdates();
   }, []);
 
-  // Auto-reconnect & sinkronisasi otomatis saat aplikasi dibuka / kembali aktif (jika user pernah mengaktifkan Drive SSO)
+  // Sinkronisasi otomatis saat aplikasi dibuka / kembali aktif memakai token Drive tersimpan
   useEffect(() => {
     if (tutorialActive || !isGoogleDriveSyncConfigured()) return;
 
@@ -153,15 +156,18 @@ export function AppShell() {
       const meta = loadDriveSyncMeta();
       if (!meta.autoSyncEnabled) return;
 
-      let token = driveAccessToken;
-      if (!token) {
-        const silent = await requestGoogleDriveAccessToken('');
-        if (!silent.ok || !silent.accessToken) return;
-        token = silent.accessToken;
+      const token = driveAccessToken ?? loadCachedDriveToken();
+      if (!token) return;
+      if (token !== driveAccessToken) {
         setDriveAccessToken(token);
       }
 
       const res = await syncWithGoogleDrive({ accessToken: token });
+      if (!res.ok && res.error?.includes('401')) {
+        clearCachedDriveToken();
+        setDriveAccessToken(null);
+        return;
+      }
       if (res.ok && res.action === 'pull_remote') {
         setRefreshTick((t) => t + 1);
       }

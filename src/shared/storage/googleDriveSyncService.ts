@@ -6,8 +6,57 @@ import {
 } from '@shared/storage/storageAdapter';
 
 export const DRIVE_SYNC_META_KEY = 'wellbeing_drive_sync_meta_v1';
+export const DRIVE_TOKEN_STORAGE_KEY = 'wellbeing_drive_token_v1';
 export const DRIVE_SYNC_FILENAME = 'wellbeing-hub-sync.json';
 export const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+
+export interface CachedDriveToken {
+  accessToken: string;
+  expiresAtMs: number;
+}
+
+export function saveCachedDriveToken(
+  accessToken: string,
+  expiresInSec: number = 3500
+): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const payload: CachedDriveToken = {
+      accessToken,
+      expiresAtMs: Date.now() + Math.max(60, expiresInSec - 60) * 1000
+    };
+    window.localStorage.setItem(DRIVE_TOKEN_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Abaikan jika localStorage dibatasi
+  }
+}
+
+export function loadCachedDriveToken(nowMs: number = Date.now()): string | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(DRIVE_TOKEN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedDriveToken;
+    if (!parsed?.accessToken || !parsed?.expiresAtMs) return null;
+    if (nowMs >= parsed.expiresAtMs) {
+      window.localStorage.removeItem(DRIVE_TOKEN_STORAGE_KEY);
+      return null;
+    }
+    return parsed.accessToken;
+  } catch {
+    return null;
+  }
+}
+
+export function clearCachedDriveToken(): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.removeItem(DRIVE_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Abaikan
+  }
+}
 
 export interface DriveSyncMeta {
   autoSyncEnabled: boolean;
@@ -86,8 +135,8 @@ export function decideDriveSyncAction(params: {
     return 'push_local';
   }
 
-  // Perangkat baru yang belum pernah sinkron dan masih kosong -> tarik dari Drive
-  if (!lastSyncedAt && !hasLocalData) {
+  // Perangkat baru yang belum pernah sinkron dan belum ada perubahan data pengguna -> tarik dari Drive
+  if (!lastSyncedAt && (!hasLocalData || !lastLocalChangeAt)) {
     return 'pull_remote';
   }
 
@@ -108,6 +157,7 @@ export function decideDriveSyncAction(params: {
 
 interface GisTokenResponse {
   access_token?: string;
+  expires_in?: number;
   error?: string;
   error_description?: string;
 }
@@ -187,10 +237,23 @@ export async function requestGoogleDriveAccessToken(
   }
 
   return new Promise((resolve) => {
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve({
+        ok: false,
+        error: 'Permintaan login Google Drive timeout atau diblokir browser.'
+      });
+    }, 12_000);
+
     const client = oauth2.initTokenClient({
       client_id: clientId,
       scope: GOOGLE_DRIVE_SCOPE,
       callback: (resp) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
         if (resp.error || !resp.access_token) {
           resolve({
             ok: false,
@@ -198,6 +261,7 @@ export async function requestGoogleDriveAccessToken(
           });
           return;
         }
+        saveCachedDriveToken(resp.access_token, resp.expires_in ?? 3500);
         resolve({ ok: true, accessToken: resp.access_token });
       }
     });
