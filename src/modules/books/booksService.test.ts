@@ -79,7 +79,7 @@ describe('booksService', () => {
       (b) => b.id === BUILTIN_CANONIZATION_BOOK.id
     );
     expect(canonBook?.title).toContain('Kanonisasi');
-    expect(canonBook?.pages).toHaveLength(6);
+    expect(canonBook?.pages).toHaveLength(8);
   });
 
   it('menambah kategori & buku baru serta melindungi kategori yang masih berisi buku', () => {

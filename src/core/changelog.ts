@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.21';
+export const APP_VERSION = '1.10.22';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.22',
+    date: '2026-12-30',
+    title: 'Nubuatan Jarak Jauh, Gaya Bahasa Kuno, & Focusing Illusion di Bagian 4',
+    changes: [
+      'Menambahkan pembahasan kesulitan menguji nubuatan berjarak ratusan tahun, gaya bahasa sastra Timur Dekat Kuno (multi-tafsir & double fulfillment), peringatan bias psikologis Focusing Illusion (Kahneman & Schkade, 1998), serta contoh nubuatan yang sering diperdebatkan (Yesaya 7:14, Mazmur 22:16, Yesaya 53, Daniel 9) di bagian akhir topik 4. Kanonisasi & buku terkait.'
+    ]
+  },
   {
     version: '1.10.21',
     date: '2026-12-30',
