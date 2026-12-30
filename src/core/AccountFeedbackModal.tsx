@@ -4,7 +4,6 @@ import {
   Lock,
   LogIn,
   LogOut,
-  Mail,
   MessageSquarePlus,
   Reply,
   ShieldCheck,
@@ -668,7 +667,9 @@ export function AccountFeedbackModal({
                 )}
 
                 {(session.isAdmin || session.canGenerateQuranQr) && (
-                  <QuranQrGeneratorCard issuerEmail={session.email} />
+                  <QuranQrGeneratorCard
+                    issuerEmail={session.isAdmin ? 'wellbeinghub-admin' : session.email}
+                  />
                 )}
 
                 {session.isAdmin && (
@@ -1008,19 +1009,6 @@ export function AccountFeedbackModal({
                                     + Daftarkan Email
                                   </button>
                                 )}
-                                <a
-                                  href={`mailto:${encodeURIComponent(
-                                    fb.senderEmail
-                                  )}?subject=${encodeURIComponent(
-                                    `Re: [Wellbeing Hub] ${fb.title}`
-                                  )}&body=${encodeURIComponent(
-                                    `Halo ${fb.senderName},\n\nMenanggapi pesan Anda ("${fb.title}"):\n`
-                                  )}`}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2 py-0.5 text-[10px] font-bold text-white"
-                                >
-                                  <Mail className="h-3 w-3" />
-                                  <span>Balas via Email</span>
-                                </a>
                               </div>
                             )}
 

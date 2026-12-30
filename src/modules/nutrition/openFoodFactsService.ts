@@ -9,7 +9,7 @@ export interface OpenFoodFactsSearchResult {
   item: FoodCatalogItem;
 }
 
-const OFF_USER_AGENT = 'WellbeingHubApp/1.6 (https://github.com/FredyKurniadi/wellbeing_apps-)';
+const OFF_USER_AGENT = 'WellbeingHubApp/1.6 (https://wellbeing-apps.vercel.app)';
 
 function safeNum(val: unknown): number {
   const n = typeof val === 'number' ? val : Number(val);

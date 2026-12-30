@@ -5,17 +5,16 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.27';
+export const APP_VERSION = '1.10.28';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.27',
+    version: '1.10.28',
     date: '2026-12-30',
-    title: 'Request 2 Tipe & Akses QR 1 Jam (Injil vs Al-Quran)',
+    title: 'Penyempurnaan Privasi & Balasan In-App',
     changes: [
-      'Menambahkan 2 tipe request akses: Request Buku Terkunci dan Request Akses Generate QR/Kode Perbandingan Injil & Al-Quran (dengan email diri sendiri + email referral opsional).',
-      'Akun pemegang akses Generate QR dapat membagikan QR atau kode yang berlaku 1 jam dan otomatis diperbarui acak setiap jam; akses pembaca otomatis terkunci kembali saat waktu habis.',
-      'Menambahkan verifikasi referral otomatis serta tombol Accept/Reject di panel Admin.'
+      'Menyederhanakan balasan saran/request Admin menjadi khusus Balasan In-App agar lebih privat dan rapi.',
+      'Menyempurnakan perlindungan privasi pada penerbitan QR akses 1 jam serta contoh teks formulir.'
     ]
   }
 ];

@@ -381,7 +381,7 @@ export function ProfileScreen() {
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="Mis. Fredy / Ibu / Budi"
+              placeholder="Mis. Andi / Ibu / Budi"
               className="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>

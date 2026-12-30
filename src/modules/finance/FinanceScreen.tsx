@@ -789,7 +789,7 @@ export function FinanceScreen() {
                 type="text"
                 value={fallbackAuthorName}
                 onChange={(e) => setFallbackAuthorName(e.target.value)}
-                placeholder="Nama Anda (mis. Fredy / Ibu)"
+                placeholder="Nama Anda (mis. Andi / Ibu)"
                 className="min-h-[36px] w-full rounded-lg border border-amber-300 bg-white px-2.5 text-xs text-slate-900 dark:border-amber-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
