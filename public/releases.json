@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.10.35",
+  "latestVersion": "1.10.36",
   "releases": [
     {
-      "id": "rel_1_10_35",
-      "version": "1.10.35",
+      "id": "rel_1_10_36",
+      "version": "1.10.36",
       "date": "2026-12-30",
-      "title": "Sinkronisasi Otomatis Google Drive Pribadi (SSO)",
-      "summary": "Kini Anda dapat menghubungkan Google Drive pribadi lewat login Google (SSO) di menu Backup agar data baru dan lampau otomatis sama di HP dan laptop tanpa disimpan di server.",
+      "title": "Tautan File Sync Google Drive Langsung",
+      "summary": "Tidak perlu memasukkan link folder Drive secara manual di Data Diri; menu Backup kini langsung menyediakan tautan menuju file sinkronisasi di Google Drive pribadi Anda.",
       "type": "app_update"
     }
   ]

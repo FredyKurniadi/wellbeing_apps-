@@ -5,15 +5,15 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.35';
+export const APP_VERSION = '1.10.36';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.35',
+    version: '1.10.36',
     date: '2026-12-30',
-    title: 'Sinkronisasi Otomatis Google Drive Pribadi (SSO)',
+    title: 'Tautan File Sync Google Drive Langsung',
     changes: [
-      'Menambahkan fitur Sinkronisasi Otomatis ke Google Drive pribadi melalui login Google (SSO) di menu Backup agar data saat ini maupun data lampau langsung sama di HP dan laptop tanpa disimpan di server kami.'
+      'Menyederhanakan Data Diri & menu Backup: tidak perlu mengisi link folder Drive manual lagi; sistem langsung menampilkan tautan ke file sinkronisasi di Google Drive pribadi Anda.'
     ]
   }
 ];
