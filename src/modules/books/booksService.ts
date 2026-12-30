@@ -612,6 +612,8 @@ export function addBook(
     author?: string;
     tags?: string[];
     isLocked?: boolean;
+    videoUrl?: string;
+    videoTitle?: string;
     pages: Array<Omit<BookPage, 'pageNumber'>>;
   },
   now: Date = new Date()
@@ -624,7 +626,9 @@ export function addBook(
       header: p.header?.trim() || undefined,
       title: p.title?.trim() || undefined,
       content: p.content.trim(),
-      footer: p.footer?.trim() || undefined
+      footer: p.footer?.trim() || undefined,
+      videoUrl: p.videoUrl?.trim() || undefined,
+      videoTitle: p.videoTitle?.trim() || undefined
     }))
     .filter((p) => p.content.length > 0 || Boolean(p.title));
 
@@ -665,6 +669,8 @@ export function addBook(
     author: input.author?.trim() || undefined,
     tags,
     isLocked: input.isLocked || undefined,
+    videoUrl: input.videoUrl?.trim() || undefined,
+    videoTitle: input.videoTitle?.trim() || undefined,
     pages: validPages,
     createdAt: isoNow,
     updatedAt: isoNow

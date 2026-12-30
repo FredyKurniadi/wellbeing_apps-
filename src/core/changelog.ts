@@ -5,15 +5,15 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.31';
+export const APP_VERSION = '1.10.32';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.31',
+    version: '1.10.32',
     date: '2026-12-30',
-    title: 'Perbaikan Zoom & Geser Gambar di Perpustakaan Buku',
+    title: 'Dukungan Video Penjelasan di Perpustakaan Buku',
     changes: [
-      'Penampil gambar fullscreen kini mendukung cubit 2 jari (pinch-to-zoom), geser bebas ke segala arah, serta ketuk 2x untuk reset.'
+      'Perpustakaan Buku kini mendukung pemutar video penjelasan online di setiap buku yang memilikinya, dimulai dari buku From Start to Target.'
     ]
   }
 ];

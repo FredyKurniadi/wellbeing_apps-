@@ -6,6 +6,8 @@ export interface BookPage {
   title?: string;
   content: string;
   footer?: string;
+  videoUrl?: string;
+  videoTitle?: string;
 }
 
 export interface BookItem {
@@ -14,6 +16,8 @@ export interface BookItem {
   categoryId: string;
   author?: string;
   tags?: string[];
+  videoUrl?: string;
+  videoTitle?: string;
   pages: BookPage[];
   pageCount?: number;
   isBuiltIn?: boolean;

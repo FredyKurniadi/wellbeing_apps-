@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.10.31",
+  "latestVersion": "1.10.32",
   "releases": [
     {
-      "id": "rel_1_10_31",
-      "version": "1.10.31",
+      "id": "rel_1_10_32",
+      "version": "1.10.32",
       "date": "2026-12-30",
-      "title": "Perbaikan Zoom & Geser Gambar di Perpustakaan Buku",
-      "summary": "Penampil gambar fullscreen kini mendukung cubit 2 jari (pinch-to-zoom), geser bebas ke segala arah, serta ketuk 2x untuk reset.",
+      "title": "Dukungan Video Penjelasan di Perpustakaan Buku",
+      "summary": "Perpustakaan Buku kini mendukung pemutar video penjelasan online di setiap buku yang memilikinya, dimulai dari buku From Start to Target.",
       "type": "app_update"
     }
   ]

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   ArrowLeft,
   BookOpen,
@@ -7,6 +8,7 @@ import {
   Cloud,
   FolderPlus,
   Lock,
+  PlaySquare,
   Plus,
   Search,
   Trash2,
@@ -70,6 +72,7 @@ export function BooksScreen() {
   const [bookTitle, setBookTitle] = useState('');
   const [bookAuthor, setBookAuthor] = useState('');
   const [bookTags, setBookTags] = useState('');
+  const [bookVideoUrl, setBookVideoUrl] = useState('');
   const [bookIsLocked, setBookIsLocked] = useState(false);
   const [bookCatId, setBookCatId] = useState(state.categories[0]?.id ?? 'bkat_penginjilan');
   const [bookNewCat, setBookNewCat] = useState('');
@@ -301,6 +304,7 @@ export function BooksScreen() {
       title: bookTitle,
       author: bookAuthor,
       tags: parsedTags.length > 0 ? parsedTags : undefined,
+      videoUrl: bookVideoUrl.trim() || undefined,
       isLocked: bookIsLocked,
       categoryId: bookCatId === '__new__' ? undefined : bookCatId,
       newCategoryName: bookCatId === '__new__' ? bookNewCat : undefined,
@@ -315,6 +319,7 @@ export function BooksScreen() {
     setBookTitle('');
     setBookAuthor('');
     setBookTags('');
+    setBookVideoUrl('');
     setBookIsLocked(false);
     setBookRawPages('');
     setBookNewCat('');
@@ -410,6 +415,45 @@ export function BooksScreen() {
             </div>
           ) : (
             <>
+          {(() => {
+            const rawVideoUrl = currentPage?.videoUrl ?? activeBook.videoUrl;
+            if (!rawVideoUrl) return null;
+            const resolvedVideoUrl =
+              rawVideoUrl.startsWith('/') && Capacitor.isNativePlatform()
+                ? `https://wellbeing-apps.vercel.app${rawVideoUrl}`
+                : rawVideoUrl;
+            const videoTitle =
+              currentPage?.videoTitle ??
+              activeBook.videoTitle ??
+              'Video Penjelasan Buku';
+            return (
+              <details className="mt-3 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/25">
+                <summary className="flex cursor-pointer items-center gap-2 text-xs font-extrabold text-indigo-800 dark:text-indigo-200">
+                  <PlaySquare className="h-4 w-4 shrink-0" />
+                  <span>{videoTitle} (Ketuk untuk putar)</span>
+                </summary>
+                <div className="mt-2.5">
+                  {isOnline ? (
+                    <video
+                      src={resolvedVideoUrl}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      controlsList="nodownload"
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="max-h-[460px] w-full rounded-xl bg-black"
+                    />
+                  ) : (
+                    <p className="flex items-center gap-1.5 rounded-lg bg-amber-50 p-2.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                      <WifiOff className="h-3.5 w-3.5 shrink-0" />
+                      <span>Video membutuhkan koneksi internet dan tidak disimpan offline.</span>
+                    </p>
+                  )}
+                </div>
+              </details>
+            );
+          })()}
+
           {activeBook.tags?.includes('grii') && (
             <div className="mt-3">
               <ChristianReadingDisclaimer
@@ -827,6 +871,13 @@ export function BooksScreen() {
               className="min-h-[38px] rounded-xl border border-slate-200 px-2.5 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
+          <input
+            type="url"
+            value={bookVideoUrl}
+            onChange={(e) => setBookVideoUrl(e.target.value)}
+            placeholder="URL Video penjelasan (opsional, mis. /videos/... atau https://...)"
+            className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          />
           {bookCatId === '__new__' && (
             <input
               type="text"

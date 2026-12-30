@@ -699,7 +699,9 @@ function BooksGuide() {
         </li>
         <li>
           Ketuk judul buku untuk membuka isinya halaman demi halaman lengkap dengan tombol{' '}
-          <strong>Sebelumnya / Berikutnya</strong> atau lompat halaman.
+          <strong>Sebelumnya / Berikutnya</strong> atau lompat halaman. Buku yang memiliki{' '}
+          <strong>Video Penjelasan</strong> akan menampilkan pemutar video online di bagian atas
+          bacaan.
         </li>
         <li>
           Gunakan tombol <strong>+ Kategori</strong> dan <strong>+ Buku</strong> untuk menambah
