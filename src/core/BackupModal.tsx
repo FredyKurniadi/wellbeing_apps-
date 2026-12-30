@@ -231,10 +231,28 @@ export function BackupModal({
                     onClick={() => void runDriveSync('push_local')}
                     className="min-h-[36px] rounded-lg bg-slate-800 px-2 text-[10px] font-bold text-white"
                   >
-                    Pakai Data HP Ini
+                    Pakai Data Perangkat Ini
                   </button>
                 </div>
               )}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={driveSyncing}
+                  onClick={() => void runDriveSync('push_local')}
+                  className="min-h-[34px] rounded-lg border border-indigo-200 bg-white px-2 text-[10px] font-bold text-indigo-700 disabled:opacity-50 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200"
+                >
+                  Kirim Perangkat Ini → Drive
+                </button>
+                <button
+                  type="button"
+                  disabled={driveSyncing}
+                  onClick={() => void runDriveSync('pull_remote')}
+                  className="min-h-[34px] rounded-lg border border-indigo-200 bg-white px-2 text-[10px] font-bold text-indigo-700 disabled:opacity-50 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-200"
+                >
+                  Ambil Drive → Perangkat Ini
+                </button>
+              </div>
             </div>
           )}
         </div>

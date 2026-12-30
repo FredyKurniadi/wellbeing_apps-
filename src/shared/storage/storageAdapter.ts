@@ -7,6 +7,7 @@ export interface StorageAdapter {
 
 const APP_STORAGE_PREFIX = 'wellbeing_apps:';
 const TUTORIAL_STORAGE_PREFIX = 'wellbeing_apps_tutorial:';
+let isImportingBackup = false;
 
 /**
  * Implementasi StorageAdapter berbasis localStorage untuk PWA offline-first.
@@ -50,6 +51,7 @@ export class LocalStorageAdapter implements StorageAdapter {
       'wellbeing_last_auto_update_open_ms'
     ]);
     if (
+      !isImportingBackup &&
       typeof window !== 'undefined' &&
       this.prefix === APP_STORAGE_PREFIX &&
       !HOUSEKEEPING_KEYS.has(key)
@@ -399,8 +401,13 @@ export function importAllAppData(
   const sourceVersion = typeof parsed.version === 'number' ? parsed.version : 1;
   const migratedData = migrateBackupData(sourceVersion, parsed.data);
   const entries = Object.entries(migratedData);
-  for (const [key, value] of entries) {
-    storage.setItem(key, value);
+  isImportingBackup = true;
+  try {
+    for (const [key, value] of entries) {
+      storage.setItem(key, value);
+    }
+  } finally {
+    isImportingBackup = false;
   }
   return entries.length;
 }

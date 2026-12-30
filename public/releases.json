@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.10.37",
+  "latestVersion": "1.10.38",
   "releases": [
     {
-      "id": "rel_1_10_37",
-      "version": "1.10.37",
+      "id": "rel_1_10_38",
+      "version": "1.10.38",
       "date": "2026-12-30",
-      "title": "Perbaikan Sinkronisasi Otomatis Google Drive",
-      "summary": "Memperbaiki sinkronisasi otomatis Google Drive agar perangkat baru langsung menarik data dari Drive tanpa konflik palsu.",
+      "title": "Sinkronisasi 2 Arah Google Drive Lebih Andal",
+      "summary": "Sinkronisasi Google Drive kini berjalan otomatis setiap 30 detik, anti konflik palsu, dan menyediakan tombol Kirim/Ambil langsung di menu Backup.",
       "type": "app_update"
     }
   ]

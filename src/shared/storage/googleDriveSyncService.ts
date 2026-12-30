@@ -277,7 +277,7 @@ export async function findDriveSyncFile(
     `name='${DRIVE_SYNC_FILENAME}' and trashed=false`
   );
   const res = await fetchFn(
-    `https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name,modifiedTime)&pageSize=1`,
+    `https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)&pageSize=1`,
     {
       headers: { Authorization: `Bearer ${accessToken}` }
     }

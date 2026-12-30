@@ -5,15 +5,16 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.37';
+export const APP_VERSION = '1.10.38';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.37',
+    version: '1.10.38',
     date: '2026-12-30',
-    title: 'Perbaikan Sinkronisasi Otomatis Google Drive',
+    title: 'Sinkronisasi 2 Arah Google Drive Lebih Andal',
     changes: [
-      'Memperbaiki sinkronisasi otomatis Google Drive agar perangkat baru langsung menarik data dari Drive tanpa konflik palsu, dan menyimpan sesi Drive secara aman di perangkat.'
+      'Menambahkan sinkronisasi otomatis berkala setiap 30 detik, mencegah konflik palsu setelah menarik data dari Drive, serta menampilkan pengingat 1-ketuk jika sesi Drive perlu diperbarui atau ada perbedaan data antar-perangkat.',
+      'Menambahkan tombol Kirim Perangkat Ini ke Drive dan Ambil Drive ke Perangkat Ini di menu Backup.'
     ]
   }
 ];

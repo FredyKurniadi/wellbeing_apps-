@@ -124,6 +124,9 @@ export function AppShell() {
   const [driveAccessToken, setDriveAccessToken] = useState<string | null>(() =>
     loadCachedDriveToken()
   );
+  const [driveSyncNotice, setDriveSyncNotice] = useState<
+    'needs_reauth' | 'conflict' | null
+  >(null);
   const unreadInboxCount = countUnreadInbox(inboxState);
 
   useEffect(() => {
@@ -148,16 +151,22 @@ export function AppShell() {
     void handleCheckRemoteUpdates();
   }, []);
 
-  // Sinkronisasi otomatis saat aplikasi dibuka / kembali aktif memakai token Drive tersimpan
+  // Sinkronisasi otomatis 2 arah (saat buka, kembali aktif, & tiap 30 detik saat terbuka)
   useEffect(() => {
     if (tutorialActive || !isGoogleDriveSyncConfigured()) return;
 
     const runAutoSyncCycle = async () => {
       const meta = loadDriveSyncMeta();
-      if (!meta.autoSyncEnabled) return;
+      if (!meta.autoSyncEnabled) {
+        setDriveSyncNotice(null);
+        return;
+      }
 
       const token = driveAccessToken ?? loadCachedDriveToken();
-      if (!token) return;
+      if (!token) {
+        setDriveSyncNotice('needs_reauth');
+        return;
+      }
       if (token !== driveAccessToken) {
         setDriveAccessToken(token);
       }
@@ -166,14 +175,27 @@ export function AppShell() {
       if (!res.ok && res.error?.includes('401')) {
         clearCachedDriveToken();
         setDriveAccessToken(null);
+        setDriveSyncNotice('needs_reauth');
         return;
       }
-      if (res.ok && res.action === 'pull_remote') {
-        setRefreshTick((t) => t + 1);
+      if (res.action === 'conflict') {
+        setDriveSyncNotice('conflict');
+        return;
+      }
+      if (res.ok) {
+        setDriveSyncNotice(null);
+        if (res.action === 'pull_remote') {
+          setRefreshTick((t) => t + 1);
+        }
       }
     };
 
     void runAutoSyncCycle();
+    const pollTimer = window.setInterval(() => {
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        void runAutoSyncCycle();
+      }
+    }, 30_000);
 
     const onVis = () => {
       if (document.visibilityState === 'visible') {
@@ -181,7 +203,10 @@ export function AppShell() {
       }
     };
     document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(pollTimer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [tutorialActive, driveAccessToken]);
 
   // Catat perubahan data lokal & auto-sync ke Google Drive pribadi (jika SSO Drive aktif)
@@ -590,6 +615,24 @@ export function AppShell() {
           </button>
         </div>
       </header>
+
+      {/* Banner Status Sinkronisasi Drive (jika butuh re-login atau ada konflik 2 perangkat) */}
+      {!tutorialActive && driveSyncNotice && (
+        <button
+          type="button"
+          onClick={() => setBackupOpen(true)}
+          className="flex items-center justify-between gap-2 bg-amber-600 px-3 py-2 text-left text-[11px] font-bold text-white active:bg-amber-700"
+        >
+          <span className="truncate">
+            {driveSyncNotice === 'conflict'
+              ? '⚠️ Data HP & Google Drive berbeda — Ketuk untuk pilih sumber sinkron'
+              : '🔄 Sesi Google Drive berakhir — Ketuk untuk lanjutkan Auto-Sync'}
+          </span>
+          <span className="shrink-0 rounded-md bg-white/20 px-2 py-0.5 text-[10px]">
+            Buka
+          </span>
+        </button>
+      )}
 
       {/* Banner Mode Tutorial Terisolasi */}
       {tutorialActive && (
