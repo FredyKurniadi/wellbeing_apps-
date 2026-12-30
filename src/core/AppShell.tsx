@@ -36,6 +36,7 @@ import {
   triggerVercelUpdateOpen
 } from '@core/autoUpdateService';
 import { BackupModal } from '@core/BackupModal';
+import { redeemQuranAccessCode } from '@core/quranQrAccessService';
 import { APP_VERSION } from '@core/changelog';
 import { ChangelogModal } from '@core/ChangelogModal';
 import { GuideModal } from '@core/GuideModal';
@@ -134,6 +135,24 @@ export function AppShell() {
 
   useEffect(() => {
     void handleCheckRemoteUpdates();
+  }, []);
+
+  // Auto-redeem QR / kode akses 1 jam jika dibuka melalui tautan ?quran_pass=
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const passParam = params.get('quran_pass');
+    if (!passParam) return;
+    void redeemQuranAccessCode(passParam).then((res) => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('quran_pass');
+      window.history.replaceState(window.history.state, '', url.toString());
+      if (res.ok) {
+        setSelectedModuleId('books');
+      } else if (res.error) {
+        window.alert(res.error);
+      }
+    });
   }, []);
 
   // Pengingat notifikasi lokal untuk Jadwal & Todo saat aplikasi terbuka / berjalan di latar belakang PWA

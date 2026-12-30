@@ -31,6 +31,7 @@ export const ALLOWED_USERS_STORAGE_KEY = 'wellbeing_allowed_users_v1';
 
 export type FeedbackCategory =
   | 'account_request'
+  | 'quran_qr_request'
   | 'donation_confirmation'
   | 'collab_or_project'
   | 'feature'
@@ -38,12 +39,13 @@ export type FeedbackCategory =
   | 'bug'
   | 'general';
 export type SocialPlatform = 'linkedin' | 'instagram';
-export type FeedbackStatus = 'new' | 'reviewed' | 'done';
+export type FeedbackStatus = 'new' | 'reviewed' | 'done' | 'rejected';
 
 export interface FeedbackItem {
   id: string;
   senderName: string;
   senderEmail?: string;
+  referralEmail?: string;
   socialPlatform?: SocialPlatform;
   socialUsername?: string;
   category: FeedbackCategory;
@@ -67,6 +69,7 @@ export interface AllowedUserEmail {
   email: string;
   note?: string;
   addedAt: string;
+  canGenerateQuranQr?: boolean;
   bookGrants?: BookAccessGrant[];
 }
 
@@ -76,6 +79,7 @@ export interface AuthUserSession {
   email: string;
   isAdmin: boolean;
   isWhitelisted: boolean;
+  canGenerateQuranQr?: boolean;
 }
 
 export function isFirebaseConfigured(): boolean {
@@ -179,6 +183,7 @@ export async function loadAllowedUsers(
           email: String(data.email ?? '').toLowerCase(),
           note: data.note ? String(data.note) : undefined,
           addedAt: String(data.addedAt ?? ''),
+          canGenerateQuranQr: Boolean(data.canGenerateQuranQr),
           bookGrants: Array.isArray(data.bookGrants)
             ? (data.bookGrants as BookAccessGrant[])
             : undefined
@@ -237,6 +242,7 @@ export async function getAllowedUserRecord(
           email: String(data.email ?? normalized).toLowerCase(),
           note: data.note ? String(data.note) : undefined,
           addedAt: String(data.addedAt ?? ''),
+          canGenerateQuranQr: Boolean(data.canGenerateQuranQr),
           bookGrants: Array.isArray(data.bookGrants)
             ? (data.bookGrants as BookAccessGrant[])
             : undefined
@@ -255,6 +261,7 @@ export async function getAllowedUserRecord(
           email: String(data.email ?? normalized).toLowerCase(),
           note: data.note ? String(data.note) : undefined,
           addedAt: String(data.addedAt ?? ''),
+          canGenerateQuranQr: Boolean(data.canGenerateQuranQr),
           bookGrants: Array.isArray(data.bookGrants)
             ? (data.bookGrants as BookAccessGrant[])
             : undefined
@@ -276,7 +283,8 @@ export async function addAllowedUserEmail(
   emailInput: string,
   note?: string,
   storage: StorageAdapter = defaultStorage,
-  bookGrants?: BookAccessGrant[]
+  bookGrants?: BookAccessGrant[],
+  canGenerateQuranQr?: boolean
 ): Promise<{ ok: boolean; item?: AllowedUserEmail; error?: string }> {
   const email = emailInput.trim().toLowerCase();
   if (!email || !email.includes('@')) {
@@ -292,7 +300,8 @@ export async function addAllowedUserEmail(
   const payload: Record<string, unknown> = {
     email,
     note: note?.trim() || '',
-    addedAt
+    addedAt,
+    canGenerateQuranQr: Boolean(canGenerateQuranQr)
   };
   if (Array.isArray(bookGrants)) {
     payload.bookGrants = bookGrants;
@@ -307,6 +316,7 @@ export async function addAllowedUserEmail(
         email,
         note: note?.trim() || undefined,
         addedAt,
+        canGenerateQuranQr: Boolean(canGenerateQuranQr),
         bookGrants: Array.isArray(bookGrants) ? bookGrants : undefined
       };
       saveLocalAllowedUsers([item, ...existing], storage);
@@ -324,10 +334,75 @@ export async function addAllowedUserEmail(
     email,
     note: note?.trim() || undefined,
     addedAt,
+    canGenerateQuranQr: Boolean(canGenerateQuranQr),
     bookGrants: Array.isArray(bookGrants) ? bookGrants : undefined
   };
   saveLocalAllowedUsers([item, ...existing], storage);
   return { ok: true, item };
+}
+
+export async function updateAllowedUserQrAccess(
+  id: string,
+  canGenerateQuranQr: boolean,
+  storage: StorageAdapter = defaultStorage
+): Promise<{ ok: boolean; error?: string }> {
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      await updateDoc(doc(services.db, 'allowed_users', id), {
+        canGenerateQuranQr
+      });
+    } catch (err) {
+      return {
+        ok: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Gagal memperbarui izin Generate QR.'
+      };
+    }
+  }
+  const next = loadLocalAllowedUsers(storage).map((u) =>
+    u.id === id ? { ...u, canGenerateQuranQr } : u
+  );
+  saveLocalAllowedUsers(next, storage);
+  return { ok: true };
+}
+
+export async function grantOrEnableUserQrAccess(
+  emailInput: string,
+  note?: string,
+  storage: StorageAdapter = defaultStorage
+): Promise<{ ok: boolean; error?: string }> {
+  const email = emailInput.trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return { ok: false, error: 'Alamat email tidak valid.' };
+  }
+  const existing = await loadAllowedUsers(storage);
+  const match = existing.find((u) => u.email.toLowerCase() === email);
+  if (match) {
+    return updateAllowedUserQrAccess(match.id, true, storage);
+  }
+  const added = await addAllowedUserEmail(email, note, storage, undefined, true);
+  return { ok: added.ok, error: added.error };
+}
+
+export function isReferralEmailAuthorized(
+  referralEmail: string | undefined,
+  allowedUsers: AllowedUserEmail[]
+): { hasReferral: boolean; valid: boolean; normalizedEmail: string } {
+  const normalizedEmail = (referralEmail ?? '').trim().toLowerCase();
+  if (!normalizedEmail) {
+    return { hasReferral: false, valid: false, normalizedEmail: '' };
+  }
+  const matched = allowedUsers.find(
+    (u) => u.email.trim().toLowerCase() === normalizedEmail
+  );
+  return {
+    hasReferral: true,
+    valid: Boolean(matched?.canGenerateQuranQr),
+    normalizedEmail
+  };
 }
 
 export async function updateAllowedUserGrants(
@@ -396,7 +471,8 @@ export function subscribeFirebaseAuth(
     const email = user.email;
     void (async () => {
       const admin = await isAdminEmail(email);
-      const whitelisted = admin ? true : await isEmailWhitelisted(email);
+      const record = admin ? null : await getAllowedUserRecord(email);
+      const whitelisted = admin ? true : Boolean(record);
       if (!admin && !whitelisted) {
         // Selain Admin & email terdaftar, tidak dapat membuat/menyimpan akun
         await signOut(services.auth);
@@ -408,7 +484,8 @@ export function subscribeFirebaseAuth(
         displayName: user.displayName || email,
         email,
         isAdmin: admin,
-        isWhitelisted: whitelisted
+        isWhitelisted: whitelisted,
+        canGenerateQuranQr: admin || Boolean(record?.canGenerateQuranQr)
       });
     })();
   });
@@ -433,7 +510,8 @@ export async function signInWithGoogleOAuth(): Promise<{
     const cred = await signInWithPopup(services.auth, provider);
     const email = cred.user.email ?? '';
     const admin = await isAdminEmail(email);
-    const whitelisted = admin ? true : await isEmailWhitelisted(email);
+    const record = admin ? null : await getAllowedUserRecord(email);
+    const whitelisted = admin ? true : Boolean(record);
 
     if (!admin && !whitelisted) {
       await signOut(services.auth);
@@ -452,7 +530,8 @@ export async function signInWithGoogleOAuth(): Promise<{
         displayName: cred.user.displayName || email,
         email,
         isAdmin: admin,
-        isWhitelisted: whitelisted
+        isWhitelisted: whitelisted,
+        canGenerateQuranQr: admin || Boolean(record?.canGenerateQuranQr)
       }
     };
   } catch (err) {
@@ -486,6 +565,7 @@ export async function submitPublicFeedback(
   input: {
     senderName?: string;
     senderEmail?: string;
+    referralEmail?: string;
     socialPlatform?: SocialPlatform;
     socialUsername?: string;
     category: FeedbackCategory;
@@ -497,17 +577,27 @@ export async function submitPublicFeedback(
   const title = input.title.trim();
   const message = input.message.trim();
   const senderEmail = input.senderEmail?.trim().toLowerCase() || '';
+  const referralEmail = input.referralEmail?.trim().toLowerCase() || '';
   const socialPlatform: SocialPlatform | undefined =
     input.socialPlatform === 'instagram' || input.socialPlatform === 'linkedin'
       ? input.socialPlatform
       : undefined;
   const socialUsername = normalizeSocialUsername(input.socialUsername);
 
-  if (input.category === 'account_request' && (!senderEmail || !senderEmail.includes('@'))) {
+  if (
+    (input.category === 'account_request' || input.category === 'quran_qr_request') &&
+    (!senderEmail || !senderEmail.includes('@'))
+  ) {
     return {
       ok: false,
-      error: 'Untuk Request Daftar Akun, wajib mengisi alamat email Google yang valid.'
+      error:
+        input.category === 'quran_qr_request'
+          ? 'Untuk Request Akses Generate QR/Kode, wajib mengisi email diri sendiri yang valid.'
+          : 'Untuk Request Akses Buku Terkunci, wajib mengisi alamat email Google yang valid.'
     };
+  }
+  if (referralEmail && !referralEmail.includes('@')) {
+    return { ok: false, error: 'Format email referral tidak valid.' };
   }
   if (input.category === 'collab_or_project' && (!socialPlatform || !socialUsername)) {
     return {
@@ -537,6 +627,9 @@ export async function submitPublicFeedback(
         status: 'new' as FeedbackStatus,
         createdAt
       };
+      if (referralEmail) {
+        payload.referralEmail = referralEmail;
+      }
       if (socialPlatform && socialUsername) {
         payload.socialPlatform = socialPlatform;
         payload.socialUsername = socialUsername;
@@ -548,6 +641,7 @@ export async function submitPublicFeedback(
           id: ref.id,
           senderName,
           senderEmail: senderEmail || undefined,
+          referralEmail: referralEmail || undefined,
           socialPlatform: socialUsername ? socialPlatform : undefined,
           socialUsername: socialUsername || undefined,
           category: input.category,
@@ -569,6 +663,7 @@ export async function submitPublicFeedback(
     id: generateId('fb'),
     senderName,
     senderEmail: senderEmail || undefined,
+    referralEmail: referralEmail || undefined,
     socialPlatform: socialUsername ? socialPlatform : undefined,
     socialUsername: socialUsername || undefined,
     category: input.category,
@@ -597,6 +692,7 @@ export async function loadAdminFeedbacks(
           id: d.id,
           senderName: String(data.senderName ?? 'Anonim'),
           senderEmail: data.senderEmail ? String(data.senderEmail) : undefined,
+          referralEmail: data.referralEmail ? String(data.referralEmail) : undefined,
           socialPlatform:
             data.socialPlatform === 'instagram' || data.socialPlatform === 'linkedin'
               ? data.socialPlatform
@@ -679,6 +775,7 @@ export async function loadRepliesForEmail(
             id: d.id,
             senderName: String(data.senderName ?? 'Anonim'),
             senderEmail: data.senderEmail ? String(data.senderEmail) : undefined,
+            referralEmail: data.referralEmail ? String(data.referralEmail) : undefined,
             category: (data.category as FeedbackCategory) ?? 'general',
             title: String(data.title ?? ''),
             message: String(data.message ?? ''),

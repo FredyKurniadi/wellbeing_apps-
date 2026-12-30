@@ -15,8 +15,10 @@ import { BottomSheet } from '@shared/ui/BottomSheet';
 import {
   addAllowedUserEmail,
   deleteFeedbackItem,
+  grantOrEnableUserQrAccess,
   hideReplyForUser,
   isFirebaseConfigured,
+  isReferralEmailAuthorized,
   loadAdminFeedbacks,
   loadAllowedUsers,
   loadRepliesForEmail,
@@ -26,6 +28,7 @@ import {
   signOutAccount,
   submitPublicFeedback,
   updateAllowedUserGrants,
+  updateAllowedUserQrAccess,
   updateFeedbackStatus,
   type AllowedUserEmail,
   type AuthUserSession,
@@ -35,6 +38,7 @@ import {
   type FeedbackStatus,
   type SocialPlatform
 } from '@core/authAndFeedbackService';
+import { QuranQrGeneratorCard } from '@core/QuranQrGeneratorCard';
 import { loadLockedBooksFromFirestore } from '@modules/books/lockedBooksService';
 import type { BookItem } from '@modules/books/types';
 
@@ -46,7 +50,8 @@ interface AccountFeedbackModalProps {
 }
 
 const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
-  account_request: 'Request Daftar Akun (Akses Buku)',
+  account_request: '1. Request Akses Buku Terkunci',
+  quran_qr_request: '2. Request Akses Generate QR (Injil vs Al-Quran)',
   donation_confirmation: 'Konfirmasi Donasi (Email Akses Buku)',
   collab_or_project: 'Kolaborasi / Request Buat Aplikasi atau Website',
   feature: 'Usul Fitur',
@@ -58,7 +63,8 @@ const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
 const STATUS_LABELS: Record<FeedbackStatus, string> = {
   new: 'Baru',
   reviewed: 'Ditinjau',
-  done: 'Selesai'
+  done: 'Disetujui / Selesai',
+  rejected: 'Ditolak'
 };
 
 export function AccountFeedbackModal({
@@ -78,6 +84,7 @@ export function AccountFeedbackModal({
   // Public Feedback / Account Request Form
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
+  const [referralEmail, setReferralEmail] = useState('');
   const [socialPlatform, setSocialPlatform] = useState<SocialPlatform>('linkedin');
   const [socialUsername, setSocialUsername] = useState('');
   const [category, setCategory] = useState<FeedbackCategory>('improvement');
@@ -91,6 +98,7 @@ export function AccountFeedbackModal({
   // Admin Whitelist & Reply drafts
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserNote, setNewUserNote] = useState('');
+  const [newUserCanQr, setNewUserCanQr] = useState(false);
   const [newUserGrants, setNewUserGrants] = useState<BookAccessGrant[]>([]);
   const [showNewUserGrants, setShowNewUserGrants] = useState(false);
   const [lockedBooksCatalog, setLockedBooksCatalog] = useState<BookItem[]>([]);
@@ -170,6 +178,8 @@ export function AccountFeedbackModal({
     const res = await submitPublicFeedback({
       senderName,
       senderEmail: submittedEmail || undefined,
+      referralEmail:
+        category === 'quran_qr_request' ? referralEmail.trim() || undefined : undefined,
       socialPlatform: category === 'collab_or_project' ? socialPlatform : undefined,
       socialUsername: category === 'collab_or_project' ? socialUsername : undefined,
       category,
@@ -186,11 +196,12 @@ export function AccountFeedbackModal({
     }
     setSenderName('');
     setSenderEmail('');
+    setReferralEmail('');
     setTitle('');
     setMessage('');
     setToast(
-      category === 'account_request'
-        ? 'Request akun dikirim ke Admin! Cek balasan secara berkala atau lewat email.'
+      category === 'account_request' || category === 'quran_qr_request'
+        ? 'Request dikirim ke Admin! Cek balasan secara berkala atau lewat email.'
         : 'Saran berhasil dikirim ke Admin!'
     );
     if (session?.isAdmin) {
@@ -210,10 +221,17 @@ export function AccountFeedbackModal({
   const handleAddAllowedUser = async (
     emailToAdd: string,
     noteToAdd?: string,
-    grantsToAdd?: BookAccessGrant[]
+    grantsToAdd?: BookAccessGrant[],
+    canQrToAdd?: boolean
   ) => {
     setError(null);
-    const res = await addAllowedUserEmail(emailToAdd, noteToAdd, undefined, grantsToAdd);
+    const res = await addAllowedUserEmail(
+      emailToAdd,
+      noteToAdd,
+      undefined,
+      grantsToAdd,
+      canQrToAdd
+    );
     if (!res.ok) {
       setError(res.error ?? 'Gagal menambah pengguna.');
       return;
@@ -443,12 +461,28 @@ export function AccountFeedbackModal({
                 value={senderEmail}
                 onChange={(e) => setSenderEmail(e.target.value)}
                 placeholder={
-                  category === 'account_request'
-                    ? 'Email Google Anda (wajib untuk didaftarkan Admin)'
-                    : 'Email (opsional — isi jika ingin dibalas Admin)'
+                  category === 'quran_qr_request'
+                    ? 'Email diri sendiri (wajib untuk akses Generate QR)'
+                    : category === 'account_request'
+                      ? 'Email Google Anda (wajib untuk akses buku terkunci)'
+                      : 'Email (opsional — isi jika ingin dibalas Admin)'
                 }
                 className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
+              {category === 'quran_qr_request' && (
+                <div className="space-y-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5 dark:border-indigo-900/50 dark:bg-indigo-950/25">
+                  <p className="text-[11px] leading-relaxed text-indigo-900 dark:text-indigo-200">
+                    Jika Anda direkomendasikan oleh akun yang sudah memiliki akses <strong>Generate QR</strong>, masukkan email referral-nya (opsional). Admin akan mengecek otomatis status referral tersebut.
+                  </p>
+                  <input
+                    type="email"
+                    value={referralEmail}
+                    onChange={(e) => setReferralEmail(e.target.value)}
+                    placeholder="Email referral pemilik akses Generate QR (opsional)"
+                    className="min-h-[36px] w-full rounded-xl border border-indigo-200 bg-white px-3 text-xs dark:border-indigo-800/60 dark:bg-slate-900 dark:text-white"
+                  />
+                </div>
+              )}
               {category === 'collab_or_project' && (
                 <div className="space-y-1.5 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 dark:border-amber-900/50 dark:bg-amber-950/25">
                   <p className="text-[11px] leading-relaxed text-amber-900 dark:text-amber-200">
@@ -495,9 +529,11 @@ export function AccountFeedbackModal({
                 type="submit"
                 className="min-h-[42px] w-full rounded-xl bg-indigo-600 font-bold text-white"
               >
-                {category === 'account_request'
-                  ? 'Kirim Request Akun ke Admin'
-                  : 'Kirim Saran'}
+                {category === 'quran_qr_request'
+                  ? 'Kirim Request Akses Generate QR ke Admin'
+                  : category === 'account_request'
+                    ? 'Kirim Request Akses Buku ke Admin'
+                    : 'Kirim Saran'}
               </button>
             </form>
 
@@ -631,6 +667,10 @@ export function AccountFeedbackModal({
                   </p>
                 )}
 
+                {(session.isAdmin || session.canGenerateQuranQr) && (
+                  <QuranQrGeneratorCard issuerEmail={session.email} />
+                )}
+
                 {session.isAdmin && (
                   <>
                     {/* Kelola Pengguna Khusus (Whitelist Email) */}
@@ -645,10 +685,12 @@ export function AccountFeedbackModal({
                           void handleAddAllowedUser(
                             newUserEmail,
                             newUserNote,
-                            showNewUserGrants ? newUserGrants : undefined
+                            showNewUserGrants ? newUserGrants : undefined,
+                            newUserCanQr
                           ).then(() => {
                             setNewUserEmail('');
                             setNewUserNote('');
+                            setNewUserCanQr(false);
                             setNewUserGrants([]);
                             setShowNewUserGrants(false);
                           });
@@ -677,6 +719,15 @@ export function AccountFeedbackModal({
                             Tambah
                           </button>
                         </div>
+                        <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                          <input
+                            type="checkbox"
+                            checked={newUserCanQr}
+                            onChange={(e) => setNewUserCanQr(e.target.checked)}
+                            className="h-3.5 w-3.5 accent-indigo-600"
+                          />
+                          <span>Beri akses Generate QR/Kode (Injil vs Al-Quran)</span>
+                        </label>
                         <button
                           type="button"
                           onClick={() => setShowNewUserGrants((v) => !v)}
@@ -716,9 +767,37 @@ export function AccountFeedbackModal({
                                     </p>
                                     <p className="truncate text-[10px] text-slate-500">
                                       {grantSummary}
+                                      {u.canGenerateQuranQr ? ' · QR 1 Jam Aktif' : ''}
                                       {u.note ? ` · ${u.note}` : ''}
                                     </p>
                                   </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void updateAllowedUserQrAccess(
+                                        u.id,
+                                        !u.canGenerateQuranQr
+                                      ).then((res) => {
+                                        if (!res.ok) {
+                                          setError(res.error ?? 'Gagal mengubah izin QR.');
+                                          return;
+                                        }
+                                        setToast(
+                                          !u.canGenerateQuranQr
+                                            ? 'Akses Generate QR diaktifkan.'
+                                            : 'Akses Generate QR dinonaktifkan.'
+                                        );
+                                        void refreshAdminData(session);
+                                      })
+                                    }
+                                    className={`rounded-lg px-2 py-1 text-[10px] font-bold ${
+                                      u.canGenerateQuranQr
+                                        ? 'bg-emerald-600 text-white'
+                                        : 'border border-slate-300 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                                    }`}
+                                  >
+                                    {u.canGenerateQuranQr ? 'QR: Aktif' : 'QR: Nonaktif'}
+                                  </button>
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -840,6 +919,76 @@ export function AccountFeedbackModal({
                                 </a>
                               </div>
                             )}
+                            {fb.category === 'quran_qr_request' && (() => {
+                              const refCheck = isReferralEmailAuthorized(
+                                fb.referralEmail,
+                                allowedUsers
+                              );
+                              return (
+                                <div className="space-y-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 p-2 dark:border-indigo-900/50 dark:bg-indigo-950/30">
+                                  <div className="text-[10px]">
+                                    {!refCheck.hasReferral ? (
+                                      <span className="font-semibold text-slate-600 dark:text-slate-300">
+                                        ℹ️ Tanpa email referral
+                                      </span>
+                                    ) : refCheck.valid ? (
+                                      <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                                        ✅ Referral Valid: {refCheck.normalizedEmail} sudah memiliki akses Generate QR
+                                      </span>
+                                    ) : (
+                                      <span className="font-bold text-rose-700 dark:text-rose-300">
+                                        ❌ Referral Tidak Valid: {refCheck.normalizedEmail} belum memiliki akses Generate QR
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void (async () => {
+                                          if (!fb.senderEmail) return;
+                                          const res = await grantOrEnableUserQrAccess(
+                                            fb.senderEmail,
+                                            fb.senderName
+                                          );
+                                          if (!res.ok) {
+                                            setError(res.error ?? 'Gagal menyetujui akses QR.');
+                                            return;
+                                          }
+                                          await replyToFeedback(
+                                            fb.id,
+                                            'Disetujui Admin: Akun Anda kini memiliki akses Generate QR/Kode 1 jam untuk Perbandingan Injil & Al-Quran. Silakan login Google di menu Akun & Request.'
+                                          );
+                                          await updateFeedbackStatus(fb.id, 'done');
+                                          setToast('Request QR disetujui (Accept).');
+                                          await refreshAdminData(session);
+                                        })()
+                                      }
+                                      className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white"
+                                    >
+                                      Accept (Beri Akses QR)
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        void (async () => {
+                                          await replyToFeedback(
+                                            fb.id,
+                                            'Ditolak Admin: Permohonan akses Generate QR/Kode belum dapat disetujui saat ini.'
+                                          );
+                                          await updateFeedbackStatus(fb.id, 'rejected');
+                                          setToast('Request QR ditolak (Reject).');
+                                          await refreshAdminData(session);
+                                        })()
+                                      }
+                                      className="rounded-lg bg-rose-600 px-2.5 py-1 text-[10px] font-bold text-white"
+                                    >
+                                      Reject
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })()}
                             {fb.senderEmail && (
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-[10px] font-semibold text-slate-500">
@@ -935,7 +1084,8 @@ export function AccountFeedbackModal({
                                 >
                                   <option value="new">Baru</option>
                                   <option value="reviewed">Ditinjau</option>
-                                  <option value="done">Selesai</option>
+                                  <option value="done">Disetujui / Selesai</option>
+                                  <option value="rejected">Ditolak</option>
                                 </select>
                                 <button
                                   type="button"

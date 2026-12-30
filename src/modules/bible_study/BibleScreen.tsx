@@ -28,6 +28,17 @@ import {
   Trash2,
   X
 } from 'lucide-react';
+import {
+  isFirebaseConfigured,
+  subscribeFirebaseAuth,
+  type AuthUserSession
+} from '@core/authAndFeedbackService';
+import {
+  canReadQuranComparison,
+  formatRemainingCountdown,
+  getActiveRecipientQuranPass
+} from '@core/quranQrAccessService';
+import { QuranComparisonLockCard } from '@core/QuranComparisonLockCard';
 import { addCategory, type Category } from '@shared/categories/categoryService';
 import { callGeminiStateless } from '@shared/ai/geminiClient';
 import { GeminiActionButton } from '@shared/ui/GeminiActionButton';
@@ -198,6 +209,21 @@ export function BibleScreen() {
   // Edit entry + Point Info toggle
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [pointInfoOpen, setPointInfoOpen] = useState(false);
+  const [authSession, setAuthSession] = useState<AuthUserSession | null>(null);
+  const [qrNowMs, setQrNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!isFirebaseConfigured()) return;
+    return subscribeFirebaseAuth((s) => setAuthSession(s));
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setQrNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const hasQuranQrAccess = canReadQuranComparison(authSession, qrNowMs);
+  const activeQuranGrant = getActiveRecipientQuranPass(qrNowMs);
 
   const handleLoadSabdaPassage = async (
     targetBookId: string = readerBookId,
@@ -2090,6 +2116,24 @@ export function BibleScreen() {
                   </span>
                 </div>
 
+                {evidenceTopic === 'comparison' &&
+                  activeQuranGrant &&
+                  !authSession?.isAdmin &&
+                  !authSession?.canGenerateQuranQr && (
+                    <div className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11px] font-bold text-indigo-900 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-200">
+                      <span>Akses QR 1 Jam Aktif</span>
+                      <span className="font-mono">
+                        ⏱ {formatRemainingCountdown(activeQuranGrant.expiresAtMs, qrNowMs)}
+                      </span>
+                    </div>
+                  )}
+
+                {evidenceTopic === 'comparison' && !hasQuranQrAccess ? (
+                  <QuranComparisonLockCard
+                    onUnlocked={() => setQrNowMs(Date.now())}
+                  />
+                ) : (
+                  <>
                 {/* Pemberitahuan Konten Sensitif & Hak Pembaca (Opt-In) */}
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
                   {SENSITIVE_CONTENT_NOTICE}
@@ -2170,6 +2214,8 @@ export function BibleScreen() {
                     </button>
                   )}
                 </div>
+                  </>
+                )}
               </div>
             );
           })()}

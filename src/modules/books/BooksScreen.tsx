@@ -21,6 +21,12 @@ import {
   type AllowedUserEmail,
   type AuthUserSession
 } from '@core/authAndFeedbackService';
+import {
+  canReadQuranComparison,
+  formatRemainingCountdown,
+  getActiveRecipientQuranPass
+} from '@core/quranQrAccessService';
+import { QuranComparisonLockCard } from '@core/QuranComparisonLockCard';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ChristianReadingDisclaimer } from '@shared/ui/ChristianReadingDisclaimer';
 import { EmptyState } from '@shared/ui/EmptyState';
@@ -69,6 +75,7 @@ export function BooksScreen() {
   const [bookNewCat, setBookNewCat] = useState('');
   const [bookRawPages, setBookRawPages] = useState('');
   const [authSession, setAuthSession] = useState<AuthUserSession | null>(null);
+  const [qrNowMs, setQrNowMs] = useState(() => Date.now());
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -95,6 +102,14 @@ export function BooksScreen() {
     if (!isFirebaseConfigured()) return;
     return subscribeFirebaseAuth((s) => setAuthSession(s));
   }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setQrNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const hasQuranQrAccess = canReadQuranComparison(authSession, qrNowMs);
+  const activeQuranGrant = getActiveRecipientQuranPass(qrNowMs);
 
   const canOpenLockedBooks = Boolean(
     authSession && (authSession.isAdmin || authSession.isWhitelisted)
@@ -372,6 +387,29 @@ export function BooksScreen() {
             )}
           </div>
 
+          {activeBook.id === 'book_perbandingan_injil_alquran' &&
+            activeQuranGrant &&
+            !authSession?.isAdmin &&
+            !authSession?.canGenerateQuranQr && (
+              <div className="mt-3 flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-[11px] font-bold text-indigo-900 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-200">
+                <span>Akses QR 1 Jam Aktif</span>
+                <span className="font-mono">
+                  ⏱ {formatRemainingCountdown(activeQuranGrant.expiresAtMs, qrNowMs)}
+                </span>
+              </div>
+            )}
+
+          {activeBook.id === 'book_perbandingan_injil_alquran' && !hasQuranQrAccess ? (
+            <div className="py-4">
+              <QuranComparisonLockCard
+                onUnlocked={() => {
+                  setQrNowMs(Date.now());
+                  setToast('Akses 1 jam berhasil dibuka!');
+                }}
+              />
+            </div>
+          ) : (
+            <>
           {activeBook.tags?.includes('grii') && (
             <div className="mt-3">
               <ChristianReadingDisclaimer
@@ -456,6 +494,8 @@ export function BooksScreen() {
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -668,6 +708,12 @@ export function BooksScreen() {
                   <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
                     {getCategoryName(book.categoryId)}
                   </span>
+                  {book.id === 'book_perbandingan_injil_alquran' && !hasQuranQrAccess && (
+                    <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                      <Lock className="h-2.5 w-2.5" />
+                      <span>Perlu QR / Kode 1 Jam</span>
+                    </span>
+                  )}
                   {book.isLocked && (
                     <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                       <Lock className="h-2.5 w-2.5" />

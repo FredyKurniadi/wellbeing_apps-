@@ -4,9 +4,11 @@ import {
   addAllowedUserEmail,
   computeSha256Hex,
   deleteFeedbackItem,
+  grantOrEnableUserQrAccess,
   hideReplyForUser,
   isAdminEmail,
   isEmailWhitelisted,
+  isReferralEmailAuthorized,
   loadAdminFeedbacks,
   loadAllowedUsers,
   loadRepliesForEmail,
@@ -134,5 +136,39 @@ describe('authAndFeedbackService', () => {
     expect(validCollab.ok).toBe(true);
     expect(validCollab.item?.socialPlatform).toBe('instagram');
     expect(validCollab.item?.socialUsername).toBe('raka.dev');
+  });
+
+  it('mendukung request akses Generate QR dengan email diri sendiri + email referral opsional dan verifikasi referral otomatis', async () => {
+    const storage = new MemoryStorageAdapter();
+
+    const missingSelfEmail = await submitPublicFeedback(
+      {
+        category: 'quran_qr_request',
+        title: 'Minta Akses QR',
+        message: 'Saya mau bagikan QR perbandingan Injil & Al-Quran.'
+      },
+      storage
+    );
+    expect(missingSelfEmail.ok).toBe(false);
+
+    await grantOrEnableUserQrAccess('pemilik.qr@example.com', 'Pemilik QR', storage);
+    const allowed = await loadAllowedUsers(storage);
+
+    expect(isReferralEmailAuthorized('pemilik.qr@example.com', allowed).valid).toBe(true);
+    expect(isReferralEmailAuthorized('orang.lain@example.com', allowed).valid).toBe(false);
+
+    const reqWithRef = await submitPublicFeedback(
+      {
+        senderName: 'Andi',
+        senderEmail: 'andi@example.com',
+        referralEmail: 'pemilik.qr@example.com',
+        category: 'quran_qr_request',
+        title: 'Request QR',
+        message: 'Direferensikan oleh pemilik QR.'
+      },
+      storage
+    );
+    expect(reqWithRef.ok).toBe(true);
+    expect(reqWithRef.item?.referralEmail).toBe('pemilik.qr@example.com');
   });
 });

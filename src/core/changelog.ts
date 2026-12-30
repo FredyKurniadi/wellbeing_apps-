@@ -5,16 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.26';
+export const APP_VERSION = '1.10.27';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.26',
+    version: '1.10.27',
     date: '2026-12-30',
-    title: 'Update Otomatis per Jam & Penyempurnaan Versi',
+    title: 'Request 2 Tipe & Akses QR 1 Jam (Injil vs Al-Quran)',
     changes: [
-      'Aplikasi otomatis membuka tautan pembaruan setiap 1 jam agar pengguna tidak ketinggalan versi terbaru, sambil tetap mempertahankan tombol update manual.',
-      'Menyajikan buku non-Penginjilan & Iman secara online-only agar penyimpanan perangkat tetap ringan.'
+      'Menambahkan 2 tipe request akses: Request Buku Terkunci dan Request Akses Generate QR/Kode Perbandingan Injil & Al-Quran (dengan email diri sendiri + email referral opsional).',
+      'Akun pemegang akses Generate QR dapat membagikan QR atau kode yang berlaku 1 jam dan otomatis diperbarui acak setiap jam; akses pembaca otomatis terkunci kembali saat waktu habis.',
+      'Menambahkan verifikasi referral otomatis serta tombol Accept/Reject di panel Admin.'
     ]
   }
 ];
