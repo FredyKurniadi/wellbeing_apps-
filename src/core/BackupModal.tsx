@@ -151,7 +151,7 @@ export function BackupModal({
           </p>
           {!driveConfigured ? (
             <p className="rounded-xl bg-amber-50 p-2 text-[10px] font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-              Menunggu konfigurasi `VITE_GOOGLE_DRIVE_CLIENT_ID` di Vercel untuk mengaktifkan login Drive SSO.
+              Sinkronisasi Google Drive otomatis sedang dalam penyiapan. Gunakan tombol Export / Import JSON di bawah untuk sementara.
             </p>
           ) : (
             <div className="space-y-2">
