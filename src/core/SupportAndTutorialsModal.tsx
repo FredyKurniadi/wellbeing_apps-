@@ -35,7 +35,8 @@ export function SupportAndTutorialsModal({
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const donationUrl =
-    (import.meta.env.VITE_DONATION_URL as string | undefined)?.trim() || '';
+    (import.meta.env.VITE_DONATION_URL as string | undefined)?.trim() ||
+    'https://trakteer.id/wellbeinghub';
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);

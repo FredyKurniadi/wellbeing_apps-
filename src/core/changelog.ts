@@ -5,16 +5,15 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.28';
+export const APP_VERSION = '1.10.29';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.28',
+    version: '1.10.29',
     date: '2026-12-30',
-    title: 'Penyempurnaan Privasi & Balasan In-App',
+    title: 'Aktivasi Tautan Dukungan Trakteer',
     changes: [
-      'Menyederhanakan balasan saran/request Admin menjadi khusus Balasan In-App agar lebih privat dan rapi.',
-      'Menyempurnakan perlindungan privasi pada penerbitan QR akses 1 jam serta contoh teks formulir.'
+      'Mengaktifkan tautan resmi dukungan sukarela via Trakteer di menu Video & Donasi untuk seluruh platform (Web PWA & Android).'
     ]
   }
 ];
