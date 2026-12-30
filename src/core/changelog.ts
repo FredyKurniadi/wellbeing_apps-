@@ -5,16 +5,15 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.38';
+export const APP_VERSION = '1.10.39';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.38',
+    version: '1.10.39',
     date: '2026-12-30',
-    title: 'Sinkronisasi 2 Arah Google Drive Lebih Andal',
+    title: 'Percepatan Auto-Sync di HP (1,5 Detik & Flush Saat Keluar)',
     changes: [
-      'Menambahkan sinkronisasi otomatis berkala setiap 30 detik, mencegah konflik palsu setelah menarik data dari Drive, serta menampilkan pengingat 1-ketuk jika sesi Drive perlu diperbarui atau ada perbedaan data antar-perangkat.',
-      'Menambahkan tombol Kirim Perangkat Ini ke Drive dan Ambil Drive ke Perangkat Ini di menu Backup.'
+      'Mempercepat sinkronisasi otomatis Google Drive di HP menjadi 1,5 detik setelah perubahan data dan langsung mengirim data saat berpindah aplikasi agar perubahan di HP tidak tertahan.'
     ]
   }
 ];

@@ -209,10 +209,37 @@ export function AppShell() {
     };
   }, [tutorialActive, driveAccessToken]);
 
-  // Catat perubahan data lokal & auto-sync ke Google Drive pribadi (jika SSO Drive aktif)
+  // Catat perubahan data lokal & auto-sync cepat (1.5 detik + flush saat pindah app di HP)
   useEffect(() => {
     if (tutorialActive) return;
     let debounceTimer: number | null = null;
+    let hasPendingUpload = false;
+
+    const flushUpload = () => {
+      if (!hasPendingUpload) return;
+      const meta = loadDriveSyncMeta();
+      const token = driveAccessToken ?? loadCachedDriveToken();
+      if (!meta.autoSyncEnabled || !token) return;
+      hasPendingUpload = false;
+      void syncWithGoogleDrive({ accessToken: token }).then((res) => {
+        if (!res.ok && res.error?.includes('401')) {
+          clearCachedDriveToken();
+          setDriveAccessToken(null);
+          setDriveSyncNotice('needs_reauth');
+          return;
+        }
+        if (res.action === 'conflict') {
+          setDriveSyncNotice('conflict');
+          return;
+        }
+        if (res.ok) {
+          setDriveSyncNotice(null);
+          if (res.action === 'pull_remote') {
+            setRefreshTick((t) => t + 1);
+          }
+        }
+      });
+    };
 
     const handleLocalChange = () => {
       const meta = loadDriveSyncMeta();
@@ -222,20 +249,39 @@ export function AppShell() {
       };
       saveDriveSyncMeta(nextMeta);
 
-      if (!meta.autoSyncEnabled || !driveAccessToken) return;
+      const token = driveAccessToken ?? loadCachedDriveToken();
+      if (!meta.autoSyncEnabled || !token) {
+        if (meta.autoSyncEnabled && !token) {
+          setDriveSyncNotice('needs_reauth');
+        }
+        return;
+      }
+      hasPendingUpload = true;
       if (debounceTimer) window.clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(() => {
-        void syncWithGoogleDrive({ accessToken: driveAccessToken }).then((res) => {
-          if (res.ok && res.action === 'pull_remote') {
-            setRefreshTick((t) => t + 1);
-          }
-        });
-      }, 6000);
+      debounceTimer = window.setTimeout(flushUpload, 1500);
+    };
+
+    const handlePageHide = () => {
+      if (debounceTimer) {
+        window.clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      flushUpload();
+    };
+
+    const handleVisHide = () => {
+      if (document.visibilityState === 'hidden') {
+        handlePageHide();
+      }
     };
 
     window.addEventListener('wellbeing-local-data-changed', handleLocalChange);
+    window.addEventListener('pagehide', handlePageHide);
+    document.addEventListener('visibilitychange', handleVisHide);
     return () => {
       window.removeEventListener('wellbeing-local-data-changed', handleLocalChange);
+      window.removeEventListener('pagehide', handlePageHide);
+      document.removeEventListener('visibilitychange', handleVisHide);
       if (debounceTimer) window.clearTimeout(debounceTimer);
     };
   }, [tutorialActive, driveAccessToken]);

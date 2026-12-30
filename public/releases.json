@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.10.38",
+  "latestVersion": "1.10.39",
   "releases": [
     {
-      "id": "rel_1_10_38",
-      "version": "1.10.38",
+      "id": "rel_1_10_39",
+      "version": "1.10.39",
       "date": "2026-12-30",
-      "title": "Sinkronisasi 2 Arah Google Drive Lebih Andal",
-      "summary": "Sinkronisasi Google Drive kini berjalan otomatis setiap 30 detik, anti konflik palsu, dan menyediakan tombol Kirim/Ambil langsung di menu Backup.",
+      "title": "Percepatan Auto-Sync di HP (1,5 Detik & Flush Saat Keluar)",
+      "summary": "Sinkronisasi otomatis Google Drive di HP kini berjalan lebih cepat (1,5 detik) dan langsung dikirim saat berpindah aplikasi.",
       "type": "app_update"
     }
   ]
