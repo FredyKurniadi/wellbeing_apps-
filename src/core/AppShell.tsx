@@ -73,7 +73,9 @@ import {
   type RoutineStepDef
 } from '@shared/routine/dailyRoutineService';
 import {
+  isGoogleDriveSyncConfigured,
   loadDriveSyncMeta,
+  requestGoogleDriveAccessToken,
   saveDriveSyncMeta,
   syncWithGoogleDrive
 } from '@shared/storage/googleDriveSyncService';
@@ -142,6 +144,39 @@ export function AppShell() {
   useEffect(() => {
     void handleCheckRemoteUpdates();
   }, []);
+
+  // Auto-reconnect & sinkronisasi otomatis saat aplikasi dibuka / kembali aktif (jika user pernah mengaktifkan Drive SSO)
+  useEffect(() => {
+    if (tutorialActive || !isGoogleDriveSyncConfigured()) return;
+
+    const runAutoSyncCycle = async () => {
+      const meta = loadDriveSyncMeta();
+      if (!meta.autoSyncEnabled) return;
+
+      let token = driveAccessToken;
+      if (!token) {
+        const silent = await requestGoogleDriveAccessToken('');
+        if (!silent.ok || !silent.accessToken) return;
+        token = silent.accessToken;
+        setDriveAccessToken(token);
+      }
+
+      const res = await syncWithGoogleDrive({ accessToken: token });
+      if (res.ok && res.action === 'pull_remote') {
+        setRefreshTick((t) => t + 1);
+      }
+    };
+
+    void runAutoSyncCycle();
+
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        void runAutoSyncCycle();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [tutorialActive, driveAccessToken]);
 
   // Catat perubahan data lokal & auto-sync ke Google Drive pribadi (jika SSO Drive aktif)
   useEffect(() => {
