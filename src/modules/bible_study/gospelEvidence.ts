@@ -310,3 +310,74 @@ export const CHURCH_DOCTRINES_SECTIONS: EvidenceSection[] = [
     ]
   }
 ];
+
+export const CANONIZATION_TITLE =
+  'Kanonisasi, Batasan Pembuktian, & Nilai Keyakinan';
+
+export const CANONIZATION_INTRO =
+  'Bagian ini ditulis secara jujur mengenai batasan penulis aplikasi: penulis belum meneliti sejarah kanonisasi dan variasi versi Alkitab secara mendalam untuk bisa mengklaim kepastian penuh, sehingga fokus pembuktian di aplikasi ini dibatasi pada inti Injil tentang Yesus di Perjanjian Baru.';
+
+export const CANONIZATION_SUMMARY: string[] = [
+  'Pembuktian di aplikasi ini berfokus pada Injil tentang Yesus (terutama kebangkitan-Nya di 1 Kor. 15 & Injil Sinoptik/Yohanes), belum mencakup pembuktian seluruh isi Alkitab maupun kanonisasi.',
+  'Hal yang belum terbukti tidak boleh langsung divonis benar atau salah secara mutlak (100% / 0%); manusia bergerak di antara tingkat keyakinan dengan mengumpulkan bukti.',
+  'Dalam kehidupan sehari-hari pun (seperti naik ojek atau makan di restoran), manusia sering mempercayai sesuatu tanpa bukti mutlak 100%.',
+  'Kisah Tomas (Yoh. 20:24–29) menunjukkan Tuhan memberi bukti kepada saksi mata, namun juga menghargai iman yang percaya; ayat "menguji" (1 Tes. 5:21; 1 Yoh. 4:1) konteks aslinya adalah menguji ajaran/nabi palsu.'
+];
+
+export const CANONIZATION_SECTIONS: EvidenceSection[] = [
+  {
+    heading: '1. Kejujuran Penulis: Mengapa Kanonisasi Tidak Dibahas Mendalam?',
+    body:
+      '• Pembuat aplikasi belum memiliki pemahaman yang cukup mendalam untuk memberikan informasi yang pasti kredibel mengenai sejarah kanonisasi Alkitab.\n' +
+      '• Bagian ini sengaja ditulis agar pembaca sadar bahwa bukti-bukti yang dipaparkan pada bagian sebelumnya **hanya berfokus pada Injil tentang Yesus Kristus**, terutama kitab-kitab Perjanjian Baru yang ditinjau di Bagian 1 & 2 (seperti 1 Korintus 15, Matius, Markus, Lukas, dan Yohanes)—dan **belum** membuktikan seluruh isi Alkitab dari Kejadian sampai Wahyu.\n' +
+      '• Alkitab sendiri memiliki beberapa variasi kanon dan versi di kalangan gereja (misalnya kanon Protestan 66 kitab vs. Katolik 73 kitab yang memuat Deuterokanonika, serta tradisi Ortodoks). Karena penulis belum meneliti sejauh itu, penulis tidak berani mengklaim mana versi kanon atau ajaran yang paling benar.',
+    references: [
+      'Cakupan tinjauan di aplikasi ini: 1 Korintus 15; Matius; Markus; Lukas; Yohanes (Perjanjian Baru)',
+      'Catatan variasi kanon: Kanon Ibrani/Protestan (66 kitab) vs. Kanon Katolik/Deuterokanonika (73 kitab)'
+    ]
+  },
+  {
+    heading: '2. Kebangkitan sebagai Poros, Keterbatasan Bukti, & Konteks "Menguji"',
+    body:
+      '• **Poros Kebangkitan (1 Korintus 15:14, 17):** Rasul Paulus menulis bahwa jika Kristus tidak dibangkitkan, maka sia-sialah pemberitaan dan iman Kristen. Menurut pandangan pembuat aplikasi, bukti sejarah mengenai kematian dan kebangkitan Yesus inilah bagian yang paling bisa diuji secara historis.\n' +
+      '• **Keterbuktian Bagian Lain Lebih Sulit:** Untuk kitab atau peristiwa lain di Alkitab, berdasarkan syarat dan metrik pembuktian sejarah yang sama, keterbuktiannya jauh lebih sulit diuji secara langsung.\n' +
+      '• **Tidak Terbukti ≠ Salah:** Jika suatu hal belum dapat dibuktikan, kita tidak bisa langsung memvonisnya benar atau salah—statusnya adalah *belum terbukti*.\n' +
+      '• **Batasan yang Memang Ada:** Terkadang ada hal-hal yang memang tidak dapat dibuktikan secara empiris, atau mungkin Tuhan memang memberi batasan tersebut sehingga sebagian perkara berlandaskan pada keyakinan dan kepercayaan tanpa bukti indrawi langsung.\n' +
+      '• **Konteks Asli Ayat tentang "Menguji":** Sepintas sikap percaya tanpa bukti langsung tampak bertentangan dengan perintah untuk "menguji" (1 Tesalonika 5:21; 1 Yohanes 4:1; Kisah Para Rasul 17:11). Namun konteks aslinya adalah **menguji pengajaran rohani, nubuat, dan klaim para nabi/pengajar** agar jemaat tidak tertipu ajaran palsu dengan mencocokkannya pada Injil dan Kitab Suci—bukan menuntut pembuktian laboratorium atas segala perkara iman.',
+    references: [
+      'Alkitab: 1 Korintus 15:14, 17',
+      'Konteks menguji pengajaran: 1 Tesalonika 5:20–21; 1 Yohanes 4:1–3; Kisah Para Rasul 17:11'
+    ]
+  },
+  {
+    heading: '3. Tomas, Keyakinan Tanpa Bukti Utuh, & Contoh Sehari-hari',
+    body:
+      '• **Perikop Tomas (Yohanes 20:24–29):** Rasul Tomas awalnya menolak percaya sebelum melihat bekas paku dan mencucukkan jarinya ke bekas paku serta mencucukkan tangannya ke lambung Yesus (Yoh. 20:25). Yesus tetap menunjukkan luka-Nya kepada Tomas lalu berkata: *"Jangan engkau tidak percaya lagi, melainkan percayalah"* (Yoh. 20:27), kemudian berfirman: ***"Karena engkau telah melihat Aku, maka engkau percaya. Berbahagialah mereka yang tidak melihat, namun percaya."*** (Yoh. 20:29).\n' +
+      '• **Manusia Sering Mempercayai Hal Tanpa Bukti 100%:** Dalam hidup sehari-hari pun manusia sering mempercayai hal yang belum terbukti utuh menurut penilaian subjektifnya:\n' +
+      '  - Saat Anda memesan dan naik ojek online (Gojek/Grab), seberapa yakin Anda pasti sampai dengan selamat? Tidak ada bukti 100% bahwa perjalanan itu bebas kecelakaan.\n' +
+      '  - Saat Anda memilih restoran untuk makan bersama keluarga dan anak, seberapa yakin Anda makanannya bersih dan tidak beracun? Anda tidak menguji dapurnya di laboratorium terlebih dahulu.\n' +
+      '• Jika kita jujur pada diri sendiri, hampir semua keputusan kepercayaan kita sehari-hari diambil tanpa keyakinan 100% maupun bukti yang utuh.',
+    references: [
+      'Alkitab: Yohanes 20:24–29 (Tomas dan kebahagiaan orang yang percaya)'
+    ]
+  },
+  {
+    heading: '4. Nilai Kebenaran, Dua Klaim yang Bertentangan, & Sikap Peneliti yang Tekun',
+    body:
+      '• **Kemungkinan Nilai Kebenaran Dua Klaim yang Bersaing:** Ketika ada dua pernyataan/ajaran berbeda (Pernyataan 1 dan Pernyataan 2), kemungkinan dasarnya adalah:\n' +
+      '  1. Pernyataan 1 benar, Pernyataan 2 salah.\n' +
+      '  2. Pernyataan 1 salah, Pernyataan 2 benar.\n' +
+      '  3. Keduanya salah (misalnya ternyata ada penjelasan ketiga yang benar).\n' +
+      '  *(Catatan logika: jika dua pernyataan saling **kontradiksi mutlak** seperti "X terjadi" vs. "X tidak terjadi", hukum non-kontradiksi tidak memungkinkan "keduanya benar" sekaligus. Namun jika keduanya merupakan klaim ajaran kompleks yang berbeda, bisa saja masing-masing mengandung sebagian unsur benar dan sebagian unsur keliru.)*\n' +
+      '• **Tidak Memvonis 0% atau 100% Sebelum Terbukti:** Jika suatu hal belum terbukti, nilai kebenarannya tidak bisa divonis begitu saja hingga merasa yakin 100%. Yang mampu kita lakukan adalah **menaikkan atau menurunkan tingkat keyakinan** secara bertahap (tanpa menyentuh 0% atau 100% mutlak) seiring masuknya bukti/informasi baru—yang kredibilitas informasi baru itu pun tetap perlu diuji.\n' +
+      '• **Pesan Penutup Penulis untuk Pencari Kebenaran:**\n' +
+      '  - Jika ingin mendalami kanonisasi, carilah informasi lebih dalam dari sumber-sumber akademis/sejarah yang kredibel.\n' +
+      '  - Berhentilah sekadar berandai-andai atau menyusun asumsi logika di kepala seolah-olah sedang mencari kebenaran, padahal tidak benar-benar tekun meneliti.\n' +
+      '  - **Jangan pernah menilai atau menghakimi ajaran tertentu sebelum mempelajari ajarannya** secara langsung.\n' +
+      '  - Seluruh tulisan di aplikasi ini berupaya keras **menghindari memvonis** mana yang mutlak benar atau salah (jika sampai ditemukan bagian yang terkesan memvonis, itu adalah ketidaktelitian penulis); penulis hanya menyajikan sejumlah bukti agar pembaca menguji kredibilitasnya sendiri.',
+    references: [
+      'Prinsip Logika Klasik (Law of Non-Contradiction) & Penalaran Probabilistik/Bayesian bertahap',
+      'Alkitab: Amsal 18:13 ("Jikalau seseorang memberi jawab sebelum mendengar, itulah kebodohan dan kecelaannya")'
+    ]
+  }
+];

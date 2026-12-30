@@ -3,6 +3,7 @@ import { CATEGORY_NOT_EMPTY_ERROR } from '@shared/categories/categoryService';
 import {
   addBook,
   addBooksCategory,
+  BUILTIN_CANONIZATION_BOOK,
   BUILTIN_CHURCH_DOCTRINES_BOOK,
   BUILTIN_EVANGELISM_BOOK,
   BUILTIN_GOSPEL_EVIDENCE_BOOK,
@@ -73,6 +74,12 @@ describe('booksService', () => {
     expect(startTargetBook?.title).toContain('From Start to Target');
     expect(startTargetBook?.pages).toHaveLength(8);
     expect(startTargetBook?.tags).toContain('eksplorasi');
+
+    const canonBook = state.items.find(
+      (b) => b.id === BUILTIN_CANONIZATION_BOOK.id
+    );
+    expect(canonBook?.title).toContain('Kanonisasi');
+    expect(canonBook?.pages).toHaveLength(6);
   });
 
   it('menambah kategori & buku baru serta melindungi kategori yang masih berisi buku', () => {

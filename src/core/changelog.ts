@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.20';
+export const APP_VERSION = '1.10.21';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.21',
+    date: '2026-12-30',
+    title: 'Bagian ke-4 Argumen & Bukti: Kanonisasi, Batasan Pembuktian, & Nilai Keyakinan',
+    changes: [
+      'Menambahkan sub-tab ke-4 "4. Kanonisasi" di tab Argumen & Bukti (Baca Alkitab) dan sebagai buku di Perpustakaan Buku + books-feed.json.',
+      'Membahas keterbatasan ruang lingkup bukti (hanya Injil tentang Yesus di Perjanjian Baru), kebangkitan (1 Kor. 15:14, 17), konteks asli ayat menguji (1 Tes. 5:21; 1 Yoh. 4:1), perikop Tomas (Yoh. 20:24–29), analogi kepercayaan sehari-hari, serta nilai kebenaran dua klaim.'
+    ]
+  },
   {
     version: '1.10.20',
     date: '2026-12-30',

@@ -6,6 +6,9 @@ import {
 } from '@shared/categories/categoryService';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
 import {
+  CANONIZATION_INTRO,
+  CANONIZATION_SECTIONS,
+  CANONIZATION_TITLE,
   CHURCH_DOCTRINES_INTRO,
   CHURCH_DOCTRINES_SECTIONS,
   CHURCH_DOCTRINES_TITLE,
@@ -377,6 +380,46 @@ export const BUILTIN_CHURCH_DOCTRINES_BOOK: BookItem = {
   ]
 };
 
+export const BUILTIN_CANONIZATION_BOOK: BookItem = {
+  id: 'book_kanonisasi_dan_batasan_bukti',
+  title: CANONIZATION_TITLE,
+  categoryId: 'bkat_penginjilan',
+  author: 'Catatan Keterbatasan Penulis · Kajian Epistemologi & Iman',
+  tags: [
+    'kanonisasi',
+    'alkitab',
+    'tomas',
+    'keyakinan',
+    'bukti',
+    'logika',
+    'apologetika'
+  ],
+  isBuiltIn: true,
+  createdAt: '2026-12-30T00:00:00.000Z',
+  updatedAt: '2026-12-30T00:00:00.000Z',
+  pages: [
+    {
+      pageNumber: 1,
+      header: 'BATASAN PEMBUKTIAN & KEJUJURAN PENULIS',
+      title: CANONIZATION_TITLE,
+      content: CANONIZATION_INTRO
+    },
+    {
+      pageNumber: 2,
+      title: CHURCH_TEACHING_CONTRAST.heading,
+      content: CHURCH_TEACHING_CONTRAST.body
+    },
+    ...CANONIZATION_SECTIONS.map((sec, idx) => ({
+      pageNumber: idx + 3,
+      title: sec.heading,
+      content: sec.body,
+      footer: sec.references?.length
+        ? `Sumber: ${sec.references.join(' | ')}`
+        : undefined
+    }))
+  ]
+};
+
 export { BUILTIN_START_TO_TARGET_BOOK };
 export function createInitialBooksState(): BooksState {
   return {
@@ -388,6 +431,7 @@ export function createInitialBooksState(): BooksState {
       BUILTIN_GOSPEL_EVIDENCE_BOOK,
       BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
       BUILTIN_CHURCH_DOCTRINES_BOOK,
+      BUILTIN_CANONIZATION_BOOK,
       BUILTIN_START_TO_TARGET_BOOK
     ]
   };
@@ -406,6 +450,7 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
     BUILTIN_GOSPEL_EVIDENCE_BOOK,
     BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
     BUILTIN_CHURCH_DOCTRINES_BOOK,
+    BUILTIN_CANONIZATION_BOOK,
     BUILTIN_START_TO_TARGET_BOOK
   ];
   const builtinIds = new Set(builtins.map((b) => b.id));

@@ -61,6 +61,10 @@ import {
   type ReadingGoal
 } from './bibleGuide';
 import {
+  CANONIZATION_INTRO,
+  CANONIZATION_SECTIONS,
+  CANONIZATION_SUMMARY,
+  CANONIZATION_TITLE,
   CHURCH_DOCTRINES_INTRO,
   CHURCH_DOCTRINES_SECTIONS,
   CHURCH_DOCTRINES_SUMMARY,
@@ -281,9 +285,9 @@ export function BibleScreen() {
   // Deterministic Guide State
   const [experience, setExperience] = useState<ReaderExperience>('new');
   const [goal, setGoal] = useState<ReadingGoal>('know_jesus');
-  const [evidenceTopic, setEvidenceTopic] = useState<'gospel' | 'comparison' | 'doctrine'>(
-    'gospel'
-  );
+  const [evidenceTopic, setEvidenceTopic] = useState<
+    'gospel' | 'comparison' | 'doctrine' | 'canon'
+  >('gospel');
 
   // Info Gereja (Direktori Kurasi + Filter Kota) state
   const [churchSearch, setChurchSearch] = useState('');
@@ -1989,7 +1993,7 @@ export function BibleScreen() {
       {/* TAB: ARGUMEN & BUKTI KEBENARAN ALKITAB */}
       {activeTab === 'evidence' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1 sm:grid-cols-4 dark:bg-slate-800">
             <button
               type="button"
               onClick={() => setEvidenceTopic('gospel')}
@@ -2023,6 +2027,17 @@ export function BibleScreen() {
             >
               3. Aliran Doktrin
             </button>
+            <button
+              type="button"
+              onClick={() => setEvidenceTopic('canon')}
+              className={`min-h-[38px] rounded-xl px-1.5 text-[10px] font-bold transition-colors ${
+                evidenceTopic === 'canon'
+                  ? 'bg-white text-amber-800 shadow-2xs dark:bg-slate-900 dark:text-amber-300'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              4. Kanonisasi
+            </button>
           </div>
 
           {(() => {
@@ -2031,25 +2046,33 @@ export function BibleScreen() {
                 ? QURAN_GOSPEL_COMPARISON_TITLE
                 : evidenceTopic === 'doctrine'
                   ? CHURCH_DOCTRINES_TITLE
-                  : GOSPEL_EVIDENCE_TITLE;
+                  : evidenceTopic === 'canon'
+                    ? CANONIZATION_TITLE
+                    : GOSPEL_EVIDENCE_TITLE;
             const intro =
               evidenceTopic === 'comparison'
                 ? QURAN_GOSPEL_COMPARISON_INTRO
                 : evidenceTopic === 'doctrine'
                   ? CHURCH_DOCTRINES_INTRO
-                  : GOSPEL_EVIDENCE_INTRO;
+                  : evidenceTopic === 'canon'
+                    ? CANONIZATION_INTRO
+                    : GOSPEL_EVIDENCE_INTRO;
             const summaryPoints =
               evidenceTopic === 'comparison'
                 ? QURAN_GOSPEL_COMPARISON_SUMMARY
                 : evidenceTopic === 'doctrine'
                   ? CHURCH_DOCTRINES_SUMMARY
-                  : GOSPEL_EVIDENCE_SUMMARY;
+                  : evidenceTopic === 'canon'
+                    ? CANONIZATION_SUMMARY
+                    : GOSPEL_EVIDENCE_SUMMARY;
             const sections =
               evidenceTopic === 'comparison'
                 ? QURAN_GOSPEL_COMPARISON_SECTIONS
                 : evidenceTopic === 'doctrine'
                   ? CHURCH_DOCTRINES_SECTIONS
-                  : GOSPEL_EVIDENCE_SECTIONS;
+                  : evidenceTopic === 'canon'
+                    ? CANONIZATION_SECTIONS
+                    : GOSPEL_EVIDENCE_SECTIONS;
 
             return (
               <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
