@@ -89,6 +89,20 @@ export async function fetchHtmlFromUrl(url: string): Promise<string> {
   }
 
   try {
+    const proxyUrl = `/api/sabda?url=${encodeURIComponent(url)}`;
+    const proxyRes = await fetch(proxyUrl);
+    const proxyType = proxyRes.headers.get('content-type') || '';
+    if (proxyRes.ok && !proxyType.includes('application/json')) {
+      const text = await proxyRes.text();
+      if (text && !text.includes('id="root"')) {
+        return text;
+      }
+    }
+  } catch {
+    // Lanjutkan ke fallback direct fetch jika proxy lokal tidak tersedia
+  }
+
+  try {
     const res = await fetch(url);
     if (!res.ok) {
       throw new Error(`Server mengembalikan status ${res.status}.`);

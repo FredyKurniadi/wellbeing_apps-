@@ -5,15 +5,15 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.39';
+export const APP_VERSION = '1.10.40';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.39',
+    version: '1.10.40',
     date: '2026-12-30',
-    title: 'Percepatan Auto-Sync di HP (1,5 Detik & Flush Saat Keluar)',
+    title: 'Perbaikan Baca Alkitab & Renungan Online di Browser',
     changes: [
-      'Mempercepat sinkronisasi otomatis Google Drive di HP menjadi 1,5 detik setelah perubahan data dan langsung mengirim data saat berpindah aplikasi agar perubahan di HP tidak tertahan.'
+      'Menambahkan jembatan server agar pembacaan pasal dan renungan harian di modul Baca Alkitab dapat dimuat langsung di browser laptop maupun HP tanpa kendala CORS.'
     ]
   }
 ];
