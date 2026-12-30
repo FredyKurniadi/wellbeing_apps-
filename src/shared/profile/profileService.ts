@@ -62,6 +62,7 @@ export interface SharedProfileCore {
   medicalNotes: string;
   geminiApiKey?: string;
   geminiModel?: string;
+  personalDriveFolderUrl?: string;
   updatedAt: string;
 }
 
@@ -192,6 +193,15 @@ export function updateSharedProfileCore(
     return { ok: false, state, error: 'Berat badan harus antara 25–300 kg.' };
   }
 
+  const trimmedDriveUrl = input.personalDriveFolderUrl?.trim() || '';
+  if (trimmedDriveUrl && !/^https?:\/\//i.test(trimmedDriveUrl)) {
+    return {
+      ok: false,
+      state,
+      error: 'Link folder Google Drive harus diawali http:// atau https://.'
+    };
+  }
+
   return {
     ok: true,
     state: {
@@ -202,6 +212,7 @@ export function updateSharedProfileCore(
         medicalNotes: input.medicalNotes.trim(),
         geminiApiKey: input.geminiApiKey?.trim() || undefined,
         geminiModel: input.geminiModel?.trim() || undefined,
+        personalDriveFolderUrl: trimmedDriveUrl || undefined,
         updatedAt: now.toISOString()
       }
     }

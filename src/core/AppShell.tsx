@@ -398,7 +398,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-slate-50 dark:bg-slate-950">
+    <div className="mx-auto flex min-h-dvh max-w-lg flex-col bg-slate-50 md:max-w-3xl lg:max-w-5xl dark:bg-slate-950">
       {/* Top Bar: Ringkas & Kontekstual dengan batas atas aman (Safe Area) */}
       <header
         className={`sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-3 pb-2.5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 ${
@@ -1039,7 +1039,7 @@ function HubView({
         <h2 className="px-1 text-xs font-bold uppercase tracking-wider text-slate-500">
           Daftar Aplikasi ({modules.filter((m) => m.status === 'active').length})
         </h2>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
           {modules.map((mod) => {
             const Icon = mod.icon;
             const isActive = mod.status === 'active';

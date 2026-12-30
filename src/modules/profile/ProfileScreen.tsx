@@ -4,8 +4,10 @@ import {
   Camera,
   CheckCircle2,
   ClipboardList,
+  ExternalLink,
   Eye,
   EyeOff,
+  FolderOpen,
   Info,
   KeyRound,
   RefreshCw,
@@ -122,6 +124,9 @@ export function ProfileScreen() {
   const [heightCm, setHeightCm] = useState(state.core?.heightCm ?? 170);
   const [weightKg, setWeightKg] = useState(state.core?.weightKg ?? 65);
   const [geminiApiKey, setGeminiApiKey] = useState(state.core?.geminiApiKey ?? '');
+  const [personalDriveFolderUrl, setPersonalDriveFolderUrl] = useState(
+    state.core?.personalDriveFolderUrl ?? ''
+  );
   const [showApiKey, setShowApiKey] = useState(false);
   const [apiKeyInfoOpen, setApiKeyInfoOpen] = useState(false);
   const [fitnessLevel, setFitnessLevel] = useState<SharedFitnessLevel>(
@@ -215,7 +220,8 @@ export function ProfileScreen() {
       injuries,
       healthConditions,
       medicalNotes,
-      geminiApiKey: geminiApiKey.trim() || undefined
+      geminiApiKey: geminiApiKey.trim() || undefined,
+      personalDriveFolderUrl: personalDriveFolderUrl.trim() || undefined
     });
     if (!res.ok) {
       setToast(res.error ?? 'Periksa data diri.');
@@ -553,6 +559,37 @@ export function ProfileScreen() {
               onChange={(e) => setCoreUpdateDate(e.target.value)}
               className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
+          </div>
+
+          {/* Link Folder Google Drive Pribadi (Opsional) */}
+          <div className="space-y-1.5 rounded-xl border border-sky-200 bg-sky-50/50 p-3 dark:border-sky-900/50 dark:bg-sky-950/20">
+            <div className="flex items-center justify-between gap-2">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold text-sky-950 dark:text-sky-200">
+                <FolderOpen className="h-3.5 w-3.5 text-sky-600" />
+                <span>Link Folder Google Drive Pribadi (Opsional)</span>
+              </label>
+              {personalDriveFolderUrl.trim() && /^https?:\/\//i.test(personalDriveFolderUrl.trim()) && (
+                <a
+                  href={personalDriveFolderUrl.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2 py-0.5 text-[10px] font-bold text-white"
+                >
+                  <span>Buka Drive</span>
+                  <ExternalLink className="h-2.5 w-2.5" />
+                </a>
+              )}
+            </div>
+            <input
+              type="url"
+              value={personalDriveFolderUrl}
+              onChange={(e) => setPersonalDriveFolderUrl(e.target.value)}
+              placeholder="https://drive.google.com/drive/folders/..."
+              className="min-h-[38px] w-full rounded-xl border border-sky-200 bg-white px-3 text-xs dark:border-sky-800/60 dark:bg-slate-900 dark:text-white"
+            />
+            <p className="text-[10px] leading-relaxed text-sky-900/80 dark:text-sky-300/80">
+              1 link untuk 1 pengguna sebagai tempat simpan backup JSON saat pindah perangkat. Tersimpan 100% lokal (tidak dikirim ke server) dan hanya dapat diakses oleh akun Google Anda sendiri.
+            </p>
           </div>
 
           {/* API Key Gemini Pribadi (Opsional) */}

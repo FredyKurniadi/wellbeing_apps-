@@ -29,7 +29,7 @@ export function BottomSheet({ open, onClose, title, children }: BottomSheetProps
       aria-label={title}
     >
       <div
-        className="w-full max-w-lg rounded-t-3xl bg-white p-5 pb-safe shadow-2xl sm:rounded-2xl dark:border dark:border-slate-800 dark:bg-slate-900"
+        className="w-full max-w-lg rounded-t-3xl bg-white p-5 pb-safe shadow-2xl sm:max-w-xl sm:rounded-2xl dark:border dark:border-slate-800 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200 sm:hidden dark:bg-slate-700" />

@@ -124,12 +124,15 @@ function HubGuide() {
         </li>
         <li>
           Pengaturan <strong>Light / Dark Mode</strong>,{' '}
-          <strong>Export / Import Data (JSON)</strong>, <strong>Inbox Notifikasi Update</strong>{' '}
+          <strong>Export / Import Data (JSON)</strong> (plus pintasan{' '}
+          <strong>Link Folder Drive Pribadi</strong> di Data Diri agar mudah pindah antar-perangkat
+          tanpa menyimpan data di server), <strong>Inbox Notifikasi Update</strong>{' '}
           (ikon lonceng), <strong>Video Tutorial per Versi &amp; Donasi</strong>,{' '}
           <strong>Kotak Saran &amp; 2 Tipe Request Akses</strong> (request buku terkunci maupun
           request akses Generate QR 1 jam Perbandingan Injil &amp; Al-Quran beserta email referral
           opsional), dan tombol{' '}
           <strong>Reset Semua Data</strong> (dengan konfirmasi) tersedia langsung di Beranda.
+          Tampilan juga otomatis menyesuaikan layar HP maupun layar lebar laptop.
         </li>
         <li>
           <strong>Install di Android:</strong> Buka di Chrome HP → ketuk titik tiga

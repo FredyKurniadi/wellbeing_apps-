@@ -60,4 +60,46 @@ describe('shared profileService', () => {
     expect(reloaded.core?.healthConditions).toContain('maag_gerd');
     expect(reloaded.schedulePreferences[0].preferredTime).toBe('21:00');
   });
+
+  it('memvalidasi dan menyimpan link folder Google Drive pribadi secara lokal', () => {
+    const state = createEmptySharedProfileState();
+    const invalid = updateSharedProfileCore(
+      state,
+      {
+        birthDate: '1997-06-15',
+        gender: 'male',
+        heightCm: 173,
+        weightKg: 70,
+        fitnessLevel: 'beginner',
+        primaryGoal: 'stamina',
+        injuries: [],
+        healthConditions: [],
+        medicalNotes: '',
+        personalDriveFolderUrl: 'drive.google.com/invalid'
+      },
+      fixedNow
+    );
+    expect(invalid.ok).toBe(false);
+
+    const valid = updateSharedProfileCore(
+      state,
+      {
+        birthDate: '1997-06-15',
+        gender: 'male',
+        heightCm: 173,
+        weightKg: 70,
+        fitnessLevel: 'beginner',
+        primaryGoal: 'stamina',
+        injuries: [],
+        healthConditions: [],
+        medicalNotes: '',
+        personalDriveFolderUrl: 'https://drive.google.com/drive/folders/abc123'
+      },
+      fixedNow
+    );
+    expect(valid.ok).toBe(true);
+    expect(valid.state.core?.personalDriveFolderUrl).toBe(
+      'https://drive.google.com/drive/folders/abc123'
+    );
+  });
 });

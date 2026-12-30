@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.10.33",
+  "latestVersion": "1.10.34",
   "releases": [
     {
-      "id": "rel_1_10_33",
-      "version": "1.10.33",
+      "id": "rel_1_10_34",
+      "version": "1.10.34",
       "date": "2026-12-30",
-      "title": "Pemutar Video RAM & Fullscreen Sesuai Orientasi",
-      "summary": "Pemutar video buku kini memuat video sementara ke RAM, otomatis menghapusnya setelah ditutup, serta menyesuaikan fullscreen portrait atau landscape sesuai video.",
+      "title": "Tautan Drive Pribadi & Tampilan Responsif Laptop",
+      "summary": "Menambahkan kolom Link Folder Google Drive Pribadi di Data Diri & menu Backup untuk pindah perangkat secara lokal, serta tampilan responsif layar laptop.",
       "type": "app_update"
     }
   ]

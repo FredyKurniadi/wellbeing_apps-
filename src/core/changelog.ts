@@ -5,16 +5,16 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.33';
+export const APP_VERSION = '1.10.34';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.33',
+    version: '1.10.34',
     date: '2026-12-30',
-    title: 'Pemutar Video RAM & Fullscreen Sesuai Orientasi',
+    title: 'Tautan Drive Pribadi & Tampilan Responsif Laptop',
     changes: [
-      'Pemutar video buku kini memuat video ke RAM sementara saat ditonton dan otomatis menghapusnya saat ditutup.',
-      'Mode layar penuh (fullscreen) otomatis menyesuaikan orientasi video (portrait untuk video vertikal, landscape untuk video horizontal).'
+      'Menambahkan kolom Link Folder Google Drive Pribadi di Data Diri dan pintasannya di menu Backup agar mudah memindahkan data antar-perangkat secara lokal tanpa server.',
+      'Menambahkan dukungan tampilan responsif yang lebih lega saat aplikasi dibuka di layar laptop/desktop.'
     ]
   }
 ];
