@@ -116,10 +116,11 @@ function HubGuide() {
           <strong>←</strong> di kiri atas (atau tombol <em>Back</em> HP Anda).
         </li>
         <li>
-          <strong>Mode Coba Tutorial &amp; Cek Versi:</strong> Setiap aplikasi memiliki tombol{' '}
+          <strong>Mode Coba Tutorial, Cek Versi, &amp; Update Otomatis:</strong> Setiap aplikasi memiliki tombol{' '}
           <strong>Tutorial</strong> (dan tombol <strong>Coba Tutorial</strong> di Beranda) untuk
-          mencoba dalam mode terisolasi yang otomatis terhapus saat keluar. Ketuk{' '}
-          <strong>v1.x.x</strong> di Beranda untuk melihat &amp; menyalin riwayat update.
+          mencoba dalam mode terisolasi yang otomatis terhapus saat keluar. Aplikasi otomatis membuka tautan{' '}
+          <strong>https://wellbeing-apps.vercel.app/</strong> setiap 1 jam agar versi Anda selalu terbaru. Ketuk{' '}
+          <strong>v1.x.x</strong> di Beranda kapan saja untuk melihat riwayat update atau menekan tombol update manual.
         </li>
         <li>
           Pengaturan <strong>Light / Dark Mode</strong>,{' '}

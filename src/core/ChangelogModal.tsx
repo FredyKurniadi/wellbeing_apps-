@@ -7,6 +7,10 @@ import {
   APP_VERSION,
   formatChangelogShareText
 } from '@core/changelog';
+import {
+  VERCEL_APP_URL,
+  triggerVercelUpdateOpen
+} from '@core/autoUpdateService';
 
 interface ChangelogModalProps {
   open: boolean;
@@ -25,15 +29,7 @@ export function ChangelogModal({ open, onClose }: ChangelogModalProps) {
   };
 
   const handleForceOpenAndUpdate = async () => {
-    try {
-      if ('serviceWorker' in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.update().catch(() => undefined)));
-      }
-    } catch {
-      // Abaikan jika browser membatasi serviceWorker
-    }
-    window.open('https://wellbeing-apps.vercel.app/?v=' + Date.now(), '_blank', 'noopener,noreferrer');
+    await triggerVercelUpdateOpen({ forceRecord: true });
   };
 
   return (
@@ -66,9 +62,12 @@ export function ChangelogModal({ open, onClose }: ChangelogModalProps) {
           <p className="text-[11px] font-bold text-sky-900 dark:text-sky-200">
             Buka &amp; Update ke Versi Terbaru (Vercel):
           </p>
+          <p className="text-[10px] leading-relaxed text-sky-800/80 dark:text-sky-300/80">
+            Aplikasi otomatis membuka tautan Vercel setiap 1 jam agar versi tetap terbaru. Anda juga tetap dapat menekan tombol di bawah kapan saja:
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             <a
-              href="https://wellbeing-apps.vercel.app/"
+              href={VERCEL_APP_URL}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => {
@@ -82,12 +81,12 @@ export function ChangelogModal({ open, onClose }: ChangelogModalProps) {
               <ExternalLink className="h-3 w-3" />
             </a>
             <a
-              href="https://wellbeing-apps.vercel.app/"
+              href={VERCEL_APP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[11px] font-semibold text-sky-700 underline dark:text-sky-300"
             >
-              https://wellbeing-apps.vercel.app/
+              {VERCEL_APP_URL}
             </a>
           </div>
         </div>

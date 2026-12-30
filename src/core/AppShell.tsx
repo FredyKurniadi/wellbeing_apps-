@@ -30,6 +30,11 @@ import {
   subscribeFirebaseAuth,
   type AuthUserSession
 } from '@core/authAndFeedbackService';
+import {
+  ensureInitialAutoUpdateTimestamp,
+  isHourlyAutoUpdateDue,
+  triggerVercelUpdateOpen
+} from '@core/autoUpdateService';
 import { BackupModal } from '@core/BackupModal';
 import { APP_VERSION } from '@core/changelog';
 import { ChangelogModal } from '@core/ChangelogModal';
@@ -140,6 +145,55 @@ export function AppShell() {
     const timer = window.setInterval(checkReminders, 30_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  // Auto-buka tautan Vercel setiap 1 jam agar pengguna tidak ketinggalan versi
+  const pendingHourlyUpdateRef = useRef(false);
+  useEffect(() => {
+    if (tutorialActive) return;
+
+    const tryAutoOpen = async () => {
+      const nowMs = Date.now();
+      const lastOpenMs = ensureInitialAutoUpdateTimestamp(nowMs);
+      if (!isHourlyAutoUpdateDue(lastOpenMs, nowMs)) return;
+
+      const opened = await triggerVercelUpdateOpen({ nowMs });
+      if (!opened) {
+        pendingHourlyUpdateRef.current = true;
+      } else {
+        pendingHourlyUpdateRef.current = false;
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void tryAutoOpen();
+      }
+    };
+
+    const handleUserGestureFallback = () => {
+      if (!pendingHourlyUpdateRef.current) return;
+      pendingHourlyUpdateRef.current = false;
+      void triggerVercelUpdateOpen({ forceRecord: true });
+    };
+
+    void tryAutoOpen();
+    const hourlyCheckTimer = window.setInterval(() => {
+      void tryAutoOpen();
+    }, 60_000);
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pointerdown', handleUserGestureFallback, {
+      capture: true
+    });
+
+    return () => {
+      window.clearInterval(hourlyCheckTimer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pointerdown', handleUserGestureFallback, {
+        capture: true
+      });
+    };
+  }, [tutorialActive]);
   const activeUsageRef = useRef<{ moduleId: string; startMs: number } | null>(null);
   const navStateRef = useRef({
     selectedModuleId,
