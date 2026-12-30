@@ -5,15 +5,16 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.29';
+export const APP_VERSION = '1.10.30';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.29',
+    version: '1.10.30',
     date: '2026-12-30',
-    title: 'Aktivasi Tautan Dukungan Trakteer',
+    title: 'Rilis Wellbeing Hub v1.10.30',
     changes: [
-      'Mengaktifkan tautan resmi dukungan sukarela via Trakteer di menu Video & Donasi untuk seluruh platform (Web PWA & Android).'
+      'Menyederhanakan Inbox & Notifikasi Update agar hanya menampilkan riwayat rilis mulai versi terbaru.',
+      'Dukungan QR akses 1 jam, kotak saran dengan balasan in-app, serta tombol dukungan Trakteer sudah aktif.'
     ]
   }
 ];

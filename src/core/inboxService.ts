@@ -2,6 +2,7 @@ import { APP_CHANGELOG, APP_VERSION } from '@core/changelog';
 import { defaultStorage, type StorageAdapter } from '@shared/storage/storageAdapter';
 
 export const INBOX_STORAGE_KEY = 'wellbeing_inbox_v1';
+export const INBOX_RESET_EPOCH = '1.10.30';
 
 export type InboxMessageType = 'app_update' | 'content_update' | 'announcement';
 
@@ -17,6 +18,7 @@ export interface InboxMessage {
 
 export interface InboxState {
   lastSeenVersion: string;
+  inboxEpoch?: string;
   messages: InboxMessage[];
 }
 
@@ -52,9 +54,10 @@ export function loadInboxState(
   currentVersion: string = APP_VERSION
 ): InboxState {
   const saved = storage.getItem<InboxState | null>(INBOX_STORAGE_KEY, null);
-  if (!saved || !Array.isArray(saved.messages)) {
+  if (!saved || !Array.isArray(saved.messages) || saved.inboxEpoch !== INBOX_RESET_EPOCH) {
     return {
       lastSeenVersion: currentVersion,
+      inboxEpoch: INBOX_RESET_EPOCH,
       messages: [buildLocalUpdateMessage(currentVersion)]
     };
   }
@@ -69,6 +72,7 @@ export function loadInboxState(
 
   return {
     lastSeenVersion: currentVersion,
+    inboxEpoch: INBOX_RESET_EPOCH,
     messages
   };
 }

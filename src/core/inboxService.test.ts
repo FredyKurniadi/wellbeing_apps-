@@ -55,4 +55,26 @@ describe('inboxService', () => {
     state = markInboxMessageRead(state, 'rel_1_7_1');
     expect(countUnreadInbox(state)).toBe(1);
   });
+
+  it('membersihkan pesan inbox lama yang belum memiliki epoch rilis terbaru', () => {
+    const storage = new MemoryStorageAdapter();
+    storage.setItem('wellbeing_inbox_v1', {
+      lastSeenVersion: '1.7.0',
+      messages: [
+        {
+          id: 'rel_1_7_0',
+          version: '1.7.0',
+          date: '2026-12-29',
+          title: 'Pesan Lama',
+          summary: 'Detail lama',
+          type: 'app_update',
+          read: true
+        }
+      ]
+    });
+
+    const reset = loadInboxState(storage, '1.10.30');
+    expect(reset.messages).toHaveLength(1);
+    expect(reset.messages[0].id).toBe('local_v_1.10.30');
+  });
 });

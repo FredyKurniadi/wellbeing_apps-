@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.7.0",
+  "latestVersion": "1.10.30",
   "releases": [
     {
-      "id": "rel_1_7_0",
-      "version": "1.7.0",
-      "date": "2026-12-29",
-      "title": "Inbox Notifikasi Update, Portal Video Tutorial per Versi, & Donasi Sukarela",
-      "summary": "Aplikasi kini memiliki Inbox untuk menerima notifikasi pembaruan versi/konten dari Vercel/Firebase, daftar Video Tutorial per versi aplikasi (YouTube Playlist), serta halaman Donasi Sukarela.",
+      "id": "rel_1_10_30",
+      "version": "1.10.30",
+      "date": "2026-12-30",
+      "title": "Rilis Wellbeing Hub v1.10.30",
+      "summary": "Pembaruan aplikasi dengan akses QR 1 jam, dukungan Trakteer, dan penyempurnaan privasi serta tampilan.",
       "type": "app_update"
     }
   ]
