@@ -5,16 +5,15 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.34';
+export const APP_VERSION = '1.10.35';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
-    version: '1.10.34',
+    version: '1.10.35',
     date: '2026-12-30',
-    title: 'Tautan Drive Pribadi & Tampilan Responsif Laptop',
+    title: 'Sinkronisasi Otomatis Google Drive Pribadi (SSO)',
     changes: [
-      'Menambahkan kolom Link Folder Google Drive Pribadi di Data Diri dan pintasannya di menu Backup agar mudah memindahkan data antar-perangkat secara lokal tanpa server.',
-      'Menambahkan dukungan tampilan responsif yang lebih lega saat aplikasi dibuka di layar laptop/desktop.'
+      'Menambahkan fitur Sinkronisasi Otomatis ke Google Drive pribadi melalui login Google (SSO) di menu Backup agar data saat ini maupun data lampau langsung sama di HP dan laptop tanpa disimpan di server kami.'
     ]
   }
 ];

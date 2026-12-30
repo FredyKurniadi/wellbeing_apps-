@@ -124,9 +124,10 @@ function HubGuide() {
         </li>
         <li>
           Pengaturan <strong>Light / Dark Mode</strong>,{' '}
-          <strong>Export / Import Data (JSON)</strong> (plus pintasan{' '}
-          <strong>Link Folder Drive Pribadi</strong> di Data Diri agar mudah pindah antar-perangkat
-          tanpa menyimpan data di server), <strong>Inbox Notifikasi Update</strong>{' '}
+          <strong>Export / Import Data (JSON)</strong>,{' '}
+          <strong>Sinkronisasi Otomatis Google Drive Pribadi (SSO)</strong> (data baru maupun
+          lampau tersimpan langsung ke Drive pribadi pengguna, tanpa server kami),{' '}
+          <strong>Inbox Notifikasi Update</strong>{' '}
           (ikon lonceng), <strong>Video Tutorial per Versi &amp; Donasi</strong>,{' '}
           <strong>Kotak Saran &amp; 2 Tipe Request Akses</strong> (request buku terkunci maupun
           request akses Generate QR 1 jam Perbandingan Injil &amp; Al-Quran beserta email referral

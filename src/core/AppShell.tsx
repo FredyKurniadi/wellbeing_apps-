@@ -73,6 +73,11 @@ import {
   type RoutineStepDef
 } from '@shared/routine/dailyRoutineService';
 import {
+  loadDriveSyncMeta,
+  saveDriveSyncMeta,
+  syncWithGoogleDrive
+} from '@shared/storage/googleDriveSyncService';
+import {
   clearTutorialStorage,
   setTutorialStorageMode
 } from '@shared/storage/storageAdapter';
@@ -113,6 +118,7 @@ export function AppShell() {
   const [supportOpen, setSupportOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [authSession, setAuthSession] = useState<AuthUserSession | null>(null);
+  const [driveAccessToken, setDriveAccessToken] = useState<string | null>(null);
   const unreadInboxCount = countUnreadInbox(inboxState);
 
   useEffect(() => {
@@ -136,6 +142,37 @@ export function AppShell() {
   useEffect(() => {
     void handleCheckRemoteUpdates();
   }, []);
+
+  // Catat perubahan data lokal & auto-sync ke Google Drive pribadi (jika SSO Drive aktif)
+  useEffect(() => {
+    if (tutorialActive) return;
+    let debounceTimer: number | null = null;
+
+    const handleLocalChange = () => {
+      const meta = loadDriveSyncMeta();
+      const nextMeta = {
+        ...meta,
+        lastLocalChangeAt: new Date().toISOString()
+      };
+      saveDriveSyncMeta(nextMeta);
+
+      if (!meta.autoSyncEnabled || !driveAccessToken) return;
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        void syncWithGoogleDrive({ accessToken: driveAccessToken }).then((res) => {
+          if (res.ok && res.action === 'pull_remote') {
+            setRefreshTick((t) => t + 1);
+          }
+        });
+      }, 6000);
+    };
+
+    window.addEventListener('wellbeing-local-data-changed', handleLocalChange);
+    return () => {
+      window.removeEventListener('wellbeing-local-data-changed', handleLocalChange);
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+    };
+  }, [tutorialActive, driveAccessToken]);
 
   // Auto-redeem QR / kode akses 1 jam jika dibuka melalui tautan ?quran_pass=
   useEffect(() => {
@@ -572,6 +609,8 @@ export function AppShell() {
         open={backupOpen}
         onClose={() => setBackupOpen(false)}
         onImported={() => setRefreshTick((t) => t + 1)}
+        driveAccessToken={driveAccessToken}
+        onDriveAccessTokenChange={setDriveAccessToken}
       />
 
       <ChangelogModal

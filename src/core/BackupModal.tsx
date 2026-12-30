@@ -1,8 +1,15 @@
 import { useRef, useState } from 'react';
-import { Download, ExternalLink, FolderOpen, RotateCcw, Upload } from 'lucide-react';
+import { Cloud, Download, ExternalLink, FolderOpen, RefreshCw, RotateCcw, Upload } from 'lucide-react';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog';
 import { loadSharedProfileState } from '@shared/profile/profileService';
+import {
+  isGoogleDriveSyncConfigured,
+  loadDriveSyncMeta,
+  requestGoogleDriveAccessToken,
+  saveDriveSyncMeta,
+  syncWithGoogleDrive
+} from '@shared/storage/googleDriveSyncService';
 import {
   clearAllAppData,
   exportAllAppData,
@@ -14,16 +21,78 @@ interface BackupModalProps {
   open: boolean;
   onClose: () => void;
   onImported: () => void;
+  driveAccessToken?: string | null;
+  onDriveAccessTokenChange?: (token: string | null) => void;
 }
 
-export function BackupModal({ open, onClose, onImported }: BackupModalProps) {
+export function BackupModal({
+  open,
+  onClose,
+  onImported,
+  driveAccessToken,
+  onDriveAccessTokenChange
+}: BackupModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isError, setIsError] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [driveSyncing, setDriveSyncing] = useState(false);
+  const [driveConflict, setDriveConflict] = useState(false);
+  const [driveMeta, setDriveMeta] = useState(() => loadDriveSyncMeta());
+  const driveConfigured = isGoogleDriveSyncConfigured();
   const driveFolderUrl = open
     ? loadSharedProfileState().core?.personalDriveFolderUrl
     : undefined;
+
+  const runDriveSync = async (forceDirection?: 'push_local' | 'pull_remote') => {
+    setDriveSyncing(true);
+    setDriveConflict(false);
+    setIsError(false);
+
+    let token = driveAccessToken ?? null;
+    if (!token) {
+      const auth = await requestGoogleDriveAccessToken('select_account');
+      if (!auth.ok || !auth.accessToken) {
+        setDriveSyncing(false);
+        setIsError(true);
+        setStatusMessage(auth.error ?? 'Login Google Drive dibatalkan.');
+        return;
+      }
+      token = auth.accessToken;
+      onDriveAccessTokenChange?.(token);
+    }
+
+    const res = await syncWithGoogleDrive({
+      accessToken: token,
+      forceDirection
+    });
+    setDriveSyncing(false);
+
+    if (res.action === 'conflict') {
+      setDriveConflict(true);
+      setIsError(true);
+      setStatusMessage(res.error ?? 'Terjadi konflik data lokal & Drive.');
+      return;
+    }
+
+    if (!res.ok) {
+      setIsError(true);
+      setStatusMessage(res.error ?? 'Gagal sinkronisasi dengan Google Drive.');
+      return;
+    }
+
+    if (res.meta) setDriveMeta(res.meta);
+    if (res.action === 'pull_remote') {
+      onImported();
+      setStatusMessage(
+        `Berhasil mengambil ${res.restoredModules ?? 0} data modul dari Google Drive pribadi Anda.`
+      );
+    } else if (res.action === 'push_local') {
+      setStatusMessage('Data saat ini & data lampau berhasil disinkronkan ke Google Drive pribadi Anda.');
+    } else {
+      setStatusMessage('Data perangkat dan Google Drive sudah sama (terbaru).');
+    }
+  };
 
   const handleExport = () => {
     const json = exportAllAppData();
@@ -64,6 +133,84 @@ export function BackupModal({ open, onClose, onImported }: BackupModalProps) {
           Seluruh data tersimpan 100% lokal di HP Anda. Gunakan fitur ini untuk
           mencadangkan atau memindahkan data ke perangkat lain.
         </p>
+
+        <div className="space-y-2 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-900/50 dark:bg-indigo-950/25">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-xs font-extrabold text-indigo-950 dark:text-indigo-200">
+              <Cloud className="h-4 w-4 text-indigo-600" />
+              <span>Sinkronisasi Otomatis Google Drive (SSO)</span>
+            </span>
+            {driveMeta.autoSyncEnabled && (
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                Aktif
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] leading-relaxed text-indigo-900/90 dark:text-indigo-200/90">
+            Hubungkan akun Google Anda agar data baru maupun data lampau otomatis tersimpan ke Google Drive pribadi Anda (0% di server kami) dan langsung sama saat dibuka di laptop atau HP lain.
+          </p>
+          {!driveConfigured ? (
+            <p className="rounded-xl bg-amber-50 p-2 text-[10px] font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+              Menunggu konfigurasi `VITE_GOOGLE_DRIVE_CLIENT_ID` di Vercel untuk mengaktifkan login Drive SSO.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={driveSyncing}
+                onClick={() => void runDriveSync()}
+                className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${driveSyncing ? 'animate-spin' : ''}`} />
+                <span>
+                  {driveSyncing
+                    ? 'Menyinkronkan...'
+                    : driveAccessToken
+                      ? 'Sinkronkan Google Drive Sekarang'
+                      : 'Login Google (SSO) & Sinkronkan Drive'}
+                </span>
+              </button>
+              {driveMeta.lastSyncedAt && (
+                <div className="flex items-center justify-between text-[10px] text-slate-600 dark:text-slate-300">
+                  <span>
+                    Terakhir sinkron: {driveMeta.lastSyncedAt.slice(0, 16).replace('T', ' ')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = { ...driveMeta, autoSyncEnabled: false };
+                      saveDriveSyncMeta(next);
+                      setDriveMeta(next);
+                      onDriveAccessTokenChange?.(null);
+                      setStatusMessage('Sinkronisasi otomatis Google Drive dimatikan.');
+                    }}
+                    className="font-bold text-rose-600 underline"
+                  >
+                    Putuskan
+                  </button>
+                </div>
+              )}
+              {driveConflict && (
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => void runDriveSync('pull_remote')}
+                    className="min-h-[36px] rounded-lg bg-amber-600 px-2 text-[10px] font-bold text-white"
+                  >
+                    Pakai Data Drive
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void runDriveSync('push_local')}
+                    className="min-h-[36px] rounded-lg bg-slate-800 px-2 text-[10px] font-bold text-white"
+                  >
+                    Pakai Data HP Ini
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         <button
           type="button"

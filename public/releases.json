@@ -1,12 +1,12 @@
 {
-  "latestVersion": "1.10.34",
+  "latestVersion": "1.10.35",
   "releases": [
     {
-      "id": "rel_1_10_34",
-      "version": "1.10.34",
+      "id": "rel_1_10_35",
+      "version": "1.10.35",
       "date": "2026-12-30",
-      "title": "Tautan Drive Pribadi & Tampilan Responsif Laptop",
-      "summary": "Menambahkan kolom Link Folder Google Drive Pribadi di Data Diri & menu Backup untuk pindah perangkat secara lokal, serta tampilan responsif layar laptop.",
+      "title": "Sinkronisasi Otomatis Google Drive Pribadi (SSO)",
+      "summary": "Kini Anda dapat menghubungkan Google Drive pribadi lewat login Google (SSO) di menu Backup agar data baru dan lampau otomatis sama di HP dan laptop tanpa disimpan di server.",
       "type": "app_update"
     }
   ]
