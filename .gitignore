@@ -23,7 +23,8 @@ Thumbs.db
 !.env.example
 
 # Generated tutorial videos (disimpan lokal; hanya public/tutorials/*.mp4 yang di-host di Vercel)
-videos/
+/videos/
 *.mp4
 !public/tutorials/*.mp4
+!public/videos/*.mp4
 *.webm
