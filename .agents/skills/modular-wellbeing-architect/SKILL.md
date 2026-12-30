@@ -42,4 +42,6 @@ Gunakan prosedur ini setiap kali merancang, menambah, atau mengaudit modul di `w
 - **Otomatisasi Tag Buku & Sumber Bacaan Rohani:**
   1. Setiap kali menambahkan bacaan atau buku baru ke modul `books`, AI **wajib otomatis meng-generate `tags`** yang relevan agar mudah dicari lewat kategori, judul, maupun tag.
   2. Jika pengguna memberikan bacaan rohani/renungan/traktat serupa di masa depan **tanpa menyebutkan gereja/sumbernya**, AI **wajib mengingatkan pengguna** untuk menyatakan sumbernya dan **otomatis menambahkannya ke `TODO.md`** untuk dijawab.
+  3. **Buku Non-Penginjilan = Online-Only:** Buku di luar kategori `Penginjilan & Iman` (`bkat_penginjilan`) yang tidak terintegrasi ke modul lain **wajib online-only** (tidak disimpan di `localStorage` atau bundle `src/`).
+- **Aturan Changelog Publik (`src/core/changelog.ts`):** Hanya tulis perubahan fitur atau perbaikan bug yang perlu diketahui pengguna; **dilarang** membocorkan nama file internal, variabel env, koleksi database, atau detail kesalahan internal AI.
 - Perbarui `TODO.md` (`[ ]` → `[x]`) hanya setelah verifikasi lulus.

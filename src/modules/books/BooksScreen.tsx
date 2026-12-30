@@ -35,7 +35,8 @@ import {
   loadBooksState,
   mergeRemoteBooksIntoState,
   queryBooks,
-  saveBooksState
+  saveBooksState,
+  splitRemoteBooksByPersistence
 } from './booksService';
 import {
   deleteLockedBookFromFirestore,
@@ -72,6 +73,7 @@ export function BooksScreen() {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [cloudLockedBooks, setCloudLockedBooks] = useState<BookItem[]>([]);
+  const [onlinePublicBooks, setOnlinePublicBooks] = useState<BookItem[]>([]);
   const [userGrantRecord, setUserGrantRecord] = useState<AllowedUserEmail | null>(null);
   const [lockedAssets, setLockedAssets] = useState<Record<string, string>>({});
   const [loadingCloudBooks, setLoadingCloudBooks] = useState(false);
@@ -177,12 +179,19 @@ export function BooksScreen() {
     saveBooksState(state);
   }, [state]);
 
-  // Sinkronkan bacaan umum dari server feed (/books-feed.json) saat online tanpa perlu update versi aplikasi
+  // Sinkronkan bacaan dari server feed (/books-feed.json) saat online:
+  // - Penginjilan & Iman disimpan lokal untuk offline
+  // - Selain Penginjilan & Iman dimuat online-only di memori (tidak disimpan ke localStorage)
   useEffect(() => {
-    if (!isOnline) return;
+    if (!isOnline) {
+      setOnlinePublicBooks([]);
+      return;
+    }
     let cancelled = false;
     void fetchRemoteBooksFeed().then((remoteBooks) => {
       if (cancelled || !remoteBooks) return;
+      const { onlineOnlyBooks } = splitRemoteBooksByPersistence(remoteBooks);
+      setOnlinePublicBooks(onlineOnlyBooks);
       setState((prev) => mergeRemoteBooksIntoState(prev, remoteBooks));
     });
     return () => {
@@ -212,8 +221,8 @@ export function BooksScreen() {
   }, [state.categories, cloudLockedBooks.length]);
 
   const allVisibleItems = useMemo(
-    () => [...state.items, ...cloudLockedBooks],
-    [state.items, cloudLockedBooks]
+    () => [...state.items, ...onlinePublicBooks, ...cloudLockedBooks],
+    [state.items, onlinePublicBooks, cloudLockedBooks]
   );
 
   const allTags = useMemo(() => {

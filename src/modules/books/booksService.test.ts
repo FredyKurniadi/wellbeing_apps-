@@ -9,7 +9,6 @@ import {
   BUILTIN_GOSPEL_EVIDENCE_BOOK,
   BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
   BUILTIN_SINNER_TRACT_BOOK,
-  BUILTIN_START_TO_TARGET_BOOK,
   BUILTIN_TIME_TRACT_BOOK,
   createInitialBooksState,
   deleteBook,
@@ -17,7 +16,8 @@ import {
   loadBooksState,
   mergeRemoteBooksIntoState,
   queryBooks,
-  saveBooksState
+  saveBooksState,
+  splitRemoteBooksByPersistence
 } from './booksService';
 import { MemoryStorageAdapter } from '@shared/storage/storageAdapter';
 import {
@@ -67,13 +67,6 @@ describe('booksService', () => {
     );
     expect(docBook?.title).toContain('Aliran Doktrin');
     expect(docBook?.tags).toContain('denominasi');
-
-    const startTargetBook = state.items.find(
-      (b) => b.id === BUILTIN_START_TO_TARGET_BOOK.id
-    );
-    expect(startTargetBook?.title).toContain('From Start to Target');
-    expect(startTargetBook?.pages).toHaveLength(8);
-    expect(startTargetBook?.tags).toContain('eksplorasi');
 
     const canonBook = state.items.find(
       (b) => b.id === BUILTIN_CANONIZATION_BOOK.id
@@ -161,37 +154,41 @@ Rumus: $a^{\\frac{1}{2}} = \\sqrt{a}$
     expect(filterAccessibleLockedBooks(allBooks, null, true, now)).toHaveLength(3);
   });
 
-  it('menggabungkan buku baru & pembaruan dari server feed tanpa menimpa buku lokal dan tanpa perlu update versi', () => {
+  it('menggabungkan buku Penginjilan & Iman dari feed ke lokal, sedangkan non-Penginjilan tetap online-only', () => {
     const storage = new MemoryStorageAdapter();
     let state = createInitialBooksState();
 
-    const updatedTitle = 'From Start to Target (Edisi Server Terbaru)';
+    const updatedTitle = 'Argumen & Bukti (Edisi Server Terbaru)';
     const remoteFeed = [
       {
-        ...BUILTIN_START_TO_TARGET_BOOK,
+        ...BUILTIN_GOSPEL_EVIDENCE_BOOK,
         title: updatedTitle,
         updatedAt: '2099-01-01T00:00:00.000Z'
       },
       {
-        id: 'book_feed_baru',
-        title: 'Bacaan Tambahan dari Server',
+        id: 'book_feed_umum_online',
+        title: 'Bacaan Umum Online Only',
         categoryId: 'bkat_umum',
         tags: ['refleksi'],
-        pages: [{ pageNumber: 1, content: 'Konten baru dari books-feed.json' }],
+        pages: [{ pageNumber: 1, content: 'Konten online-only dari books-feed.json' }],
         createdAt: '2026-12-30T00:00:00.000Z',
         updatedAt: '2026-12-30T00:00:00.000Z'
       }
     ];
 
+    const split = splitRemoteBooksByPersistence(remoteFeed);
+    expect(split.offlineBooks).toHaveLength(1);
+    expect(split.onlineOnlyBooks).toHaveLength(1);
+    expect(split.onlineOnlyBooks[0].id).toBe('book_feed_umum_online');
+
     state = mergeRemoteBooksIntoState(state, remoteFeed);
     saveBooksState(state, storage);
 
     const reloaded = loadBooksState(storage);
-    expect(reloaded.items.find((b) => b.id === BUILTIN_START_TO_TARGET_BOOK.id)?.title).toBe(
+    expect(reloaded.items.find((b) => b.id === BUILTIN_GOSPEL_EVIDENCE_BOOK.id)?.title).toBe(
       updatedTitle
     );
-    expect(reloaded.items.find((b) => b.id === 'book_feed_baru')?.title).toBe(
-      'Bacaan Tambahan dari Server'
-    );
+    // Buku non-Penginjilan tidak boleh tersimpan di localStorage
+    expect(reloaded.items.find((b) => b.id === 'book_feed_umum_online')).toBeUndefined();
   });
 });

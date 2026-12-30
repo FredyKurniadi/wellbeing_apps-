@@ -32,6 +32,8 @@ Aturan ini berlaku khusus untuk seluruh pekerjaan di dalam `wellbeing_apps/` dan
   1. Menaikkan `CURRENT_BACKUP_SCHEMA_VERSION` di [src/shared/storage/storageAdapter.ts](./src/shared/storage/storageAdapter.ts) dan menambahkan *step migrator* pada `BACKUP_MIGRATIONS` sehingga data backup dari versi `v_1` hingga `v_{n-1}` tetap kompatibel saat di-import ke `v_n`.
   2. Menambahkan/memperbarui unit test migrasi di [src/shared/storage/storageAdapter.test.ts](./src/shared/storage/storageAdapter.test.ts) (yang otomatis dijalankan di pipeline CI GitHub Actions).
   3. Memperbarui `APP_VERSION` dan `APP_CHANGELOG` di [src/core/changelog.ts](./src/core/changelog.ts) serta `version` di [package.json](./package.json).
+- **Aturan Buku Non-Penginjilan = Online-Only:** Buku umum di luar kategori `Penginjilan & Iman` (`bkat_penginjilan`) yang tidak terintegrasi ke modul lain **wajib bersifat online-only** (disajikan lewat feed server/cloud ke memori RAM, **tidak** ditanam di bundle `src/` dan **tidak** disimpan ke `localStorage`), agar memori perangkat pengguna tidak membengkak.
+- **Aturan Kebersihan & Privasi Changelog (`src/core/changelog.ts`):** `APP_CHANGELOG` yang tampil ke pengguna **hanya** boleh berisi ringkasan fitur baru atau perbaikan bug yang relevan bagi pengguna—**dilarang** membocorkan detail internal (nama file kode, nama env var, nama koleksi database, arsitektur keamanan, atau jejak kesalahan internal AI).
 
 ## 3. Penggunaan Skills Proyek
 - Sebelum merancang modul baru, membuat struktur *shared core*, atau mengaudit kesiapan kode modul, aktifkan skill `.agents/skills/modular-wellbeing-architect/SKILL.md`.

@@ -21,7 +21,6 @@ import {
   QURAN_GOSPEL_COMPARISON_SECTIONS,
   QURAN_GOSPEL_COMPARISON_TITLE
 } from '@modules/bible_study/gospelEvidence';
-import { BUILTIN_START_TO_TARGET_BOOK } from './fromStartToTargetBook';
 import type { BookItem, BookPage, BooksState } from './types';
 
 export const BOOKS_STORAGE_KEY = 'books_v1';
@@ -420,7 +419,6 @@ export const BUILTIN_CANONIZATION_BOOK: BookItem = {
   ]
 };
 
-export { BUILTIN_START_TO_TARGET_BOOK };
 export function createInitialBooksState(): BooksState {
   return {
     categories: [...DEFAULT_BOOKS_CATEGORIES],
@@ -431,8 +429,7 @@ export function createInitialBooksState(): BooksState {
       BUILTIN_GOSPEL_EVIDENCE_BOOK,
       BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
       BUILTIN_CHURCH_DOCTRINES_BOOK,
-      BUILTIN_CANONIZATION_BOOK,
-      BUILTIN_START_TO_TARGET_BOOK
+      BUILTIN_CANONIZATION_BOOK
     ]
   };
 }
@@ -450,8 +447,7 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
     BUILTIN_GOSPEL_EVIDENCE_BOOK,
     BUILTIN_QURAN_GOSPEL_COMPARISON_BOOK,
     BUILTIN_CHURCH_DOCTRINES_BOOK,
-    BUILTIN_CANONIZATION_BOOK,
-    BUILTIN_START_TO_TARGET_BOOK
+    BUILTIN_CANONIZATION_BOOK
   ];
   const builtinIds = new Set(builtins.map((b) => b.id));
   const mergedBuiltins = builtins.map((b) => {
@@ -461,7 +457,11 @@ export function loadBooksState(storage: StorageAdapter = defaultStorage): BooksS
     }
     return b;
   });
-  const withoutBuiltins = existingItems.filter((b) => !builtinIds.has(b.id));
+  // Hanya pertahankan buku buatan pengguna atau kategori Penginjilan & Iman di localStorage;
+  // buku bawaan/feed non-penginjilan bersifat online-only agar memori tidak membengkak.
+  const withoutBuiltins = existingItems.filter(
+    (b) => !builtinIds.has(b.id) && !(b.isBuiltIn && b.categoryId !== 'bkat_penginjilan')
+  );
   return {
     categories:
       saved.categories.length > 0 ? saved.categories : [...DEFAULT_BOOKS_CATEGORIES],
@@ -473,24 +473,40 @@ export interface BooksFeedPayload {
   books?: BookItem[];
 }
 
+export function splitRemoteBooksByPersistence(remoteBooks: readonly BookItem[]): {
+  offlineBooks: BookItem[];
+  onlineOnlyBooks: BookItem[];
+} {
+  const offlineBooks: BookItem[] = [];
+  const onlineOnlyBooks: BookItem[] = [];
+  for (const remote of remoteBooks) {
+    if (!remote || !remote.id || !remote.title || !Array.isArray(remote.pages)) continue;
+    const sanitized: BookItem = { ...remote, isLocked: false, isBuiltIn: true };
+    if (sanitized.categoryId === 'bkat_penginjilan') {
+      offlineBooks.push(sanitized);
+    } else {
+      onlineOnlyBooks.push(sanitized);
+    }
+  }
+  return { offlineBooks, onlineOnlyBooks };
+}
+
 /**
- * Menggabungkan daftar buku dari server feed (/books-feed.json) ke state lokal
- * tanpa menimpa catatan pribadi pengguna dan tanpa perlu update versi aplikasi.
+ * Menggabungkan buku kategori Penginjilan & Iman dari server feed (/books-feed.json) ke state lokal.
+ * Buku selain kategori Penginjilan & Iman tidak disimpan di localStorage (online-only di memori).
  */
 export function mergeRemoteBooksIntoState(
   state: BooksState,
   remoteBooks: readonly BookItem[]
 ): BooksState {
-  if (!Array.isArray(remoteBooks) || remoteBooks.length === 0) return state;
+  const { offlineBooks } = splitRemoteBooksByPersistence(remoteBooks);
+  if (offlineBooks.length === 0) return state;
 
   const byId = new Map<string, BookItem>();
   for (const b of state.items) byId.set(b.id, b);
 
   let changed = false;
-  for (const remote of remoteBooks) {
-    if (!remote || !remote.id || !remote.title || !Array.isArray(remote.pages)) continue;
-    // Pastikan buku feed umum tidak pernah menandai isLocked
-    const sanitized: BookItem = { ...remote, isLocked: false, isBuiltIn: true };
+  for (const sanitized of offlineBooks) {
     const local = byId.get(sanitized.id);
     if (!local || sanitized.updatedAt >= local.updatedAt) {
       byId.set(sanitized.id, sanitized);
