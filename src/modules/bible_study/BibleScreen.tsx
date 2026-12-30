@@ -2158,6 +2158,19 @@ export function BibleScreen() {
                       </div>
                     </details>
                   ))}
+
+                  {evidenceTopic === 'canon' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEvidenceTopic('gospel');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-amber-600 px-4 text-xs font-bold text-white active:bg-amber-700"
+                    >
+                      <span>Buka Bagian 1. Bukti Injil →</span>
+                    </button>
+                  )}
                 </div>
               </div>
             );

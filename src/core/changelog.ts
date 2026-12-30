@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.22';
+export const APP_VERSION = '1.10.23';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.23',
+    date: '2026-12-30',
+    title: 'Pengujian Tulisan Post-Event, Pergeseran Makna Mesias, & Tautan ke 1. Bukti Injil',
+    changes: [
+      'Menambahkan bagian 7 pada topik Kanonisasi mengenai masalah penulisan post-event (vaticinium ex eventu), kontras antar-Injil, pergeseran radikal konsep Mesias di Lukas/Injil lain, alasan Yesus melarang pengumuman diri-Nya sebagai Mesias sebelum waktu-Nya, serta tombol pindah langsung ke bagian 1. Bukti Injil.'
+    ]
+  },
   {
     version: '1.10.22',
     date: '2026-12-30',

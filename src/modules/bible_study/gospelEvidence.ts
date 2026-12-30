@@ -407,5 +407,23 @@ export const CANONIZATION_SECTIONS: EvidenceSection[] = [
       'Raymond S. Nickerson (1998), "Confirmation Bias: A Ubiquitous Phenomenon in Many Guises"',
       'Debat tekstual & tafsir: Yesaya 7:14; Mazmur 22:16 (MT vs. LXX & Nahal Hever 5/6Hev-Sev 4Ps); Yesaya 53; Daniel 9:24–27'
     ]
+  },
+  {
+    heading: '7. Pengujian Tulisan Post-Event, Pergeseran Makna Mesias, & Keterkaitan dengan "1. Bukti Injil"',
+    body:
+      '• **Masalah Penulisan Setelah Peristiwa Terjadi (*Post-Event Writing*):**\n' +
+      '  - Pembahasan pada Bagian 5–6 di atas berfokus pada penafsiran teks Perjanjian Lama ke Perjanjian Baru. Namun dalam pengujian historis, ada isu lain yang sama pentingnya: kitab-kitab Injil (Matius, Markus, Lukas, Yohanes) **ditulis setelah peristiwa penyaliban dan kebangkitan terjadi**.\n' +
+      '  - Ketika penulis sudah mengetahui bagaimana suatu kejadian berakhir, peneliti kritis selalu mewaspadai risiko **penyesuaian atau pemaksaan makna nubuat secara retrospektif** (*vaticinium ex eventu* / membaca mundur dari kejadian ke teks lama agar tampak cocok).\n' +
+      '  - Penekanan dan cara mengutip PL pun terlihat berbeda antar-penulis Injil: misalnya **Matius** sering memakai pola kutipan *"supaya genaplah firman..."* untuk audiens Yahudi, **Lukas** menulis secara kronologis-historis untuk Teofilus (audiens Yunani-Romawi), sedangkan **Yohanes** secara jujur mencatat bahwa para murid sendiri baru memahami hubungan nubuat itu **setelah** Yesus bangkit (Yohanes 2:22; 12:16).\n' +
+      '• **Pergeseran Radikal Konsep Mesias & Alasan Yesus Melarang Pengumuman Diri-Nya sebagai Mesias:**\n' +
+      '  - Pada abad ke-1, harapan umum bangsa Yahudi tentang **Mesias** adalah seorang **raja dan panglima politik-militer** yang akan membebaskan Israel dari penjajahan Romawi (terlihat jelas dari kekecewaan murid di **Lukas 24:21**: *"Padahal kami dahulu mengharapkan, bahwa Dialah yang akan membebaskan bangsa Israel"*).\n' +
+      '  - Yesus membawa **pergeseran radikal** yang mengejutkan para murid-Nya sendiri: Mesias bukanlah raja penakluk duniawi, melainkan Hamba yang harus menderita, ditolak, mati, dan bangkit (**Lukas 9:22; 24:26**).\n' +
+      '  - Itulah sebabnya Yesus berulang kali **melarang** murid-murid maupun orang banyak menyebarkan bahwa Ia adalah Mesias (**Lukas 9:21; Markus 8:30; Matius 16:20** — dalam studi Perjanjian Baru disebut *Messianic Secret*) dan selalu menentukan **"waktu/saat-Nya"** sendiri (**Yohanes 2:4; 7:6–8; 12:23**). Ketika orang banyak hendak memaksa-Nya menjadi raja politik (**Yohanes 6:15**), Yesus menyingkir—karena pengakuan Mesias sebelum salib dan kebangkitan hanya akan memicu salah paham politik.\n' +
+      '• **Bagaimana Tetap Menguji Kebenaran Injil?**\n' +
+      '  - Persoalan *post-event writing* dan perbedaan redaksi antar-Injil ini memang nyata di Perjanjian Baru. Namun hal itu tidak otomatis menjadikan Injil karangan palsu: beberapa argumen historis yang mendukung keaslian inti Injil (kredo pra-Paulinus 1 Kor. 15:3–7 yang hanya berjarak 1–5 tahun, saksi mata yang masih hidup, *Criterion of Embarrassment*, serta kesediaan para rasul mati sebagai martir) sudah dijelaskan di bagian **"1. Bukti Injil"**.',
+    references: [
+      'Alkitab: Lukas 9:20–22; Lukas 24:21, 25–27; Markus 8:29–33; Matius 16:20; Yohanes 2:4, 22; 6:15; 7:6–8; 12:16, 23',
+      'Konsep studi Perjanjian Baru: Messianic Secret (William Wrede) & Post-Resurrection Remembrance (Yoh. 2:22; 12:16)'
+    ]
   }
 ];
