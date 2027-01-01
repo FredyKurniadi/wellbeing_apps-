@@ -5,6 +5,7 @@ import {
   assemblePrompt,
   buildComponentGeneratorPrompt,
   buildCrossAiReviewPrompt,
+  buildSessionAFollowUpFromReview,
   createEmptyDraft,
   deletePromptComponent,
   exportPromptBundle,
@@ -185,5 +186,20 @@ describe('promptBuilderService', () => {
     expect(parsed.refinedPrompt).toBe(
       'Jelaskan inflasi beserta data 5 tahun terakhir dalam tabel.'
     );
+
+    const followUpWithHistory = buildSessionAFollowUpFromReview({
+      oldPrompt: 'Jelaskan inflasi.',
+      rawReview: 'Kritik: Terlalu singkat tanpa contoh.',
+      hasSessionAHistory: true
+    });
+    expect(followUpWithHistory).toContain('Kritik: Terlalu singkat tanpa contoh.');
+
+    const followUpFreshWithRefined = buildSessionAFollowUpFromReview({
+      oldPrompt: 'Jelaskan inflasi.',
+      rawReview:
+        'Kritik: Kurang tabel.\n===PROMPT_BARU_START===\nBuat tabel inflasi.\n===PROMPT_BARU_END===',
+      hasSessionAHistory: false
+    });
+    expect(followUpFreshWithRefined).toBe('Buat tabel inflasi.');
   });
 });

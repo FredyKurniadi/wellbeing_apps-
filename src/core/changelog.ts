@@ -5,9 +5,26 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.40';
+export const APP_VERSION = '1.10.42';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.42',
+    date: '2027-01-01',
+    title: 'Perbaikan Bug Tab Terbuka Berulang Saat Cek Update',
+    changes: [
+      'Memperbaiki bug pengecekan pembaruan otomatis yang sebelumnya dapat membuka banyak tab aplikasi berulang kali secara terus-menerus.'
+    ]
+  },
+  {
+    version: '1.10.41',
+    date: '2026-12-30',
+    title: 'Perbaikan Tampilan Output & Alur Review Prompt Studio',
+    changes: [
+      'Hasil jawaban Session A dan kritik Session B di Prompt Studio kini langsung tampil rapi (format teks dan rumus matematika otomatis terformat) lengkap dengan tombol Salin Output.',
+      'Setelah menilai di Session B, tombol untuk melanjutkan ke Session A kini selalu tersedia agar hasil kritik bisa langsung dipakai menyempurnakan jawaban.'
+    ]
+  },
   {
     version: '1.10.40',
     date: '2026-12-30',

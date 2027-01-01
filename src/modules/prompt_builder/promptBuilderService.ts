@@ -754,3 +754,34 @@ export function extractRefinedPromptFromReview(rawReview: string): {
 
   return { critique: text, refinedPrompt: '' };
 }
+
+export function buildSessionAFollowUpFromReview(input: {
+  oldPrompt: string;
+  rawReview: string;
+  hasSessionAHistory: boolean;
+}): string {
+  const raw = input.rawReview.trim();
+  if (!raw) return '';
+
+  const { critique, refinedPrompt } = extractRefinedPromptFromReview(raw);
+  if (refinedPrompt) {
+    if (!input.hasSessionAHistory) return refinedPrompt;
+    return [
+      'Berikut hasil kritik & evaluasi independen terhadap jawaban sebelumnya beserta arahan perbaikan:',
+      critique ? `\n=== HASIL KRITIK ===\n${critique}` : '',
+      `\n=== PROMPT / ARAHAN PERBAIKAN ===\n${refinedPrompt}`,
+      '\nSilakan susun ulang jawaban yang lebih akurat, lengkap, dan bebas dari celah di atas.'
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  const feedback = critique || raw;
+  if (input.hasSessionAHistory) {
+    return `Perbaiki dan sempurnakan jawaban sebelumnya berdasarkan hasil kritik berikut:\n\n${feedback}`;
+  }
+  const basePrompt = input.oldPrompt.trim();
+  return basePrompt
+    ? `${basePrompt}\n\n=== PERBAIKAN BERDASARKAN HASIL KRITIK ===\n${feedback}`
+    : feedback;
+}

@@ -31,8 +31,7 @@ import {
   type AuthUserSession
 } from '@core/authAndFeedbackService';
 import {
-  ensureInitialAutoUpdateTimestamp,
-  isHourlyAutoUpdateDue,
+  claimHourlyAutoUpdateSlot,
   triggerVercelUpdateOpen
 } from '@core/autoUpdateService';
 import { BackupModal } from '@core/BackupModal';
@@ -314,21 +313,21 @@ export function AppShell() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Auto-buka tautan Vercel setiap 1 jam agar pengguna tidak ketinggalan versi
-  const pendingHourlyUpdateRef = useRef(false);
+  // Auto-buka tautan Vercel maksimal 1 kali per jam agar pengguna tidak ketinggalan versi
+  const isAutoUpdatingRef = useRef(false);
   useEffect(() => {
     if (tutorialActive) return;
 
     const tryAutoOpen = async () => {
+      if (isAutoUpdatingRef.current) return;
       const nowMs = Date.now();
-      const lastOpenMs = ensureInitialAutoUpdateTimestamp(nowMs);
-      if (!isHourlyAutoUpdateDue(lastOpenMs, nowMs)) return;
+      if (!claimHourlyAutoUpdateSlot(nowMs)) return;
 
-      const opened = await triggerVercelUpdateOpen({ nowMs });
-      if (!opened) {
-        pendingHourlyUpdateRef.current = true;
-      } else {
-        pendingHourlyUpdateRef.current = false;
+      isAutoUpdatingRef.current = true;
+      try {
+        await triggerVercelUpdateOpen({ nowMs });
+      } finally {
+        isAutoUpdatingRef.current = false;
       }
     };
 
@@ -338,28 +337,16 @@ export function AppShell() {
       }
     };
 
-    const handleUserGestureFallback = () => {
-      if (!pendingHourlyUpdateRef.current) return;
-      pendingHourlyUpdateRef.current = false;
-      void triggerVercelUpdateOpen({ forceRecord: true });
-    };
-
     void tryAutoOpen();
     const hourlyCheckTimer = window.setInterval(() => {
       void tryAutoOpen();
     }, 60_000);
 
     document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('pointerdown', handleUserGestureFallback, {
-      capture: true
-    });
 
     return () => {
       window.clearInterval(hourlyCheckTimer);
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('pointerdown', handleUserGestureFallback, {
-        capture: true
-      });
     };
   }, [tutorialActive]);
   const activeUsageRef = useRef<{ moduleId: string; startMs: number } | null>(null);

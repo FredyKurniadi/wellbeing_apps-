@@ -54,12 +54,28 @@ export async function refreshServiceWorkers(): Promise<void> {
   }
 }
 
+export function claimHourlyAutoUpdateSlot(
+  nowMs: number = Date.now(),
+  intervalMs: number = AUTO_UPDATE_INTERVAL_MS
+): boolean {
+  const lastOpenMs = ensureInitialAutoUpdateTimestamp(nowMs);
+  if (!isHourlyAutoUpdateDue(lastOpenMs, nowMs, intervalMs)) {
+    return false;
+  }
+  // Catat timestamp SEBELUM membuka tab agar tab baru / event lain tidak ikut memicu ulang
+  setLastAutoUpdateOpenMs(nowMs);
+  return true;
+}
+
 export async function triggerVercelUpdateOpen(options?: {
   nowMs?: number;
   forceRecord?: boolean;
   openWindow?: (url: string, target: string, features: string) => Window | null;
 }): Promise<boolean> {
   const nowMs = options?.nowMs ?? Date.now();
+  // Selalu catat timestamp sebelum await/open karena window.open dengan 'noopener,noreferrer'
+  // mengembalikan null meskipun tab berhasil dibuka.
+  setLastAutoUpdateOpenMs(nowMs);
   await refreshServiceWorkers();
 
   const openFn =
@@ -73,10 +89,6 @@ export async function triggerVercelUpdateOpen(options?: {
     '_blank',
     'noopener,noreferrer'
   );
-
-  if (opened !== null || options?.forceRecord) {
-    setLastAutoUpdateOpenMs(nowMs);
-  }
 
   return opened !== null;
 }

@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   AUTO_UPDATE_INTERVAL_MS,
+  AUTO_UPDATE_STORAGE_KEY,
   buildVercelUpdateUrl,
+  claimHourlyAutoUpdateSlot,
   isHourlyAutoUpdateDue,
+  setLastAutoUpdateOpenMs,
   triggerVercelUpdateOpen
 } from '@core/autoUpdateService';
 
@@ -50,5 +53,32 @@ describe('autoUpdateService', () => {
       openWindow: blockedOpen
     });
     expect(blockedResult).toBe(false);
+  });
+
+  it('hanya mengizinkan 1 kali klaim per jam agar tab tidak terbuka berulang kali', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, v);
+        }
+      }
+    });
+
+    const start = 1_700_000_000_000;
+    setLastAutoUpdateOpenMs(start);
+
+    // Tepat 1 jam berlalu -> klaim pertama berhasil
+    expect(claimHourlyAutoUpdateSlot(start + AUTO_UPDATE_INTERVAL_MS)).toBe(true);
+    expect(store.get(AUTO_UPDATE_STORAGE_KEY)).toBe(
+      String(start + AUTO_UPDATE_INTERVAL_MS)
+    );
+    // Klaim kedua sesudahnya (mis. tab lain atau event pointer/visibility) -> ditolak
+    expect(claimHourlyAutoUpdateSlot(start + AUTO_UPDATE_INTERVAL_MS + 1000)).toBe(
+      false
+    );
+
+    vi.unstubAllGlobals();
   });
 });

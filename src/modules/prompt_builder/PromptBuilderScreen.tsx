@@ -35,6 +35,7 @@ import {
   assemblePrompt,
   buildComponentGeneratorPrompt,
   buildCrossAiReviewPrompt,
+  buildSessionAFollowUpFromReview,
   clearPromptHistoryOutput,
   createEmptyDraft,
   deletePromptComponent,
@@ -140,6 +141,8 @@ export function PromptBuilderScreen() {
   const [geminiSessionBusy, setGeminiSessionBusy] = useState<
     null | 'session_a' | 'session_b' | 'refine_a'
   >(null);
+  const sessionAOutputRef = useRef<HTMLDivElement | null>(null);
+  const reviewResultRef = useRef<HTMLDivElement | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<{
     type: 'component' | 'template';
@@ -846,7 +849,10 @@ export function PromptBuilderScreen() {
                 />
 
               {sessionAOutput && (
-                <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/40 p-3 dark:border-violet-900/50 dark:bg-violet-950/20">
+                <div
+                  ref={sessionAOutputRef}
+                  className="space-y-2.5 rounded-xl border border-violet-200 bg-violet-50/40 p-3 dark:border-violet-900/50 dark:bg-violet-950/20"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-bold text-violet-900 dark:text-violet-200">
                       Output Akhir Session A ({Math.floor(sessionAHistory.length / 2)} putaran):
@@ -870,9 +876,10 @@ export function PromptBuilderScreen() {
                           const ok = await copyTextToClipboard(sessionAOutput);
                           setToast(ok ? 'Output akhir tersalin!' : 'Gagal salin.');
                         }}
-                        className="rounded-lg border border-violet-300 bg-white px-2.5 py-1 text-[10px] font-bold text-violet-800 dark:border-violet-700 dark:bg-slate-800 dark:text-violet-200"
+                        className="inline-flex items-center gap-1 rounded-lg border border-violet-300 bg-white px-2.5 py-1 text-[10px] font-bold text-violet-800 dark:border-violet-700 dark:bg-slate-800 dark:text-violet-200"
                       >
-                        Salin Output
+                        <Copy className="h-3 w-3" />
+                        <span>Salin Output</span>
                       </button>
                       <button
                         type="button"
@@ -898,12 +905,9 @@ export function PromptBuilderScreen() {
                       </button>
                     </div>
                   </div>
-                  <textarea
-                    readOnly
-                    rows={6}
-                    value={sessionAOutput}
-                    className="w-full rounded-xl border border-violet-200 bg-white p-2.5 text-xs dark:border-violet-800 dark:bg-slate-900"
-                  />
+                  <div className="max-h-[460px] overflow-y-auto rounded-xl border border-violet-200 bg-white p-3.5 text-sm dark:border-violet-800 dark:bg-slate-900">
+                    <SimpleMarkdown content={sessionAOutput} />
+                  </div>
                 </div>
               )}
             </div>
@@ -1659,6 +1663,9 @@ export function PromptBuilderScreen() {
                   }
                   setReviewRawResult(res.text);
                   setToast('Penilaian dari Session B (Terisolasi) diterima!');
+                  window.setTimeout(() => {
+                    reviewResultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }, 80);
                 }}
               />
 
@@ -1678,24 +1685,27 @@ export function PromptBuilderScreen() {
             </section>
 
             {/* Langkah 3: Tempel Hasil AI Penilai & Salin Prompt Baru */}
-            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <section
+              ref={reviewResultRef}
+              className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+            >
               <h2 className="text-xs font-bold text-slate-900 dark:text-white">
-                3. Tempel Hasil dari AI Penilai &amp; Ambil Prompt Baru
+                3. Hasil Kritik AI Penilai &amp; Lanjut ke Session A
               </h2>
               <textarea
                 rows={5}
                 value={reviewRawResult}
                 onChange={(e) => setReviewRawResult(e.target.value)}
-                placeholder="Tempel seluruh balasan dari AI Penilai di sini..."
+                placeholder="Tempel seluruh balasan dari AI Penilai di sini (otomatis terisi jika memakai tombol 2b)..."
                 className="w-full rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-700 dark:bg-slate-800"
               />
 
               {parsedReview.critique && (
-                <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
-                  <p className="mb-1 font-bold text-slate-900 dark:text-white">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">
+                  <p className="mb-2 font-bold text-slate-900 dark:text-white">
                     Penilaian &amp; Kritik AI Penilai:
                   </p>
-                  <p className="whitespace-pre-line">{parsedReview.critique}</p>
+                  <SimpleMarkdown content={parsedReview.critique} />
                 </div>
               )}
 
@@ -1726,44 +1736,61 @@ export function PromptBuilderScreen() {
                     <Copy className="h-4 w-4" />
                     <span>Salin Prompt Baru untuk AI Awal / Sesi Baru</span>
                   </button>
-
-                  <GeminiActionButton
-                    label={
-                      sessionAHistory.length > 0
-                        ? 'Kirim Hasil Review ke Session Awal (A)'
-                        : 'Jalankan Prompt Baru di Gemini (Session A)'
-                    }
-                    loadingLabel="Mengirim ke Session A..."
-                    loading={geminiSessionBusy === 'refine_a'}
-                    disabled={geminiSessionBusy !== null}
-                    className="bg-indigo-600 dark:bg-indigo-600"
-                    onAction={async () => {
-                      setGeminiSessionBusy('refine_a');
-                      const res =
-                        sessionAHistory.length > 0
-                          ? await runGeminiChatTurn(sessionAHistory, parsedReview.refinedPrompt)
-                          : await callGeminiStateless(parsedReview.refinedPrompt);
-                      setGeminiSessionBusy(null);
-                      if (!res.ok || !res.text) {
-                        setToast(res.error ?? 'Gagal mengirim ke Session A.');
-                        return;
-                      }
-                      setSessionAHistory(res.nextHistory ?? []);
-                      setSessionAOutput(res.text);
-                      setState((prev) =>
-                        recordPromptHistory(
-                          prev,
-                          draft,
-                          parsedReview.refinedPrompt || assembled.prompt,
-                          new Date(),
-                          res.text
-                        )
-                      );
-                      setActiveTab('builder');
-                      setToast('Hasil perbaikan Session A diperbarui & disimpan ke Riwayat!');
-                    }}
-                  />
                 </div>
+              )}
+
+              {reviewRawResult.trim() && (
+                <GeminiActionButton
+                  label={
+                    sessionAHistory.length > 0
+                      ? 'Lanjut ke Session A dengan Hasil Kritik Ini'
+                      : 'Jalankan Hasil Kritik/Prompt Baru di Session A'
+                  }
+                  loadingLabel="Mengirim ke Session A..."
+                  loading={geminiSessionBusy === 'refine_a'}
+                  disabled={geminiSessionBusy !== null}
+                  className="bg-indigo-600 dark:bg-indigo-600"
+                  onAction={async () => {
+                    const followUpPrompt = buildSessionAFollowUpFromReview({
+                      oldPrompt: reviewOldPrompt,
+                      rawReview: reviewRawResult,
+                      hasSessionAHistory: sessionAHistory.length > 0
+                    });
+                    if (!followUpPrompt) {
+                      setToast('Hasil kritik masih kosong.');
+                      return;
+                    }
+                    setGeminiSessionBusy('refine_a');
+                    const res =
+                      sessionAHistory.length > 0
+                        ? await runGeminiChatTurn(sessionAHistory, followUpPrompt)
+                        : await callGeminiStateless(followUpPrompt);
+                    setGeminiSessionBusy(null);
+                    if (!res.ok || !res.text) {
+                      setToast(res.error ?? 'Gagal mengirim ke Session A.');
+                      return;
+                    }
+                    setSessionAHistory(res.nextHistory ?? []);
+                    setSessionAOutput(res.text);
+                    setState((prev) =>
+                      recordPromptHistory(
+                        prev,
+                        draft,
+                        parsedReview.refinedPrompt || followUpPrompt,
+                        new Date(),
+                        res.text
+                      )
+                    );
+                    setActiveTab('builder');
+                    setToast('Hasil perbaikan Session A diperbarui & disimpan ke Riwayat!');
+                    window.setTimeout(() => {
+                      sessionAOutputRef.current?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center'
+                      });
+                    }, 100);
+                  }}
+                />
               )}
             </section>
           </div>

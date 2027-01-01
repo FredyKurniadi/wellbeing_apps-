@@ -649,11 +649,12 @@ function PromptBuilderGuide() {
         </li>
         <li>
           <strong>Tab Review AI (2 Session Terisolasi A &amp; B):</strong> Session A menghasilkan
-          jawaban awal. Saat menilai di Tab Review AI, penilaian dijalankan pada{' '}
-          <strong>Session B yang terpisah</strong> (tanpa riwayat Session A agar objektif), lalu
-          hasil kritik &amp; <strong>Prompt Baru</strong> dari Session B dapat langsung dikirim
-          kembali ke <strong>Session Awal (A)</strong> untuk menyempurnakan jawaban — atau disalin
-          manual bila tanpa API Key.
+          jawaban awal dengan tampilan rapi (Markdown &amp; rumus matematika otomatis terformat) dan
+          tombol <strong>Salin Output</strong>. Saat menilai di Tab Review AI, penilaian dijalankan
+          pada <strong>Session B yang terpisah</strong> (tanpa riwayat Session A agar objektif),
+          lalu hasil kritik maupun <strong>Prompt Baru</strong> dari Session B dapat langsung
+          dikirim kembali ke <strong>Session Awal (A)</strong> untuk menyempurnakan jawaban — atau
+          disalin manual bila tanpa API Key.
         </li>
       </ul>
     </section>
