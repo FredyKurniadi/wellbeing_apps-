@@ -33,26 +33,17 @@ describe('autoUpdateService', () => {
     );
   });
 
-  it('mengembalikan true saat window.open berhasil dan false saat diblokir popup blocker', async () => {
-    const okOpen = vi.fn(() => ({} as Window));
-    const blockedOpen = vi.fn(() => null);
+  it('memuat ulang di tab yang sama (bukan tab baru) saat triggerVercelUpdateOpen dipanggil', async () => {
+    const navigate = vi.fn();
 
-    const okResult = await triggerVercelUpdateOpen({
+    const result = await triggerVercelUpdateOpen({
       nowMs: 555,
-      openWindow: okOpen
+      navigate
     });
-    expect(okResult).toBe(true);
-    expect(okOpen).toHaveBeenCalledWith(
-      'https://wellbeing-apps.vercel.app/?v=555',
-      '_blank',
-      'noopener,noreferrer'
+    expect(result).toBe(true);
+    expect(navigate).toHaveBeenCalledWith(
+      'https://wellbeing-apps.vercel.app/?v=555'
     );
-
-    const blockedResult = await triggerVercelUpdateOpen({
-      nowMs: 666,
-      openWindow: blockedOpen
-    });
-    expect(blockedResult).toBe(false);
   });
 
   it('hanya mengizinkan 1 kali klaim per jam agar tab tidak terbuka berulang kali', () => {

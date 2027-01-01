@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.42';
+export const APP_VERSION = '1.10.43';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.43',
+    date: '2027-01-01',
+    title: 'Update Versi Tanpa Menambah Tab Baru',
+    changes: [
+      'Pembaruan otomatis maupun tombol update manual kini langsung memuat ulang di tab yang sama sehingga tidak lagi menambah atau menduplikasi tab di browser HP maupun laptop.'
+    ]
+  },
   {
     version: '1.10.42',
     date: '2027-01-01',

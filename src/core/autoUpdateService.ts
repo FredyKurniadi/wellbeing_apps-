@@ -70,25 +70,23 @@ export function claimHourlyAutoUpdateSlot(
 export async function triggerVercelUpdateOpen(options?: {
   nowMs?: number;
   forceRecord?: boolean;
-  openWindow?: (url: string, target: string, features: string) => Window | null;
+  navigate?: (url: string) => void;
 }): Promise<boolean> {
   const nowMs = options?.nowMs ?? Date.now();
-  // Selalu catat timestamp sebelum await/open karena window.open dengan 'noopener,noreferrer'
-  // mengembalikan null meskipun tab berhasil dibuka.
   setLastAutoUpdateOpenMs(nowMs);
   await refreshServiceWorkers();
 
-  const openFn =
-    options?.openWindow ??
-    (typeof window !== 'undefined' ? window.open.bind(window) : undefined);
+  const targetUrl = buildVercelUpdateUrl(nowMs);
+  if (options?.navigate) {
+    options.navigate(targetUrl);
+    return true;
+  }
 
-  if (!openFn) return false;
+  if (typeof window !== 'undefined' && window.location) {
+    // Muat ulang di tab yang sama agar tidak pernah menambah/menduplikasi tab baru
+    window.location.replace(targetUrl);
+    return true;
+  }
 
-  const opened = openFn(
-    buildVercelUpdateUrl(nowMs),
-    '_blank',
-    'noopener,noreferrer'
-  );
-
-  return opened !== null;
+  return false;
 }

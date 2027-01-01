@@ -118,8 +118,7 @@ function HubGuide() {
         <li>
           <strong>Mode Coba Tutorial, Cek Versi, &amp; Update Otomatis:</strong> Setiap aplikasi memiliki tombol{' '}
           <strong>Tutorial</strong> (dan tombol <strong>Coba Tutorial</strong> di Beranda) untuk
-          mencoba dalam mode terisolasi yang otomatis terhapus saat keluar. Aplikasi otomatis membuka tautan{' '}
-          <strong>https://wellbeing-apps.vercel.app/</strong> setiap 1 jam agar versi Anda selalu terbaru. Ketuk{' '}
+          mencoba dalam mode terisolasi yang otomatis terhapus saat keluar. Aplikasi otomatis memperbarui ke versi terbaru setiap 1 jam di tab yang sama (tanpa menambah tab baru). Ketuk{' '}
           <strong>v1.x.x</strong> di Beranda kapan saja untuk melihat riwayat update atau menekan tombol update manual.
         </li>
         <li>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ClipboardCopy, ExternalLink, History, RefreshCw } from 'lucide-react';
+import { ClipboardCopy, History, RefreshCw } from 'lucide-react';
 import { BottomSheet } from '@shared/ui/BottomSheet';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
 import {
@@ -7,10 +7,7 @@ import {
   APP_VERSION,
   formatChangelogShareText
 } from '@core/changelog';
-import {
-  VERCEL_APP_URL,
-  triggerVercelUpdateOpen
-} from '@core/autoUpdateService';
+import { triggerVercelUpdateOpen } from '@core/autoUpdateService';
 
 interface ChangelogModalProps {
   open: boolean;
@@ -60,34 +57,22 @@ export function ChangelogModal({ open, onClose }: ChangelogModalProps) {
 
         <div className="space-y-1.5 rounded-xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-900/50 dark:bg-sky-950/25">
           <p className="text-[11px] font-bold text-sky-900 dark:text-sky-200">
-            Buka &amp; Update ke Versi Terbaru (Vercel):
+            Update ke Versi Terbaru:
           </p>
           <p className="text-[10px] leading-relaxed text-sky-800/80 dark:text-sky-300/80">
-            Aplikasi otomatis membuka tautan Vercel setiap 1 jam agar versi tetap terbaru. Anda juga tetap dapat menekan tombol di bawah kapan saja:
+            Aplikasi otomatis memeriksa dan memuat ulang ke versi terbaru setiap 1 jam di tab yang sama (tanpa membuka tab baru). Anda juga dapat menekan tombol di bawah kapan saja:
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={VERCEL_APP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => {
-                e.preventDefault();
+            <button
+              type="button"
+              onClick={() => {
                 void handleForceOpenAndUpdate();
               }}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-sky-600 px-3 text-[11px] font-bold text-white active:bg-sky-700"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              <span>Buka &amp; Update Sekarang</span>
-              <ExternalLink className="h-3 w-3" />
-            </a>
-            <a
-              href={VERCEL_APP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[11px] font-semibold text-sky-700 underline dark:text-sky-300"
-            >
-              {VERCEL_APP_URL}
-            </a>
+              <span>Muat Ulang &amp; Update Sekarang</span>
+            </button>
           </div>
         </div>
 
