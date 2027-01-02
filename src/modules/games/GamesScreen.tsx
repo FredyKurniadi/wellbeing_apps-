@@ -1,0 +1,946 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Award,
+  Check,
+  Copy,
+  Crown,
+  Gamepad2,
+  Play,
+  Plus,
+  RefreshCw,
+  Send,
+  Trophy,
+  UserCheck,
+  Users,
+  X
+} from 'lucide-react';
+import {
+  loadAllowedUsers,
+  subscribeFirebaseAuth,
+  type AllowedUserEmail,
+  type AuthUserSession
+} from '@core/authAndFeedbackService';
+import { APP_INVITE_URL } from '@core/InviteButton';
+import { copyTextToClipboard } from '@shared/ui/clipboard';
+import {
+  CARD_RANKS,
+  MAX_GAME_DITO_PLAYERS,
+  MIN_GAME_DITO_PLAYERS,
+  SUIT_META,
+  buildInvitationShareMessage,
+  formatCardLabel,
+  getAskableCardsForRank,
+  getAskableRanks
+} from './gameDitoEngine';
+import {
+  closeGameDitoRoom,
+  createGameDitoRoom,
+  respondGameDitoInvite,
+  startGameDitoRoom,
+  subscribeGameDitoLeaderboard,
+  subscribeMyGameDitoRooms,
+  submitGameDitoTurn
+} from './gameDitoFirestoreService';
+import type {
+  CardRank,
+  CardSuit,
+  GameDitoLeaderboardEntry,
+  GameDitoRoom,
+  PlayingCard
+} from './types';
+
+type GamesTab = 'play' | 'leaderboard' | 'rules';
+
+function sortHand(cards: readonly PlayingCard[]): PlayingCard[] {
+  const rankIdx = new Map(CARD_RANKS.map((r, i) => [r, i]));
+  return [...cards].sort(
+    (a, b) =>
+      (rankIdx.get(a.rank) ?? 0) - (rankIdx.get(b.rank) ?? 0) ||
+      a.suit.localeCompare(b.suit)
+  );
+}
+
+export function GamesScreen() {
+  const [session, setSession] = useState<AuthUserSession | null>(null);
+  const [activeTab, setActiveTab] = useState<GamesTab>('play');
+  const [rooms, setRooms] = useState<GameDitoRoom[]>([]);
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [leaderboard, setLeaderboard] = useState<GameDitoLeaderboardEntry[]>([]);
+  const [allowedUsers, setAllowedUsers] = useState<AllowedUserEmail[]>([]);
+  const [selectedInvitees, setSelectedInvitees] = useState<string[]>([]);
+  const [creatingRoom, setCreatingRoom] = useState(false);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [busyAction, setBusyAction] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Turn selection state
+  const [targetEmail, setTargetEmail] = useState('');
+  const [selectedRank, setSelectedRank] = useState<CardRank | ''>('');
+  const [selectedSuit, setSelectedSuit] = useState<CardSuit | ''>('');
+
+  useEffect(() => {
+    const unsub = subscribeFirebaseAuth((user) => {
+      setSession(user);
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const myEmail = (session?.email ?? '').trim().toLowerCase();
+  const myName =
+    session?.displayName?.trim() || (myEmail ? myEmail.split('@')[0] : 'Pemain');
+
+  useEffect(() => {
+    if (!myEmail) {
+      setRooms([]);
+      return;
+    }
+    const unsubRooms = subscribeMyGameDitoRooms(myEmail, (nextRooms) => {
+      setRooms(nextRooms);
+      setSelectedRoomId((prev) => {
+        if (prev && nextRooms.some((r) => r.id === prev)) return prev;
+        const active = nextRooms.find((r) => r.status === 'playing' || r.status === 'lobby');
+        return active?.id ?? nextRooms[0]?.id ?? null;
+      });
+    });
+    const unsubLb = subscribeGameDitoLeaderboard(setLeaderboard);
+
+    void loadAllowedUsers().then(setAllowedUsers);
+
+    return () => {
+      unsubRooms();
+      unsubLb();
+    };
+  }, [myEmail]);
+
+  const activeRoom = useMemo(
+    () => rooms.find((r) => r.id === selectedRoomId) ?? null,
+    [rooms, selectedRoomId]
+  );
+
+  const pendingInvites = useMemo(
+    () =>
+      rooms.filter((r) =>
+        r.players.some(
+          (p) => p.email === myEmail && p.inviteStatus === 'pending'
+        )
+      ),
+    [rooms, myEmail]
+  );
+
+  const playState = activeRoom?.playState ?? null;
+  const myHand = useMemo(
+    () => sortHand(playState?.hands[myEmail] ?? []),
+    [playState, myEmail]
+  );
+
+  const currentTurnEmail =
+    playState && playState.turnOrder.length > 0
+      ? playState.turnOrder[playState.currentTurnIndex]
+      : '';
+  const isMyTurn =
+    activeRoom?.status === 'playing' && currentTurnEmail === myEmail;
+
+  const askableRanks = useMemo(() => getAskableRanks(myHand), [myHand]);
+  const askableCards = useMemo(
+    () => (selectedRank ? getAskableCardsForRank(myHand, selectedRank) : []),
+    [myHand, selectedRank]
+  );
+
+  // Reset invalid selections when hand or room changes
+  useEffect(() => {
+    if (selectedRank && !askableRanks.includes(selectedRank)) {
+      setSelectedRank('');
+      setSelectedSuit('');
+    }
+  }, [askableRanks, selectedRank]);
+
+  useEffect(() => {
+    if (
+      selectedRank &&
+      selectedSuit &&
+      !askableCards.some((c) => c.suit === selectedSuit)
+    ) {
+      setSelectedSuit('');
+    }
+  }, [askableCards, selectedRank, selectedSuit]);
+
+  const opponentsInGame = useMemo(() => {
+    if (!activeRoom || !playState) return [];
+    return playState.turnOrder
+      .filter((email) => email !== myEmail)
+      .map((email) => {
+        const slot = activeRoom.players.find((p) => p.email === email);
+        return {
+          email,
+          name: slot?.name ?? email.split('@')[0],
+          cardCount: playState.hands[email]?.length ?? 0,
+          sets: playState.completedSets[email] ?? []
+        };
+      });
+  }, [activeRoom, playState, myEmail]);
+
+  const invitableUsers = useMemo(
+    () =>
+      allowedUsers.filter(
+        (u) => u.email.trim().toLowerCase() !== myEmail
+      ),
+    [allowedUsers, myEmail]
+  );
+
+  const handleCopyInviteText = async () => {
+    const msg = buildInvitationShareMessage(APP_INVITE_URL, myName);
+    const ok = await copyTextToClipboard(msg);
+    setToast(
+      ok
+        ? 'Pesan undangan tersalin! Kirimkan ke teman Anda.'
+        : 'Gagal menyalin pesan undangan.'
+    );
+  };
+
+  const handleCreateRoom = async () => {
+    if (!myEmail || creatingRoom) return;
+    setCreatingRoom(true);
+    const invitees = selectedInvitees.map((email) => {
+      const user = allowedUsers.find(
+        (u) => u.email.trim().toLowerCase() === email
+      );
+      return {
+        email,
+        name: user?.note?.trim() || email.split('@')[0]
+      };
+    });
+    const res = await createGameDitoRoom({
+      hostEmail: myEmail,
+      hostName: myName,
+      invitees
+    });
+    setCreatingRoom(false);
+    if (!res.ok) {
+      setToast(res.error ?? 'Gagal membuat room.');
+      return;
+    }
+    setSelectedInvitees([]);
+    setShowCreateForm(false);
+    if (res.roomId) setSelectedRoomId(res.roomId);
+    setToast('Room dibuat & undangan terkirim ke pemain yang dipilih!');
+  };
+
+  const handleRespondInvite = async (
+    roomId: string,
+    decision: 'accepted' | 'declined'
+  ) => {
+    if (!myEmail || busyAction) return;
+    setBusyAction(true);
+    const res = await respondGameDitoInvite(roomId, myEmail, myName, decision);
+    setBusyAction(false);
+    if (!res.ok) {
+      setToast(res.error ?? 'Gagal merespons undangan.');
+      return;
+    }
+    setToast(
+      decision === 'accepted'
+        ? 'Undangan diterima! Menunggu permainan dimulai.'
+        : 'Undangan ditolak.'
+    );
+  };
+
+  const handleStartGame = async (roomId: string) => {
+    if (!myEmail || busyAction) return;
+    setBusyAction(true);
+    const res = await startGameDitoRoom(roomId, myEmail);
+    setBusyAction(false);
+    if (!res.ok) {
+      setToast(res.error ?? 'Gagal memulai game.');
+      return;
+    }
+    setToast('Kartu dikocok & dibagikan! Permainan dimulai.');
+  };
+
+  const handleAskCard = async () => {
+    if (!activeRoom || !targetEmail || !selectedRank || !selectedSuit || busyAction) {
+      return;
+    }
+    setBusyAction(true);
+    const res = await submitGameDitoTurn(activeRoom.id, myEmail, targetEmail, {
+      rank: selectedRank,
+      suit: selectedSuit
+    });
+    setBusyAction(false);
+    if (!res.ok) {
+      setToast(res.error ?? 'Gagal mengirim tebakan.');
+      return;
+    }
+    setSelectedSuit('');
+  };
+
+  return (
+    <div className="space-y-4 pb-8">
+      {toast && (
+        <div className="rounded-xl border border-fuchsia-300 bg-fuchsia-50 px-3 py-2 text-xs font-semibold text-fuchsia-900 dark:border-fuchsia-800 dark:bg-fuchsia-950/50 dark:text-fuchsia-200">
+          {toast}
+        </div>
+      )}
+
+      {/* Header Kumpulan Game */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-fuchsia-600 text-white">
+              <Gamepad2 className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Game Dito (Kartu Remi)
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Koleksi Game Multiplayer &bull; 2–{MAX_GAME_DITO_PLAYERS} Pemain
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleCopyInviteText()}
+            className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-fuchsia-300 bg-fuchsia-50 px-3 text-[11px] font-bold text-fuchsia-800 active:bg-fuchsia-100 dark:border-fuchsia-800 dark:bg-fuchsia-950/40 dark:text-fuchsia-200"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            <span>Salin Undangan</span>
+          </button>
+        </div>
+
+        {/* Sub-tabs */}
+        <div className="mt-3 grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+          {(
+            [
+              ['play', 'Lobby & Main'],
+              ['leaderboard', 'Leaderboard'],
+              ['rules', 'Aturan Main']
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              className={`min-h-[38px] rounded-lg text-xs font-bold transition ${
+                activeTab === id
+                  ? 'bg-white text-fuchsia-700 shadow-sm dark:bg-slate-900 dark:text-fuchsia-300'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* TAB: ATURAN MAIN */}
+      {activeTab === 'rules' && (
+        <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            Aturan Game Dito
+          </h3>
+          <ul className="list-disc space-y-1.5 pl-4">
+            <li>
+              Menggunakan <strong>52 kartu remi standar tanpa Joker</strong> (tidak ada kartu ganda).
+            </li>
+            <li>
+              Dimainkan oleh <strong>2 sampai 7 pemain</strong>; setiap pemain mendapat{' '}
+              <strong>7 kartu</strong> di awal setelah dikocok acak, dan sisanya menjadi{' '}
+              <strong>kartu cangkul</strong>.
+            </li>
+            <li>
+              Urutan giliran ditentukan secara <strong>acak di awal</strong> dan berputar periodik.
+            </li>
+            <li>
+              Pada giliran Anda, pilih <strong>1 pemain lawan</strong> dan tebak{' '}
+              <strong>1 kartu spesifik</strong> (Angka/J/Q/K/A + Diamond/Clover/Love/Padung).
+            </li>
+            <li>
+              <strong>Syarat Bertanya:</strong> Anda hanya boleh menanyakan angka/huruf yang{' '}
+              <strong>sudah Anda pegang</strong> minimal 1 buah, dan{' '}
+              <strong>tidak boleh</strong> menanyakan jenis kartu yang sudah ada di tangan Anda.
+            </li>
+            <li>
+              Jika lawan <strong>punya</strong> kartu tersebut, kartunya diberikan ke Anda dan Anda{' '}
+              <strong>boleh menebak lagi</strong> ke siapa saja.
+            </li>
+            <li>
+              Jika lawan <strong>tidak punya</strong>, Anda wajib{' '}
+              <strong>ambil 1 kartu cangkul</strong> (jika kartu cangkul habis, tidak perlu
+              cangkul) dan giliran berpindah ke pemain berikutnya.
+            </li>
+            <li>
+              Jika Anda mengumpulkan <strong>4 kartu dengan angka/huruf yang sama</strong>{' '}
+              (Diamond, Clover, Love, Padung), paket 4 kartu tersebut otomatis terbuka di meja.
+              Pemenang adalah pemain dengan <strong>paket 4-sama terbanyak</strong>.
+            </li>
+          </ul>
+        </section>
+      )}
+
+      {/* TAB: LEADERBOARD */}
+      {activeTab === 'leaderboard' && (
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-4 w-4 text-amber-500" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Leaderboard Server Game Dito
+            </h3>
+          </div>
+          {leaderboard.length === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Belum ada data kemenangan tercatat di server. Selesaikan 1 permainan untuk mengisi
+              leaderboard!
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {leaderboard.map((entry, idx) => (
+                <div
+                  key={entry.email}
+                  className="flex items-center justify-between rounded-xl border border-slate-200 p-2.5 text-xs dark:border-slate-800"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`flex h-7 w-7 items-center justify-center rounded-lg font-bold ${
+                        idx === 0
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      #{idx + 1}
+                    </span>
+                    <div>
+                      <p className="font-bold text-slate-900 dark:text-white">{entry.name}</p>
+                      <p className="text-[10px] text-slate-500">{entry.gamesPlayed}x main</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-fuchsia-700 dark:text-fuchsia-300">
+                      {entry.wins} Menang
+                    </p>
+                    <p className="text-[10px] text-slate-500">{entry.totalSets} paket 4-sama</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB: LOBBY & MAIN */}
+      {activeTab === 'play' && !session && (
+        <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/25 dark:text-amber-200">
+          <p className="font-bold">Login dengan Email Terdaftar Diperlukan</p>
+          <p>
+            Untuk bermain Game Dito, menerima undangan teman, dan masuk Leaderboard server, silakan
+            masuk melalui ikon <strong>Akun &amp; Login</strong> di pojok kanan atas Beranda. Jika
+            email Anda belum terdaftar, kirimkan pengajuan akun lewat menu{' '}
+            <strong>Kotak Saran / Daftar Akun</strong> agar dapat di-ACC admin.
+          </p>
+        </section>
+      )}
+
+      {activeTab === 'play' && session && (
+        <div className="space-y-4">
+          {/* Undangan Masuk */}
+          {pendingInvites.length > 0 && (
+            <section className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 dark:border-amber-800 dark:bg-amber-950/30">
+              <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                Undangan Bermain Masuk ({pendingInvites.length})
+              </p>
+              {pendingInvites.map((inv) => (
+                <div
+                  key={inv.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-2.5 text-xs dark:bg-slate-900"
+                >
+                  <div>
+                    <p className="font-bold text-slate-900 dark:text-white">
+                      Ajakan dari {inv.hostName}
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      {inv.acceptedEmails.length}/{inv.players.length} pemain sudah accept
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busyAction}
+                      onClick={() => void handleRespondInvite(inv.id, 'accepted')}
+                      className="flex min-h-[38px] items-center gap-1 rounded-lg bg-emerald-600 px-3 text-[11px] font-bold text-white"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Accept</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyAction}
+                      onClick={() => void handleRespondInvite(inv.id, 'declined')}
+                      className="flex min-h-[38px] items-center gap-1 rounded-lg border border-rose-300 px-2.5 text-[11px] font-bold text-rose-700 dark:border-rose-800 dark:text-rose-300"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Tolak</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {/* Tombol Buat Room / Pilih Room */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCreateForm((v) => !v)}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-fuchsia-600 px-4 text-xs font-bold text-white active:bg-fuchsia-700"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{showCreateForm ? 'Tutup Form Undang' : 'Buat Room & Undang Teman'}</span>
+            </button>
+
+            {rooms.length > 0 && (
+              <select
+                value={selectedRoomId ?? ''}
+                onChange={(e) => setSelectedRoomId(e.target.value)}
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold dark:border-slate-700 dark:bg-slate-900"
+              >
+                {rooms.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    Room {r.hostName} ({r.status === 'lobby' ? 'Lobby' : r.status === 'playing' ? 'Sedang Main' : 'Selesai'})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {/* Form Undang Pemain Terdaftar */}
+          {showCreateForm && (
+            <section className="space-y-3 rounded-2xl border border-fuchsia-200 bg-white p-4 dark:border-fuchsia-900/50 dark:bg-slate-900">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                  Pilih Pemain Terdaftar (1–{MAX_GAME_DITO_PLAYERS - 1} teman)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => void loadAllowedUsers().then(setAllowedUsers)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-fuchsia-600"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  <span>Muat Ulang</span>
+                </button>
+              </div>
+
+              {invitableUsers.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  Belum ada email teman lain yang terdaftar. Gunakan tombol{' '}
+                  <strong>Salin Undangan</strong> di atas untuk mengajak teman mendaftar, lalu ACC
+                  email mereka di panel Admin.
+                </p>
+              ) : (
+                <div className="max-h-52 space-y-1.5 overflow-y-auto">
+                  {invitableUsers.map((u) => {
+                    const email = u.email.trim().toLowerCase();
+                    const checked = selectedInvitees.includes(email);
+                    return (
+                      <label
+                        key={u.id}
+                        className="flex min-h-[42px] cursor-pointer items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs dark:border-slate-700"
+                      >
+                        <div>
+                          <p className="font-bold text-slate-900 dark:text-white">
+                            {u.note?.trim() || email.split('@')[0]}
+                          </p>
+                          <p className="text-[10px] text-slate-500">{email}</p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              if (selectedInvitees.length >= MAX_GAME_DITO_PLAYERS - 1) {
+                                setToast(`Maksimal ${MAX_GAME_DITO_PLAYERS} pemain dalam 1 game.`);
+                                return;
+                              }
+                              setSelectedInvitees((prev) => [...prev, email]);
+                            } else {
+                              setSelectedInvitees((prev) => prev.filter((x) => x !== email));
+                            }
+                          }}
+                          className="h-4 w-4 accent-fuchsia-600"
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={creatingRoom || selectedInvitees.length === 0}
+                onClick={() => void handleCreateRoom()}
+                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-fuchsia-600 text-xs font-bold text-white disabled:opacity-50"
+              >
+                <Send className="h-4 w-4" />
+                <span>
+                  {creatingRoom
+                    ? 'Mengirim Undangan...'
+                    : `Kirim Undangan (${selectedInvitees.length} Pemain)`}
+                </span>
+              </button>
+            </section>
+          )}
+
+          {/* LOBBY VIEW */}
+          {activeRoom && activeRoom.status === 'lobby' && (
+            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-fuchsia-600" />
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                    Lobby Room ({activeRoom.acceptedEmails.length}/{activeRoom.players.length}{' '}
+                    Accept)
+                  </h3>
+                </div>
+                <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  Host: {activeRoom.hostName}
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                {activeRoom.players.map((p) => (
+                  <div
+                    key={p.email}
+                    className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs dark:border-slate-800"
+                  >
+                    <div className="flex items-center gap-2">
+                      <UserCheck
+                        className={`h-4 w-4 ${
+                          p.inviteStatus === 'accepted'
+                            ? 'text-emerald-600'
+                            : p.inviteStatus === 'declined'
+                            ? 'text-rose-500'
+                            : 'text-amber-500'
+                        }`}
+                      />
+                      <div>
+                        <p className="font-bold text-slate-900 dark:text-white">
+                          {p.name} {p.isHost ? '(Host)' : ''}
+                        </p>
+                        <p className="text-[10px] text-slate-500">{p.email}</p>
+                      </div>
+                    </div>
+                    <span
+                      className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                        p.inviteStatus === 'accepted'
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                          : p.inviteStatus === 'declined'
+                          ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                          : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                      }`}
+                    >
+                      {p.inviteStatus === 'accepted'
+                        ? 'Sudah Accept'
+                        : p.inviteStatus === 'declined'
+                        ? 'Ditolak'
+                        : 'Menunggu'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {(activeRoom.hostEmail === myEmail ||
+                activeRoom.acceptedEmails.includes(myEmail)) && (
+                <button
+                  type="button"
+                  disabled={
+                    busyAction ||
+                    activeRoom.acceptedEmails.length < MIN_GAME_DITO_PLAYERS ||
+                    activeRoom.acceptedEmails.length > MAX_GAME_DITO_PLAYERS
+                  }
+                  onClick={() => void handleStartGame(activeRoom.id)}
+                  className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  <Play className="h-4 w-4" />
+                  <span>
+                    Mulai Game ({activeRoom.acceptedEmails.length} Pemain Siap)
+                  </span>
+                </button>
+              )}
+            </section>
+          )}
+
+          {/* ACTIVE GAME VIEW */}
+          {activeRoom && activeRoom.status === 'playing' && playState && (
+            <div className="space-y-3">
+              {/* Info Meja & Giliran */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3.5 text-xs dark:border-slate-800 dark:bg-slate-900">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase text-slate-500">
+                    Giliran Sekarang
+                  </p>
+                  <p className="text-sm font-bold text-fuchsia-700 dark:text-fuchsia-300">
+                    {isMyTurn
+                      ? 'Giliran Anda!'
+                      : activeRoom.players.find((p) => p.email === currentTurnEmail)?.name ??
+                        currentTurnEmail}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-100 px-3 py-1.5 text-right dark:bg-slate-800">
+                  <p className="text-[10px] text-slate-500">Kartu Cangkul</p>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    {playState.stock.length} kartu
+                  </p>
+                </div>
+              </div>
+
+              {/* Lawan & Paket 4-Sama Terbuka (Kartu lawan tetap tersembunyi) */}
+              <div className="grid grid-cols-2 gap-2">
+                {opponentsInGame.map((opp) => {
+                  const isTheirTurn = opp.email === currentTurnEmail;
+                  return (
+                    <div
+                      key={opp.email}
+                      className={`rounded-xl border p-2.5 text-xs ${
+                        isTheirTurn
+                          ? 'border-fuchsia-400 bg-fuchsia-50/50 dark:border-fuchsia-700 dark:bg-fuchsia-950/30'
+                          : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+                      }`}
+                    >
+                      <p className="truncate font-bold text-slate-900 dark:text-white">
+                        {opp.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Sisa kartu: <strong>{opp.cardCount}</strong>
+                      </p>
+                      <p className="mt-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        Paket 4: {opp.sets.length > 0 ? opp.sets.join(', ') : '-'}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Kartu Saya (Privat) */}
+              <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between text-xs">
+                  <p className="font-bold text-slate-900 dark:text-white">
+                    Kartu di Tangan Anda ({myHand.length})
+                  </p>
+                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    Paket 4 Anda:{' '}
+                    {(playState.completedSets[myEmail] ?? []).length > 0
+                      ? playState.completedSets[myEmail].join(', ')
+                      : '-'}
+                  </p>
+                </div>
+
+                {myHand.length === 0 ? (
+                  <p className="text-xs text-slate-500">Tangan Anda kosong.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {myHand.map((card) => {
+                      const suit = SUIT_META[card.suit];
+                      return (
+                        <div
+                          key={`${card.rank}-${card.suit}`}
+                          className={`flex min-w-[46px] flex-col items-center rounded-xl border px-2 py-1.5 text-xs font-bold shadow-sm ${
+                            suit.isRed
+                              ? 'border-rose-200 bg-rose-50/70 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300'
+                              : 'border-slate-300 bg-slate-50 text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+                          }`}
+                        >
+                          <span>{card.rank}</span>
+                          <span className="text-sm leading-none">{suit.symbol}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {/* Panel Tebak Kartu (Hanya aktif saat giliran Anda) */}
+              {isMyTurn && (
+                <section className="space-y-3 rounded-2xl border border-fuchsia-300 bg-fuchsia-50/40 p-3.5 dark:border-fuchsia-800 dark:bg-fuchsia-950/20">
+                  <h3 className="text-xs font-bold text-fuchsia-900 dark:text-fuchsia-200">
+                    Tanya Kartu ke Pemain Lain
+                  </h3>
+
+                  <div>
+                    <p className="mb-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      1. Pilih Pemain Lawan:
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {opponentsInGame.map((opp) => (
+                        <button
+                          key={opp.email}
+                          type="button"
+                          onClick={() => setTargetEmail(opp.email)}
+                          className={`min-h-[38px] rounded-xl px-3 text-xs font-bold ${
+                            targetEmail === opp.email
+                              ? 'bg-fuchsia-600 text-white'
+                              : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                          }`}
+                        >
+                          {opp.name} ({opp.cardCount})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      2. Pilih Angka / Huruf (yang Anda punya):
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {askableRanks.map((rank) => (
+                        <button
+                          key={rank}
+                          type="button"
+                          onClick={() => {
+                            setSelectedRank(rank);
+                            setSelectedSuit('');
+                          }}
+                          className={`min-h-[38px] min-w-[40px] rounded-xl px-2.5 text-xs font-bold ${
+                            selectedRank === rank
+                              ? 'bg-indigo-600 text-white'
+                              : 'border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                          }`}
+                        >
+                          {rank}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {selectedRank && (
+                    <div>
+                      <p className="mb-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        3. Pilih Jenis yang Belum Anda Pegang:
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {askableCards.map((card) => {
+                          const suit = SUIT_META[card.suit];
+                          return (
+                            <button
+                              key={card.suit}
+                              type="button"
+                              onClick={() => setSelectedSuit(card.suit)}
+                              className={`min-h-[42px] rounded-xl px-3 text-xs font-bold ${
+                                selectedSuit === card.suit
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'border border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                              }`}
+                            >
+                              {card.rank} {suit.symbol} ({suit.label})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={
+                      busyAction || !targetEmail || !selectedRank || !selectedSuit
+                    }
+                    onClick={() => void handleAskCard()}
+                    className="flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-xl bg-fuchsia-600 text-xs font-bold text-white disabled:opacity-50"
+                  >
+                    <Send className="h-4 w-4" />
+                    <span>
+                      {selectedRank && selectedSuit
+                        ? `Tanya: Punya ${formatCardLabel({
+                            rank: selectedRank,
+                            suit: selectedSuit
+                          })}?`
+                        : 'Pilih Lawan, Angka, & Jenis'}
+                    </span>
+                  </button>
+                </section>
+              )}
+
+              {/* Riwayat Langkah */}
+              {playState.logs.length > 0 && (
+                <section className="space-y-1.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-[11px] dark:border-slate-800 dark:bg-slate-900">
+                  <p className="font-bold text-slate-900 dark:text-white">
+                    Log Langkah Terbaru
+                  </p>
+                  <div className="max-h-40 space-y-1 overflow-y-auto">
+                    {playState.logs.slice(0, 12).map((log) => (
+                      <p key={log.id} className="text-slate-600 dark:text-slate-300">
+                        <strong>{log.askerName}</strong> tanya{' '}
+                        <strong>{log.targetName}</strong> ({formatCardLabel(log.card)}) &rarr;{' '}
+                        {log.success ? (
+                          <span className="font-bold text-emerald-600">
+                            BENAR!{log.completedRank ? ` (Paket 4 ${log.completedRank} turun!)` : ''}
+                          </span>
+                        ) : (
+                          <span className="font-semibold text-amber-600">
+                            Tidak punya{log.drewCard ? ' (cangkul 1 kartu)' : ' (cangkul habis)'}
+                          </span>
+                        )}
+                      </p>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {activeRoom.hostEmail === myEmail && (
+                <button
+                  type="button"
+                  onClick={() => void closeGameDitoRoom(activeRoom.id)}
+                  className="w-full rounded-xl border border-rose-200 py-2 text-[11px] font-bold text-rose-600 dark:border-rose-900/50"
+                >
+                  Akhiri Room Ini
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* GAME FINISHED VIEW */}
+          {activeRoom && activeRoom.status === 'finished' && playState && (
+            <section className="space-y-3 rounded-2xl border border-emerald-300 bg-emerald-50/60 p-4 text-xs dark:border-emerald-800 dark:bg-emerald-950/30">
+              <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200">
+                <Crown className="h-5 w-5 text-amber-500" />
+                <h3 className="text-sm font-bold">Permainan Selesai!</h3>
+              </div>
+              <p className="font-bold text-slate-900 dark:text-white">
+                Pemenang:{' '}
+                {playState.winnerEmails
+                  .map(
+                    (em) =>
+                      activeRoom.players.find((p) => p.email === em)?.name ?? em
+                  )
+                  .join(', ')}
+              </p>
+              <div className="space-y-1">
+                {playState.turnOrder.map((email) => {
+                  const name =
+                    activeRoom.players.find((p) => p.email === email)?.name ?? email;
+                  const sets = playState.completedSets[email] ?? [];
+                  return (
+                    <div
+                      key={email}
+                      className="flex items-center justify-between rounded-lg bg-white px-3 py-1.5 dark:bg-slate-900"
+                    >
+                      <span className="font-semibold">{name}</span>
+                      <span className="flex items-center gap-1 font-bold text-fuchsia-700 dark:text-fuchsia-300">
+                        <Award className="h-3.5 w-3.5" />
+                        {sets.length} paket ({sets.join(', ') || '-'})
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

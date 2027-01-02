@@ -12,6 +12,7 @@ import { promptBuilderModule } from '@modules/prompt_builder';
 import { mistakeTrackerModule } from '@modules/mistake_tracker';
 import { notesModule } from '@modules/notes';
 import { booksModule } from '@modules/books';
+import { gamesModule } from '@modules/games';
 
 export function registerAllModules(registry: ModuleRegistry): void {
   registry.register(profileModule);
@@ -27,4 +28,5 @@ export function registerAllModules(registry: ModuleRegistry): void {
   registry.register(nutritionModule);
   registry.register(smartBandModule);
   registry.register(promptBuilderModule);
+  registry.register(gamesModule);
 }

@@ -34,6 +34,8 @@ import {
   claimHourlyAutoUpdateSlot,
   triggerVercelUpdateOpen
 } from '@core/autoUpdateService';
+import { subscribeMyGameDitoRooms } from '@modules/games/gameDitoFirestoreService';
+import { showLocalNotification } from '@shared/notifications/localNotificationService';
 import { BackupModal } from '@core/BackupModal';
 import { redeemQuranAccessCode } from '@core/quranQrAccessService';
 import { APP_VERSION } from '@core/changelog';
@@ -126,12 +128,38 @@ export function AppShell() {
   const [driveSyncNotice, setDriveSyncNotice] = useState<
     'needs_reauth' | 'conflict' | null
   >(null);
+  const [pendingGameInviteCount, setPendingGameInviteCount] = useState(0);
+  const notifiedGameInvitesRef = useRef<Set<string>>(new Set());
   const unreadInboxCount = countUnreadInbox(inboxState);
 
   useEffect(() => {
     if (!isFirebaseConfigured()) return;
     return subscribeFirebaseAuth((s) => setAuthSession(s));
   }, []);
+
+  useEffect(() => {
+    const email = authSession?.email?.trim().toLowerCase();
+    if (!email || !isFirebaseConfigured()) {
+      setPendingGameInviteCount(0);
+      return;
+    }
+    return subscribeMyGameDitoRooms(email, (rooms) => {
+      const pending = rooms.filter((r) =>
+        r.players.some((p) => p.email === email && p.inviteStatus === 'pending')
+      );
+      setPendingGameInviteCount(pending.length);
+      for (const inv of pending) {
+        if (!notifiedGameInvitesRef.current.has(inv.id)) {
+          notifiedGameInvitesRef.current.add(inv.id);
+          void showLocalNotification(
+            'Undangan Game Dito',
+            `${inv.hostName} mengundangmu bermain Game Dito. Ketuk untuk bergabung!`,
+            `game-dito-invite-${inv.id}`
+          );
+        }
+      }
+    });
+  }, [authSession?.email]);
 
   useEffect(() => {
     saveInboxState(inboxState);
@@ -717,6 +745,7 @@ export function AppShell() {
             onOpenAccount={() => setAccountOpen(true)}
             authSession={authSession}
             unreadInboxCount={unreadInboxCount}
+            pendingGameInviteCount={pendingGameInviteCount}
             onStartTutorial={() => handleStartTutorial('hub')}
           />
         )}
@@ -788,6 +817,7 @@ interface HubViewProps {
   onOpenAccount: () => void;
   authSession: AuthUserSession | null;
   unreadInboxCount: number;
+  pendingGameInviteCount: number;
   onStartTutorial: () => void;
 }
 
@@ -804,6 +834,7 @@ function HubView({
   onOpenAccount,
   authSession,
   unreadInboxCount,
+  pendingGameInviteCount,
   onStartTutorial
 }: HubViewProps) {
   const [routineState, setRoutineState] = useState<DailyRoutineState>(() =>
@@ -840,9 +871,10 @@ function HubView({
     return {
       mistake_tracker: mistakeDue,
       bible_study: bibleDue,
-      planner: plannerDue
+      planner: plannerDue,
+      games: pendingGameInviteCount
     };
-  }, [routineState, todayIso]);
+  }, [routineState, todayIso, pendingGameInviteCount]);
 
   const handleToggleRoutineStep = (stepId: string) => {
     setRoutineState((prev) => toggleRoutineStepDone(prev, stepId, todayIso));
@@ -893,6 +925,21 @@ function HubView({
           Pilih aplikasi di bawah untuk membukanya secara fokus dan terpisah.
         </p>
       </div>
+
+      {pendingGameInviteCount > 0 && (
+        <button
+          type="button"
+          onClick={() => onSelectModule('games')}
+          className="flex w-full items-center justify-between gap-2 rounded-2xl border border-fuchsia-300 bg-fuchsia-50 px-3.5 py-2.5 text-left text-xs text-fuchsia-950 shadow-xs active:bg-fuchsia-100 dark:border-fuchsia-800 dark:bg-fuchsia-950/40 dark:text-fuchsia-200"
+        >
+          <span className="font-bold">
+            Ada {pendingGameInviteCount} undangan bermain Game Dito! Ketuk untuk Accept &amp; Main.
+          </span>
+          <span className="shrink-0 rounded-lg bg-fuchsia-600 px-2.5 py-1 text-[11px] font-bold text-white">
+            Buka
+          </span>
+        </button>
+      )}
 
       {/* Todo Pagi, Baca Alkitab & Todo Malam (Terpusat di Beranda, default diperkecil) */}
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">

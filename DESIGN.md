@@ -353,3 +353,10 @@ Status rancangan bagian ini **`[ACCEPTED]`** (pondasi aplikasi telah diimplement
   - Admin dapat menambah atau menghapus daftar email pengguna khusus tersebut untuk membuka buku-buku terkunci (`isLocked`) di Perpustakaan Buku.
 - **Kotak Saran ke Admin (Tanpa Login & Tanpa Email) `[ACCEPTED]`:**
   - Siapa saja dapat mengirim saran, masukan, atau laporan bug ke Admin tanpa perlu login atau mengisi email (tersedia input nama opsional, default `Anonim`). Hanya Admin yang dapat melihat daftar saran masuk, mengubah status, dan menghapusnya.
+
+---
+
+## 14. Modul: Kumpulan Game (`games`) — Game Dito `[ACCEPTED]`
+
+- **Koleksi Game Modular (`games`):** Menyediakan wadah kumpulan game (diawali dengan **Game Dito**) yang terhubung dengan akun email terdaftar, undangan real-time, notifikasi in-app & HP, serta leaderboard server.
+- **Aturan Inti Game Dito:** 52 kartu remi tanpa Joker, 2–7 pemain (masing-masing 7 kartu di awal), urutan acak periodik, tebak kartu spesifik berdasarkan angka/huruf yang dimiliki (bukan kartu yang sudah dipegang), tebakan benar mengambil kartu & lanjut menebak, tebakan salah mengambil 1 kartu cangkul (jika masih ada) & pindah giliran, paket 4-sama otomatis terbuka di meja, dan pemenang dihitung dari paket terbanyak.

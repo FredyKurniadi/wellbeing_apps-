@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.43';
+export const APP_VERSION = '1.10.44';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.44',
+    date: '2027-01-02',
+    title: 'Modul Baru: Kumpulan Game (Game Dito)',
+    changes: [
+      'Menambahkan modul Kumpulan Game dengan permainan kartu remi Game Dito (2–7 pemain, aturan paket 4-sama, urutan giliran periodik, dan kartu privat per pemain).',
+      'Menambahkan fitur undangan bermain ke teman terdaftar lengkap dengan notifikasi di HP & di dalam aplikasi, tampilan daftar pemain yang sudah Accept di Lobby, tombol salin pesan undangan, serta Leaderboard server.'
+    ]
+  },
   {
     version: '1.10.43',
     date: '2027-01-01',

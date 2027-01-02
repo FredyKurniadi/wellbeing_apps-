@@ -41,7 +41,8 @@ const GUIDE_TITLES: Record<string, string> = {
   prompt_builder: 'Panduan Prompt Studio',
   mistake_tracker: 'Panduan Tracker Kesalahan / Dosa',
   notes: 'Panduan Notes Biasa',
-  books: 'Panduan Perpustakaan Buku'
+  books: 'Panduan Perpustakaan Buku',
+  games: 'Panduan Kumpulan Game (Game Dito)'
 };
 
 export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
@@ -63,6 +64,7 @@ export function GuideModal({ open, activeModuleId, onClose }: GuideModalProps) {
         {activeModuleId === 'prompt_builder' && <PromptBuilderGuide />}
         {activeModuleId === 'mistake_tracker' && <MistakeTrackerGuide />}
         {activeModuleId === 'notes' && <NotesGuide />}
+        {activeModuleId === 'games' && <GamesGuide />}
         {activeModuleId === 'books' && <BooksGuide />}
 
         {/* Pengingat umum selalu disertakan langsung di tiap modul agar mudah ditemukan */}
@@ -750,6 +752,40 @@ function MistakeTrackerGuide() {
           (memilih sumber renungan seperti Aplikasi Baca Alkitab, Rencana 3 Tahun/GKI, atau buku
           pribadi), lalu sinkronkan ke Jadwal &amp; Todo. Tersedia pula tombol{' '}
           <strong>Buat Doa Pengakuan Dosa &amp; Ucapan Syukur</strong> berstruktur Doa Bapa Kami.
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function GamesGuide() {
+  return (
+    <section className="space-y-2 rounded-2xl border border-slate-200 p-3.5 dark:border-slate-800">
+      <div className="flex items-center gap-2 font-bold text-fuchsia-700 dark:text-fuchsia-300">
+        <span>Panduan Kumpulan Game — Game Dito</span>
+      </div>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>
+          <strong>Login &amp; Undangan:</strong> Pemain mendaftarkan email dan masuk lewat menu Akun.
+          Host membuat room dan mengundang pemain terdaftar (2–7 pemain). Gunakan tombol{' '}
+          <strong>Salin Undangan</strong> untuk mengajak teman baru.
+        </li>
+        <li>
+          <strong>Notifikasi &amp; Lobby:</strong> Pemain yang diundang menerima notifikasi di HP
+          dan di dalam aplikasi. Semua pemain yang sudah <strong>Accept</strong> terlihat di Lobby,
+          dan host atau pemain yang sudah accept bisa menekan <strong>Mulai Game</strong>.
+        </li>
+        <li>
+          <strong>Aturan Main:</strong> 52 kartu remi tanpa Joker (masing-masing 7 kartu, urutan
+          giliran acak periodik). Pada giliran Anda, tanyakan 1 kartu spesifik ke 1 lawan (hanya
+          untuk angka/huruf yang sudah Anda pegang dan jenis yang belum Anda miliki). Jika benar,
+          kartu berpindah dan Anda boleh menebak lagi; jika salah, ambil 1 kartu cangkul (bila
+          masih ada) dan giliran berpindah.
+        </li>
+        <li>
+          <strong>Paket 4-Sama &amp; Leaderboard:</strong> 4 kartu dengan angka/huruf yang sama
+          otomatis terbuka di meja. Pemenang adalah pemilik paket terbanyak dan langsung tercatat di
+          Leaderboard server.
         </li>
       </ul>
     </section>
