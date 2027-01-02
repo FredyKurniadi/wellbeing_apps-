@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.49';
+export const APP_VERSION = '1.10.50';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.50',
+    date: '2027-01-02',
+    title: 'Hapus Lobby Game Dito oleh Pemain Mana Pun',
+    changes: [
+      'Menambahkan tombol Hapus Lobby di Game Dito yang dapat digunakan oleh pemain mana pun di dalam lobby.'
+    ]
+  },
   {
     version: '1.10.49',
     date: '2027-01-02',

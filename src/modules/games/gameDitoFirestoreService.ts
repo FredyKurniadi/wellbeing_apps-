@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -431,6 +432,22 @@ async function recordGameDitoLeaderboardResults(snapshot: {
     } catch {
       // Abaikan jika gagal update salah satu entri leaderboard
     }
+  }
+}
+
+export async function deleteGameDitoRoom(
+  roomId: string
+): Promise<{ ok: boolean; error?: string }> {
+  const db = getFirestoreDb();
+  if (!db) return { ok: false, error: 'Koneksi server belum tersedia.' };
+  try {
+    await deleteDoc(doc(db, GAME_DITO_ROOMS_COLLECTION, roomId));
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Gagal menghapus lobby.'
+    };
   }
 }
 

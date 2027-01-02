@@ -9,6 +9,7 @@ import {
   Plus,
   RefreshCw,
   Send,
+  Trash2,
   Trophy,
   UserCheck,
   Users,
@@ -38,6 +39,7 @@ import {
 import {
   abortGameDitoRoom,
   createGameDitoRoom,
+  deleteGameDitoRoom,
   respondGameDitoInvite,
   startGameDitoRoom,
   subscribeGameDitoLeaderboard,
@@ -743,6 +745,25 @@ export function GamesScreen() {
                   </span>
                 </button>
               )}
+
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={async () => {
+                  setBusyAction(true);
+                  const res = await deleteGameDitoRoom(activeRoom.id);
+                  setBusyAction(false);
+                  if (!res.ok) {
+                    setToast(res.error ?? 'Gagal menghapus lobby.');
+                    return;
+                  }
+                  setToast('Lobby berhasil dihapus.');
+                }}
+                className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50/60 text-xs font-bold text-rose-700 active:bg-rose-100 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Hapus Lobby</span>
+              </button>
             </section>
           )}
 
