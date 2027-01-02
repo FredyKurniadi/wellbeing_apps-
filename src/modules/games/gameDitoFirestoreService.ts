@@ -479,3 +479,48 @@ export async function abortGameDitoRoom(
     };
   }
 }
+
+export async function upsertGameDitoPlayerProfile(
+  emailInput: string,
+  nameInput: string,
+  isAdmin: boolean = false
+): Promise<{ ok: boolean; error?: string }> {
+  const db = getFirestoreDb();
+  const email = emailInput.trim().toLowerCase();
+  const name = nameInput.trim();
+  if (!db || !email || !name) {
+    return { ok: false, error: 'Data profil tidak lengkap.' };
+  }
+
+  const lbRef = doc(db, GAME_DITO_LEADERBOARD_COLLECTION, email);
+  const now = new Date().toISOString();
+  try {
+    await runTransaction(db, async (tx) => {
+      const existing = await tx.get(lbRef);
+      if (!existing.exists()) {
+        tx.set(lbRef, {
+          email,
+          name,
+          isAdmin,
+          gamesPlayed: 0,
+          wins: 0,
+          totalSets: 0,
+          updatedAt: now
+        });
+      } else {
+        const prev = existing.data() as GameDitoLeaderboardEntry;
+        tx.update(lbRef, {
+          name,
+          isAdmin: isAdmin || Boolean(prev.isAdmin),
+          updatedAt: now
+        });
+      }
+    });
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Gagal menyimpan username.'
+    };
+  }
+}

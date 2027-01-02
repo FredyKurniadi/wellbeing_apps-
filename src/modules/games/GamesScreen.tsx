@@ -6,6 +6,7 @@ import {
   Crown,
   Gamepad2,
   LogIn,
+  Pencil,
   Play,
   Plus,
   RefreshCw,
@@ -26,6 +27,7 @@ import {
   submitPublicFeedback,
   subscribeFirebaseAuth,
   updateAllowedUserGameAccess,
+  updateAllowedUserNote,
   updateFeedbackStatus,
   type AllowedUserEmail,
   type AuthUserSession,
@@ -54,7 +56,8 @@ import {
   startGameDitoRoom,
   subscribeGameDitoLeaderboard,
   subscribeMyGameDitoRooms,
-  submitGameDitoTurn
+  submitGameDitoTurn,
+  upsertGameDitoPlayerProfile
 } from './gameDitoFirestoreService';
 import type {
   CardRank,
@@ -126,8 +129,35 @@ export function GamesScreen() {
   const myEmail = (session?.email ?? '').trim().toLowerCase();
   const isAdmin = Boolean(session?.isAdmin);
   const hasGameAccess = Boolean(isAdmin || session?.canPlayGames);
-  const myName = session?.displayName?.trim() || 'Pemain';
+  const [customUsername, setCustomUsername] = useState('');
+  const [editingUsername, setEditingUsername] = useState(false);
+  const [usernameDraft, setUsernameDraft] = useState('');
+  const [savingUsername, setSavingUsername] = useState(false);
+  const [editingAdminUserId, setEditingAdminUserId] = useState<string | null>(null);
+  const [adminNameDraft, setAdminNameDraft] = useState('');
+
+  useEffect(() => {
+    if (!myEmail) {
+      setCustomUsername('');
+      return;
+    }
+    try {
+      const saved = window.localStorage.getItem(`wellbeing_game_username_v1_${myEmail}`) ?? '';
+      setCustomUsername(saved.trim());
+    } catch {
+      setCustomUsername('');
+    }
+  }, [myEmail]);
+
+  const myName =
+    customUsername.trim() || session?.displayName?.trim() || 'Pemain';
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!myEmail || !hasGameAccess) return;
+    // Pastikan profil (termasuk Admin) tercatat agar dapat diundang pemain lain & memakai username terbaru
+    void upsertGameDitoPlayerProfile(myEmail, myName, isAdmin);
+  }, [myEmail, myName, isAdmin, hasGameAccess]);
 
   useEffect(() => {
     if (!myEmail) {
@@ -257,13 +287,37 @@ export function GamesScreen() {
       });
   }, [activeRoom, playState, myEmail]);
 
-  const invitableUsers = useMemo(
-    () =>
-      allowedUsers.filter(
-        (u) => u.email.trim().toLowerCase() !== myEmail
-      ),
-    [allowedUsers, myEmail]
-  );
+  const invitableUsers = useMemo(() => {
+    const map = new Map<
+      string,
+      { email: string; name: string; canPlayGames: boolean; isAdmin: boolean }
+    >();
+    for (const u of allowedUsers) {
+      const email = u.email.trim().toLowerCase();
+      if (!email || email === myEmail) continue;
+      if (!u.canPlayGames) continue;
+      map.set(email, {
+        email,
+        name: u.note?.trim() || 'Pemain Terdaftar',
+        canPlayGames: true,
+        isAdmin: false
+      });
+    }
+    for (const lb of leaderboard) {
+      const email = lb.email.trim().toLowerCase();
+      if (!email || email === myEmail) continue;
+      const existing = map.get(email);
+      map.set(email, {
+        email,
+        name: lb.name?.trim() || existing?.name || 'Pemain Terdaftar',
+        canPlayGames: true,
+        isAdmin: Boolean(lb.isAdmin)
+      });
+    }
+    return Array.from(map.values()).sort(
+      (a, b) => Number(b.isAdmin) - Number(a.isAdmin) || a.name.localeCompare(b.name)
+    );
+  }, [allowedUsers, leaderboard, myEmail]);
 
   const handleCopyInviteText = async () => {
     const msg = buildInvitationShareMessage(APP_INVITE_URL, myName);
@@ -279,12 +333,10 @@ export function GamesScreen() {
     if (!myEmail || creatingRoom) return;
     setCreatingRoom(true);
     const invitees = selectedInvitees.map((email) => {
-      const user = allowedUsers.find(
-        (u) => u.email.trim().toLowerCase() === email
-      );
+      const user = invitableUsers.find((u) => u.email === email);
       return {
         email,
-        name: user?.note?.trim() || email.split('@')[0]
+        name: user?.name || 'Pemain Terdaftar'
       };
     });
     const res = await createGameDitoRoom({
@@ -651,6 +703,80 @@ export function GamesScreen() {
 
       {activeTab === 'play' && session && hasGameAccess && (
         <div className="space-y-4">
+          {/* Profil Username Pemain (Bisa diubah pemain maupun Admin) */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase text-slate-500">
+                  Username Anda di Game {isAdmin ? '(Admin)' : ''}
+                </p>
+                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                  {myName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setUsernameDraft(myName);
+                  setEditingUsername((v) => !v);
+                }}
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <Pencil className="h-3 w-3" />
+                <span>{editingUsername ? 'Batal' : 'Ubah Username'}</span>
+              </button>
+            </div>
+
+            {editingUsername && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const clean = usernameDraft.trim();
+                  if (!clean) {
+                    setToast('Username tidak boleh kosong.');
+                    return;
+                  }
+                  setSavingUsername(true);
+                  try {
+                    window.localStorage.setItem(
+                      `wellbeing_game_username_v1_${myEmail}`,
+                      clean
+                    );
+                  } catch {
+                    // Abaikan jika localStorage terbatas
+                  }
+                  setCustomUsername(clean);
+                  await upsertGameDitoPlayerProfile(myEmail, clean, isAdmin);
+                  const myRecord = allowedUsers.find(
+                    (u) => u.email.trim().toLowerCase() === myEmail
+                  );
+                  if (myRecord) {
+                    await updateAllowedUserNote(myRecord.id, clean);
+                  }
+                  setSavingUsername(false);
+                  setEditingUsername(false);
+                  setToast(`Username diubah menjadi "${clean}".`);
+                }}
+                className="mt-2.5 flex gap-1.5"
+              >
+                <input
+                  type="text"
+                  value={usernameDraft}
+                  onChange={(e) => setUsernameDraft(e.target.value)}
+                  placeholder="Masukkan username baru..."
+                  className="min-h-[38px] flex-1 rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={savingUsername}
+                  className="min-h-[38px] rounded-xl bg-fuchsia-600 px-3 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  {savingUsername ? '...' : 'Simpan'}
+                </button>
+              </form>
+            )}
+          </section>
+
           {/* Panel Admin: Kelola Request & Akun Pemain Game langsung di aplikasi game */}
           {isAdmin && (
             <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/20">
@@ -768,42 +894,89 @@ export function GamesScreen() {
                     <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
                       Kelola Akses Pemain Terdaftar
                     </p>
-                    <div className="max-h-40 space-y-1 overflow-y-auto">
-                      {invitableUsers.map((u) => (
-                        <div
-                          key={u.id}
-                          className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 dark:bg-slate-900"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate font-semibold text-slate-900 dark:text-white">
-                              {u.note?.trim() || u.email}
-                            </p>
-                            <p className="truncate text-[10px] text-slate-500">{u.email}</p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const res = await updateAllowedUserGameAccess(
-                                u.id,
-                                !u.canPlayGames
-                              );
-                              if (!res.ok) {
-                                setToast(res.error ?? 'Gagal mengubah akses.');
-                                return;
-                              }
-                              const users = await loadAllowedUsers();
-                              setAllowedUsers(users);
-                            }}
-                            className={`rounded-lg px-2.5 py-1 text-[10px] font-bold ${
-                              u.canPlayGames
-                                ? 'bg-fuchsia-600 text-white'
-                                : 'border border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300'
-                            }`}
+                    <div className="max-h-48 space-y-1.5 overflow-y-auto">
+                      {allowedUsers
+                        .filter((u) => u.email.trim().toLowerCase() !== myEmail)
+                        .map((u) => (
+                          <div
+                            key={u.id}
+                            className="space-y-1.5 rounded-xl bg-white px-2.5 py-2 dark:bg-slate-900"
                           >
-                            {u.canPlayGames ? 'Game: Aktif' : 'Game: Nonaktif'}
-                          </button>
-                        </div>
-                      ))}
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-semibold text-slate-900 dark:text-white">
+                                  {u.note?.trim() || u.email}
+                                </p>
+                                <p className="truncate text-[10px] text-slate-500">{u.email}</p>
+                              </div>
+                              <div className="flex shrink-0 items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (editingAdminUserId === u.id) {
+                                      setEditingAdminUserId(null);
+                                    } else {
+                                      setEditingAdminUserId(u.id);
+                                      setAdminNameDraft(u.note?.trim() || '');
+                                    }
+                                  }}
+                                  className="rounded-lg border border-slate-300 px-2 py-1 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                                >
+                                  Ubah Nama
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await updateAllowedUserGameAccess(
+                                      u.id,
+                                      !u.canPlayGames
+                                    );
+                                    if (!res.ok) {
+                                      setToast(res.error ?? 'Gagal mengubah akses.');
+                                      return;
+                                    }
+                                    const users = await loadAllowedUsers();
+                                    setAllowedUsers(users);
+                                  }}
+                                  className={`rounded-lg px-2.5 py-1 text-[10px] font-bold ${
+                                    u.canPlayGames
+                                      ? 'bg-fuchsia-600 text-white'
+                                      : 'border border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                                  }`}
+                                >
+                                  {u.canPlayGames ? 'Game: Aktif' : 'Game: Nonaktif'}
+                                </button>
+                              </div>
+                            </div>
+                            {editingAdminUserId === u.id && (
+                              <div className="flex gap-1.5">
+                                <input
+                                  type="text"
+                                  value={adminNameDraft}
+                                  onChange={(e) => setAdminNameDraft(e.target.value)}
+                                  placeholder="Username pemain..."
+                                  className="min-h-[34px] flex-1 rounded-lg border border-slate-200 px-2.5 text-[11px] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const clean = adminNameDraft.trim();
+                                    if (!clean) return;
+                                    await updateAllowedUserNote(u.id, clean);
+                                    await upsertGameDitoPlayerProfile(u.email, clean, false);
+                                    setEditingAdminUserId(null);
+                                    const users = await loadAllowedUsers();
+                                    setAllowedUsers(users);
+                                    setToast(`Username diubah menjadi "${clean}".`);
+                                  }}
+                                  className="rounded-lg bg-indigo-600 px-2.5 text-[10px] font-bold text-white"
+                                >
+                                  Simpan
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
                     </div>
                   </div>
                 </div>
@@ -921,20 +1094,26 @@ export function GamesScreen() {
               ) : (
                 <div className="max-h-52 space-y-1.5 overflow-y-auto">
                   {invitableUsers.map((u) => {
-                    const email = u.email.trim().toLowerCase();
+                    const email = u.email;
                     const checked = selectedInvitees.includes(email);
                     return (
                       <label
-                        key={u.id}
+                        key={email}
                         className="flex min-h-[42px] cursor-pointer items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs dark:border-slate-700"
                       >
                         <div>
                           <p className="font-bold text-slate-900 dark:text-white">
-                            {u.note?.trim() || 'Pemain Terdaftar'}{' '}
-                            {u.canPlayGames && (
-                              <span className="ml-1 rounded bg-fuchsia-50 px-1.5 py-0.5 text-[9px] font-bold text-fuchsia-700 dark:bg-fuchsia-950/50 dark:text-fuchsia-300">
-                                Akses Game
+                            {u.name}{' '}
+                            {u.isAdmin ? (
+                              <span className="ml-1 rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                                Admin
                               </span>
+                            ) : (
+                              u.canPlayGames && (
+                                <span className="ml-1 rounded bg-fuchsia-50 px-1.5 py-0.5 text-[9px] font-bold text-fuchsia-700 dark:bg-fuchsia-950/50 dark:text-fuchsia-300">
+                                  Akses Game
+                                </span>
+                              )
                             )}
                           </p>
                           {isAdmin && (

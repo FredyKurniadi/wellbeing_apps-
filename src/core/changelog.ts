@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.52';
+export const APP_VERSION = '1.10.53';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.53',
+    date: '2027-01-02',
+    title: 'Ubah Username Pemain & Undang Admin di Game Dito',
+    changes: [
+      'Pemain maupun Admin kini dapat mengubah username mereka sendiri langsung di halaman Kumpulan Game, dan Admin juga dapat mengubah username pemain terdaftar.',
+      'Admin kini otomatis muncul di daftar undangan pemain sehingga pemain lain dapat langsung mengajak Admin bermain.'
+    ]
+  },
   {
     version: '1.10.52',
     date: '2027-01-02',

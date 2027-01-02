@@ -75,6 +75,7 @@ export interface GameDitoRoom {
 export interface GameDitoLeaderboardEntry {
   email: string;
   name: string;
+  isAdmin?: boolean;
   gamesPlayed: number;
   wins: number;
   totalSets: number;

@@ -349,6 +349,33 @@ export async function addAllowedUserEmail(
   return { ok: true, item };
 }
 
+export async function updateAllowedUserNote(
+  id: string,
+  note: string,
+  storage: StorageAdapter = defaultStorage
+): Promise<{ ok: boolean; error?: string }> {
+  const cleanNote = note.trim();
+  const services = getFirebaseServices();
+  if (services) {
+    try {
+      await updateDoc(doc(services.db, 'allowed_users', id), {
+        note: cleanNote
+      });
+    } catch (err) {
+      return {
+        ok: false,
+        error:
+          err instanceof Error ? err.message : 'Gagal memperbarui username pengguna.'
+      };
+    }
+  }
+  const next = loadLocalAllowedUsers(storage).map((u) =>
+    u.id === id ? { ...u, note: cleanNote || undefined } : u
+  );
+  saveLocalAllowedUsers(next, storage);
+  return { ok: true };
+}
+
 export async function updateAllowedUserFlag(
   id: string,
   field: 'canGenerateQuranQr' | 'canPlayGames',
