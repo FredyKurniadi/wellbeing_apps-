@@ -49,6 +49,8 @@ export interface GameDitoPlayState {
   hands: Record<string, PlayingCard[]>; // keyed by normalized lowercase email
   completedSets: Record<string, CardRank[]>; // 4-of-a-kind sets laid on table
   logs: GameDitoTurnLog[];
+  lastDrawnCard?: PlayingCard;
+  lastDrawnByEmail?: string;
   winnerEmails: string[];
   finishedAt?: string;
 }

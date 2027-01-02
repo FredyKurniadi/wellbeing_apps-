@@ -58,6 +58,10 @@ function sanitizePlayStateForFirestore(
     }),
     winnerEmails: state.winnerEmails
   };
+  if (state.lastDrawnCard && state.lastDrawnByEmail) {
+    clean.lastDrawnCard = state.lastDrawnCard;
+    clean.lastDrawnByEmail = state.lastDrawnByEmail;
+  }
   if (state.finishedAt) {
     clean.finishedAt = state.finishedAt;
   }

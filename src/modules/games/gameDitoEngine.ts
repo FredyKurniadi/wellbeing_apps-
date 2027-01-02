@@ -320,6 +320,7 @@ export function executeGameDitoTurn(
 
   let success = false;
   let drewCard = false;
+  let lastDrawnCard: PlayingCard | undefined;
   let nextTurnIndex = prevState.currentTurnIndex;
 
   if (matchIdx !== -1) {
@@ -334,6 +335,7 @@ export function executeGameDitoTurn(
       const drawn = stock.shift()!;
       askerHand.push(drawn);
       drewCard = true;
+      lastDrawnCard = drawn;
     }
     nextTurnIndex = (prevState.currentTurnIndex + 1) % prevState.turnOrder.length;
   }
@@ -397,6 +399,8 @@ export function executeGameDitoTurn(
       completedSets,
       // Saat game selesai, hapus log agar permainan tidak dapat diputar/ditonton ulang
       logs: isGameOver ? [] : [newLog, ...prevState.logs].slice(0, 40),
+      lastDrawnCard: !isGameOver && drewCard ? lastDrawnCard : undefined,
+      lastDrawnByEmail: !isGameOver && drewCard ? askerEmail : undefined,
       winnerEmails: isGameOver ? computeWinners(completedSets) : [],
       finishedAt: isGameOver ? nowIso : undefined
     }

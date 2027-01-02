@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.50';
+export const APP_VERSION = '1.10.51';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.51',
+    date: '2027-01-02',
+    title: 'Tampilan Kartu yang Baru Dicangkul di Game Dito',
+    changes: [
+      'Menampilkan kotak khusus "Kartu yang Baru Anda Cangkul" bagi pemain yang baru mengambil kartu cangkul, selain sudah otomatis tersusun di daftar kartu.'
+    ]
+  },
   {
     version: '1.10.50',
     date: '2027-01-02',

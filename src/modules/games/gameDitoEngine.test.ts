@@ -115,6 +115,7 @@ describe('gameDitoEngine', () => {
       names
     );
     expect(hit.ok).toBe(true);
+    expect(hit.nextState!.lastDrawnCard).toBeUndefined();
     expect(hit.nextState!.completedSets['a@test.com']).toEqual(['K']);
     // Tangan Andi kosong lalu otomatis refill 1 kartu dari cangkul (9 diamond)
     expect(hit.nextState!.hands['a@test.com']).toEqual([

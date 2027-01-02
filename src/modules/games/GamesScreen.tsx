@@ -890,6 +890,35 @@ export function GamesScreen() {
                     })}
                   </div>
 
+                  {/* Kartu yang Baru Dicangkul (Khusus untuk yang mencangkul) */}
+                  {playState.lastDrawnByEmail === myEmail && playState.lastDrawnCard && (
+                    <section className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/70 p-3 dark:border-amber-800 dark:bg-amber-950/30">
+                      <div>
+                        <p className="text-[11px] font-bold text-amber-900 dark:text-amber-200">
+                          Kartu yang Baru Anda Cangkul
+                        </p>
+                        <p className="text-[10px] text-amber-800/80 dark:text-amber-300/80">
+                          Sudah otomatis masuk ke daftar kartu Anda di bawah
+                        </p>
+                      </div>
+                      {(() => {
+                        const suit = SUIT_META[playState.lastDrawnCard.suit];
+                        return (
+                          <div
+                            className={`flex min-w-[54px] flex-col items-center rounded-xl border px-2.5 py-1.5 text-xs font-bold shadow-xs ${
+                              suit.isRed
+                                ? 'border-rose-300 bg-white text-rose-700 dark:border-rose-800 dark:bg-slate-900 dark:text-rose-300'
+                                : 'border-slate-300 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white'
+                            }`}
+                          >
+                            <span>{playState.lastDrawnCard.rank}</span>
+                            <span className="text-sm leading-none">{suit.symbol}</span>
+                          </div>
+                        );
+                      })()}
+                    </section>
+                  )}
+
                   {/* Kartu Saya (Privat) */}
                   <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
                     <div className="flex items-center justify-between text-xs">
