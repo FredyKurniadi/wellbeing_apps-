@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.46';
+export const APP_VERSION = '1.10.47';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.47',
+    date: '2027-01-02',
+    title: 'Perbaikan Login Google di Browser Terbatas',
+    changes: [
+      'Menambahkan mode redirect otomatis saat login Google apabila browser membatasi popup sehingga tidak muncul error saat masuk.'
+    ]
+  },
   {
     version: '1.10.46',
     date: '2027-01-02',

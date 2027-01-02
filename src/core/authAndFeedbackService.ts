@@ -1,9 +1,11 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type Auth,
   type User
@@ -507,6 +509,7 @@ export function subscribeFirebaseAuth(
 ): () => void {
   const services = getFirebaseServices();
   if (!services) return () => {};
+  void getRedirectResult(services.auth).catch(() => undefined);
   return onAuthStateChanged(services.auth, (user: User | null) => {
     if (!user || !user.email) {
       callback(null);
@@ -552,7 +555,27 @@ export async function signInWithGoogleOAuth(): Promise<{
   }
   try {
     const provider = new GoogleAuthProvider();
-    const cred = await signInWithPopup(services.auth, provider);
+    if (typeof window !== 'undefined' && typeof window.open !== 'function') {
+      await signInWithRedirect(services.auth, provider);
+      return { ok: true };
+    }
+
+    let cred;
+    try {
+      cred = await signInWithPopup(services.auth, provider);
+    } catch (popupErr) {
+      const msg = popupErr instanceof Error ? popupErr.message : String(popupErr);
+      if (
+        msg.includes('window.open is not a function') ||
+        msg.includes('popup-blocked') ||
+        msg.includes('operation-not-supported')
+      ) {
+        await signInWithRedirect(services.auth, provider);
+        return { ok: true };
+      }
+      throw popupErr;
+    }
+
     const email = cred.user.email ?? '';
     const admin = await isAdminEmail(email);
     const record = admin ? null : await getAllowedUserRecord(email);
