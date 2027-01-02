@@ -32,6 +32,7 @@ export const ALLOWED_USERS_STORAGE_KEY = 'wellbeing_allowed_users_v1';
 export type FeedbackCategory =
   | 'account_request'
   | 'quran_qr_request'
+  | 'game_access_request'
   | 'donation_confirmation'
   | 'collab_or_project'
   | 'feature'
@@ -70,6 +71,7 @@ export interface AllowedUserEmail {
   note?: string;
   addedAt: string;
   canGenerateQuranQr?: boolean;
+  canPlayGames?: boolean;
   bookGrants?: BookAccessGrant[];
 }
 
@@ -80,6 +82,7 @@ export interface AuthUserSession {
   isAdmin: boolean;
   isWhitelisted: boolean;
   canGenerateQuranQr?: boolean;
+  canPlayGames?: boolean;
 }
 
 export function isFirebaseConfigured(): boolean {
@@ -184,6 +187,7 @@ export async function loadAllowedUsers(
           note: data.note ? String(data.note) : undefined,
           addedAt: String(data.addedAt ?? ''),
           canGenerateQuranQr: Boolean(data.canGenerateQuranQr),
+          canPlayGames: Boolean(data.canPlayGames),
           bookGrants: Array.isArray(data.bookGrants)
             ? (data.bookGrants as BookAccessGrant[])
             : undefined
@@ -243,6 +247,7 @@ export async function getAllowedUserRecord(
           note: data.note ? String(data.note) : undefined,
           addedAt: String(data.addedAt ?? ''),
           canGenerateQuranQr: Boolean(data.canGenerateQuranQr),
+          canPlayGames: Boolean(data.canPlayGames),
           bookGrants: Array.isArray(data.bookGrants)
             ? (data.bookGrants as BookAccessGrant[])
             : undefined
@@ -262,6 +267,7 @@ export async function getAllowedUserRecord(
           note: data.note ? String(data.note) : undefined,
           addedAt: String(data.addedAt ?? ''),
           canGenerateQuranQr: Boolean(data.canGenerateQuranQr),
+          canPlayGames: Boolean(data.canPlayGames),
           bookGrants: Array.isArray(data.bookGrants)
             ? (data.bookGrants as BookAccessGrant[])
             : undefined
@@ -341,16 +347,17 @@ export async function addAllowedUserEmail(
   return { ok: true, item };
 }
 
-export async function updateAllowedUserQrAccess(
+export async function updateAllowedUserFlag(
   id: string,
-  canGenerateQuranQr: boolean,
+  field: 'canGenerateQuranQr' | 'canPlayGames',
+  value: boolean,
   storage: StorageAdapter = defaultStorage
 ): Promise<{ ok: boolean; error?: string }> {
   const services = getFirebaseServices();
   if (services) {
     try {
       await updateDoc(doc(services.db, 'allowed_users', id), {
-        canGenerateQuranQr
+        [field]: value
       });
     } catch (err) {
       return {
@@ -358,15 +365,31 @@ export async function updateAllowedUserQrAccess(
         error:
           err instanceof Error
             ? err.message
-            : 'Gagal memperbarui izin Generate QR.'
+            : 'Gagal memperbarui izin pengguna.'
       };
     }
   }
   const next = loadLocalAllowedUsers(storage).map((u) =>
-    u.id === id ? { ...u, canGenerateQuranQr } : u
+    u.id === id ? { ...u, [field]: value } : u
   );
   saveLocalAllowedUsers(next, storage);
   return { ok: true };
+}
+
+export async function updateAllowedUserQrAccess(
+  id: string,
+  canGenerateQuranQr: boolean,
+  storage: StorageAdapter = defaultStorage
+): Promise<{ ok: boolean; error?: string }> {
+  return updateAllowedUserFlag(id, 'canGenerateQuranQr', canGenerateQuranQr, storage);
+}
+
+export async function updateAllowedUserGameAccess(
+  id: string,
+  canPlayGames: boolean,
+  storage: StorageAdapter = defaultStorage
+): Promise<{ ok: boolean; error?: string }> {
+  return updateAllowedUserFlag(id, 'canPlayGames', canPlayGames, storage);
 }
 
 export async function grantOrEnableUserQrAccess(
@@ -385,6 +408,27 @@ export async function grantOrEnableUserQrAccess(
   }
   const added = await addAllowedUserEmail(email, note, storage, undefined, true);
   return { ok: added.ok, error: added.error };
+}
+
+export async function grantOrEnableUserGameAccess(
+  emailInput: string,
+  note?: string,
+  storage: StorageAdapter = defaultStorage
+): Promise<{ ok: boolean; error?: string }> {
+  const email = emailInput.trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return { ok: false, error: 'Alamat email tidak valid.' };
+  }
+  const existing = await loadAllowedUsers(storage);
+  const match = existing.find((u) => u.email.toLowerCase() === email);
+  if (match) {
+    return updateAllowedUserGameAccess(match.id, true, storage);
+  }
+  const added = await addAllowedUserEmail(email, note, storage);
+  if (!added.ok || !added.item) {
+    return { ok: false, error: added.error };
+  }
+  return updateAllowedUserGameAccess(added.item.id, true, storage);
 }
 
 export function isReferralEmailAuthorized(
@@ -485,7 +529,8 @@ export function subscribeFirebaseAuth(
         email,
         isAdmin: admin,
         isWhitelisted: whitelisted,
-        canGenerateQuranQr: admin || Boolean(record?.canGenerateQuranQr)
+        canGenerateQuranQr: admin || Boolean(record?.canGenerateQuranQr),
+        canPlayGames: admin || Boolean(record?.canPlayGames)
       });
     })();
   });
@@ -585,7 +630,9 @@ export async function submitPublicFeedback(
   const socialUsername = normalizeSocialUsername(input.socialUsername);
 
   if (
-    (input.category === 'account_request' || input.category === 'quran_qr_request') &&
+    (input.category === 'account_request' ||
+      input.category === 'quran_qr_request' ||
+      input.category === 'game_access_request') &&
     (!senderEmail || !senderEmail.includes('@'))
   ) {
     return {
@@ -593,7 +640,9 @@ export async function submitPublicFeedback(
       error:
         input.category === 'quran_qr_request'
           ? 'Untuk Request Akses Generate QR/Kode, wajib mengisi email diri sendiri yang valid.'
-          : 'Untuk Request Akses Buku Terkunci, wajib mengisi alamat email Google yang valid.'
+          : input.category === 'game_access_request'
+            ? 'Untuk Request Akses Main Game, wajib mengisi alamat email Google yang valid.'
+            : 'Untuk Request Akses Buku Terkunci, wajib mengisi alamat email Google yang valid.'
     };
   }
   if (referralEmail && !referralEmail.includes('@')) {

@@ -14,6 +14,7 @@ import { BottomSheet } from '@shared/ui/BottomSheet';
 import {
   addAllowedUserEmail,
   deleteFeedbackItem,
+  grantOrEnableUserGameAccess,
   grantOrEnableUserQrAccess,
   hideReplyForUser,
   isFirebaseConfigured,
@@ -26,6 +27,7 @@ import {
   signInWithGoogleOAuth,
   signOutAccount,
   submitPublicFeedback,
+  updateAllowedUserGameAccess,
   updateAllowedUserGrants,
   updateAllowedUserQrAccess,
   updateFeedbackStatus,
@@ -51,6 +53,7 @@ interface AccountFeedbackModalProps {
 const CATEGORY_LABELS: Record<FeedbackCategory, string> = {
   account_request: '1. Request Akses Buku Terkunci',
   quran_qr_request: '2. Request Akses Generate QR (Injil vs Al-Quran)',
+  game_access_request: '3. Request Akses Main Game (Game Dito)',
   donation_confirmation: 'Konfirmasi Donasi (Email Akses Buku)',
   collab_or_project: 'Kolaborasi / Request Buat Aplikasi atau Website',
   feature: 'Usul Fitur',
@@ -462,9 +465,11 @@ export function AccountFeedbackModal({
                 placeholder={
                   category === 'quran_qr_request'
                     ? 'Email diri sendiri (wajib untuk akses Generate QR)'
-                    : category === 'account_request'
-                      ? 'Email Google Anda (wajib untuk akses buku terkunci)'
-                      : 'Email (opsional — isi jika ingin dibalas Admin)'
+                    : category === 'game_access_request'
+                      ? 'Email Google Anda (wajib untuk akses Main Game)'
+                      : category === 'account_request'
+                        ? 'Email Google Anda (wajib untuk akses buku terkunci)'
+                        : 'Email (opsional — isi jika ingin dibalas Admin)'
                 }
                 className="min-h-[38px] w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
@@ -530,9 +535,11 @@ export function AccountFeedbackModal({
               >
                 {category === 'quran_qr_request'
                   ? 'Kirim Request Akses Generate QR ke Admin'
-                  : category === 'account_request'
-                    ? 'Kirim Request Akses Buku ke Admin'
-                    : 'Kirim Saran'}
+                  : category === 'game_access_request'
+                    ? 'Kirim Request Akses Game ke Admin'
+                    : category === 'account_request'
+                      ? 'Kirim Request Akses Buku ke Admin'
+                      : 'Kirim Saran'}
               </button>
             </form>
 
@@ -769,9 +776,37 @@ export function AccountFeedbackModal({
                                     <p className="truncate text-[10px] text-slate-500">
                                       {grantSummary}
                                       {u.canGenerateQuranQr ? ' · QR 1 Jam Aktif' : ''}
+                                      {u.canPlayGames ? ' · Game Aktif' : ''}
                                       {u.note ? ` · ${u.note}` : ''}
                                     </p>
                                   </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void updateAllowedUserGameAccess(
+                                        u.id,
+                                        !u.canPlayGames
+                                      ).then((res) => {
+                                        if (!res.ok) {
+                                          setError(res.error ?? 'Gagal mengubah izin Game.');
+                                          return;
+                                        }
+                                        setToast(
+                                          !u.canPlayGames
+                                            ? 'Akses Main Game diaktifkan.'
+                                            : 'Akses Main Game dinonaktifkan.'
+                                        );
+                                        void refreshAdminData(session);
+                                      })
+                                    }
+                                    className={`rounded-lg px-2 py-1 text-[10px] font-bold ${
+                                      u.canPlayGames
+                                        ? 'bg-fuchsia-600 text-white'
+                                        : 'border border-slate-300 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                                    }`}
+                                  >
+                                    {u.canPlayGames ? 'Game: Aktif' : 'Game: Nonaktif'}
+                                  </button>
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -1007,6 +1042,27 @@ export function AccountFeedbackModal({
                                     className="rounded-lg bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white"
                                   >
                                     + Daftarkan Email
+                                  </button>
+                                )}
+                                {fb.category === 'game_access_request' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void grantOrEnableUserGameAccess(
+                                        fb.senderEmail!,
+                                        fb.senderName
+                                      ).then((res) => {
+                                        if (!res.ok) {
+                                          setError(res.error ?? 'Gagal memberi akses Game.');
+                                          return;
+                                        }
+                                        setToast('Akses Main Game diaktifkan untuk email tersebut.');
+                                        void refreshAdminData(session);
+                                      })
+                                    }
+                                    className="rounded-lg bg-fuchsia-600 px-2 py-0.5 text-[10px] font-bold text-white"
+                                  >
+                                    + Beri Akses Main Game
                                   </button>
                                 )}
                               </div>

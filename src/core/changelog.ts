@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.45';
+export const APP_VERSION = '1.10.46';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.46',
+    date: '2027-01-02',
+    title: 'Request & Izin Akses Main Game',
+    changes: [
+      'Menambahkan pilihan "Request Akses Main Game" pada form pengajuan akun agar teman dapat langsung meminta izin bermain Game Dito.',
+      'Admin kini dapat langsung memberikan atau mencabut izin akses Main Game untuk setiap email pengguna.'
+    ]
+  },
   {
     version: '1.10.45',
     date: '2027-01-02',

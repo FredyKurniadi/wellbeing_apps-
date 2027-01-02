@@ -4,6 +4,7 @@ import {
   addAllowedUserEmail,
   computeSha256Hex,
   deleteFeedbackItem,
+  grantOrEnableUserGameAccess,
   grantOrEnableUserQrAccess,
   hideReplyForUser,
   isAdminEmail,
@@ -107,6 +108,21 @@ describe('authAndFeedbackService', () => {
 
     await hideReplyForUser(req.item!.id, storage);
     expect(await loadRepliesForEmail('sari@example.com', storage)).toHaveLength(0);
+
+    const missingGameEmail = await submitPublicFeedback(
+      {
+        category: 'game_access_request',
+        title: 'Minta Akses Game',
+        message: 'Mau main Game Dito'
+      },
+      storage
+    );
+    expect(missingGameEmail.ok).toBe(false);
+
+    const gameGrant = await grantOrEnableUserGameAccess('pemain@example.com', 'Pemain', storage);
+    expect(gameGrant.ok).toBe(true);
+    const listAfterGame = await loadAllowedUsers(storage);
+    expect(listAfterGame.find((u) => u.email === 'pemain@example.com')?.canPlayGames).toBe(true);
   });
 
   it('mewajibkan username LinkedIn/Instagram publik untuk kategori kolaborasi atau request buat aplikasi', async () => {

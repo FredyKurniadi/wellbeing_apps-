@@ -92,6 +92,7 @@ export function GamesScreen() {
   }, [toast]);
 
   const myEmail = (session?.email ?? '').trim().toLowerCase();
+  const hasGameAccess = Boolean(session?.isAdmin || session?.canPlayGames);
   const myName =
     session?.displayName?.trim() || (myEmail ? myEmail.split('@')[0] : 'Pemain');
 
@@ -439,13 +440,26 @@ export function GamesScreen() {
           <p>
             Untuk bermain Game Dito, menerima undangan teman, dan masuk Leaderboard server, silakan
             masuk melalui ikon <strong>Akun &amp; Login</strong> di pojok kanan atas Beranda. Jika
-            email Anda belum terdaftar, kirimkan pengajuan akun lewat menu{' '}
-            <strong>Kotak Saran / Daftar Akun</strong> agar dapat di-ACC admin.
+            email Anda belum terdaftar, kirimkan pengajuan lewat{' '}
+            <strong>3. Request Akses Main Game</strong> di menu Akun &amp; Kotak Saran agar di-ACC
+            admin.
           </p>
         </section>
       )}
 
-      {activeTab === 'play' && session && (
+      {activeTab === 'play' && session && !hasGameAccess && (
+        <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/25 dark:text-amber-200">
+          <p className="font-bold">Menunggu Izin Akses Main Game dari Admin</p>
+          <p>
+            Email Anda (<strong>{myEmail}</strong>) sudah login, namun belum memiliki izin{' '}
+            <strong>Akses Main Game</strong>. Silakan ajukan melalui menu{' '}
+            <strong>Akun &amp; Kotak Saran &rarr; 3. Request Akses Main Game</strong> atau minta
+            Admin mengaktifkan tombol <strong>Game: Aktif</strong> untuk email Anda.
+          </p>
+        </section>
+      )}
+
+      {activeTab === 'play' && session && hasGameAccess && (
         <div className="space-y-4">
           {/* Undangan Masuk */}
           {pendingInvites.length > 0 && (
@@ -552,7 +566,12 @@ export function GamesScreen() {
                       >
                         <div>
                           <p className="font-bold text-slate-900 dark:text-white">
-                            {u.note?.trim() || email.split('@')[0]}
+                            {u.note?.trim() || email.split('@')[0]}{' '}
+                            {u.canPlayGames && (
+                              <span className="ml-1 rounded bg-fuchsia-50 px-1.5 py-0.5 text-[9px] font-bold text-fuchsia-700 dark:bg-fuchsia-950/50 dark:text-fuchsia-300">
+                                Akses Game
+                              </span>
+                            )}
                           </p>
                           <p className="text-[10px] text-slate-500">{email}</p>
                         </div>
