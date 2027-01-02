@@ -771,9 +771,12 @@ function GamesGuide() {
           <strong>Salin Undangan</strong> untuk mengajak teman baru.
         </li>
         <li>
-          <strong>Notifikasi &amp; Lobby:</strong> Pemain yang diundang menerima notifikasi di HP
-          dan di dalam aplikasi. Semua pemain yang sudah <strong>Accept</strong> terlihat di Lobby,
-          dan host atau pemain yang sudah accept bisa menekan <strong>Mulai Game</strong>.
+          <strong>Notifikasi, Lobby, &amp; Spectator:</strong> Pemain yang diundang menerima
+          notifikasi di HP dan di dalam aplikasi. Selama masih ada lobby/game aktif, tidak bisa
+          membuat lobby baru. Semua pemain yang sudah <strong>Accept</strong> terlihat di Lobby, dan
+          host atau pemain yang sudah accept bisa menekan <strong>Mulai Game</strong>. Teman yang
+          diundang tetapi belum bergabung saat game dimulai otomatis masuk sebagai{' '}
+          <strong>Spectator</strong> (bisa melihat kartu tiap pemain dan log permintaan).
         </li>
         <li>
           <strong>Aturan Main:</strong> 52 kartu remi tanpa Joker (masing-masing 7 kartu, urutan

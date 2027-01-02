@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.47';
+export const APP_VERSION = '1.10.48';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.48',
+    date: '2027-01-02',
+    title: 'Aturan 1 Lobby Aktif & Mode Spectator di Game Dito',
+    changes: [
+      'Membatasi agar tidak dapat membuat lobby baru selama masih ada lobby atau permainan yang sedang berlangsung.',
+      'Teman yang sudah diundang namun belum bergabung saat game dimulai otomatis masuk sebagai Spectator untuk melihat kartu seluruh pemain dan log permintaan.'
+    ]
+  },
   {
     version: '1.10.47',
     date: '2027-01-02',

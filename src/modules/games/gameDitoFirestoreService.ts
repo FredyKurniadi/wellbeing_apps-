@@ -3,6 +3,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -142,6 +143,29 @@ export async function createGameDitoRoom(input: {
 
   const hostEmail = input.hostEmail.trim().toLowerCase();
   const hostName = input.hostName.trim() || hostEmail.split('@')[0];
+
+  // Cegah membuat lobby baru jika masih ada lobby / permainan aktif
+  try {
+    const existingSnap = await getDocs(
+      query(
+        collection(db, GAME_DITO_ROOMS_COLLECTION),
+        where('invitedEmails', 'array-contains', hostEmail)
+      )
+    );
+    const hasActive = existingSnap.docs.some((d) => {
+      const st = (d.data() as { status?: string }).status;
+      return st === 'lobby' || st === 'playing';
+    });
+    if (hasActive) {
+      return {
+        ok: false,
+        error:
+          'Lobby atau permainan aktif sudah ada. Selesaikan atau akhiri room tersebut sebelum membuat lobby baru.'
+      };
+    }
+  } catch {
+    // Lanjutkan jika query cek awal gagal sementara
+  }
 
   const uniqueInvitees = new Map<string, string>();
   for (const inv of input.invitees) {

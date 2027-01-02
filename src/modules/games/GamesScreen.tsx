@@ -126,15 +126,32 @@ export function GamesScreen() {
 
   const pendingInvites = useMemo(
     () =>
-      rooms.filter((r) =>
-        r.players.some(
-          (p) => p.email === myEmail && p.inviteStatus === 'pending'
-        )
+      rooms.filter(
+        (r) =>
+          r.status === 'lobby' &&
+          r.players.some(
+            (p) => p.email === myEmail && p.inviteStatus === 'pending'
+          )
       ),
     [rooms, myEmail]
   );
 
+  const hasActiveRoom = useMemo(
+    () => rooms.some((r) => r.status === 'lobby' || r.status === 'playing'),
+    [rooms]
+  );
+
   const playState = activeRoom?.playState ?? null;
+  const isParticipant = Boolean(
+    playState && playState.turnOrder.includes(myEmail)
+  );
+  const isSpectator = Boolean(
+    activeRoom &&
+      (activeRoom.status === 'playing' || activeRoom.status === 'finished') &&
+      playState &&
+      !isParticipant &&
+      activeRoom.invitedEmails.includes(myEmail)
+  );
   const myHand = useMemo(
     () => sortHand(playState?.hands[myEmail] ?? []),
     [playState, myEmail]
@@ -509,11 +526,18 @@ export function GamesScreen() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
+              disabled={hasActiveRoom}
               onClick={() => setShowCreateForm((v) => !v)}
-              className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-fuchsia-600 px-4 text-xs font-bold text-white active:bg-fuchsia-700"
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-fuchsia-600 px-4 text-xs font-bold text-white active:bg-fuchsia-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
-              <span>{showCreateForm ? 'Tutup Form Undang' : 'Buat Room & Undang Teman'}</span>
+              <span>
+                {hasActiveRoom
+                  ? 'Lobby / Game Aktif Sudah Ada'
+                  : showCreateForm
+                    ? 'Tutup Form Undang'
+                    : 'Buat Room & Undang Teman'}
+              </span>
             </button>
 
             {rooms.length > 0 && (
@@ -716,70 +740,138 @@ export function GamesScreen() {
                 </div>
               </div>
 
-              {/* Lawan & Paket 4-Sama Terbuka (Kartu lawan tetap tersembunyi) */}
-              <div className="grid grid-cols-2 gap-2">
-                {opponentsInGame.map((opp) => {
-                  const isTheirTurn = opp.email === currentTurnEmail;
-                  return (
-                    <div
-                      key={opp.email}
-                      className={`rounded-xl border p-2.5 text-xs ${
-                        isTheirTurn
-                          ? 'border-fuchsia-400 bg-fuchsia-50/50 dark:border-fuchsia-700 dark:bg-fuchsia-950/30'
-                          : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
-                      }`}
-                    >
-                      <p className="truncate font-bold text-slate-900 dark:text-white">
-                        {opp.name}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        Sisa kartu: <strong>{opp.cardCount}</strong>
-                      </p>
-                      <p className="mt-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                        Paket 4: {opp.sets.length > 0 ? opp.sets.join(', ') : '-'}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
+              {/* Mode Spectator vs Pemain */}
+              {isSpectator ? (
+                <section className="space-y-3 rounded-2xl border border-sky-300 bg-sky-50/50 p-3.5 dark:border-sky-800 dark:bg-sky-950/25">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-bold text-sky-900 dark:text-sky-200">
+                      Mode Spectator (Penonton)
+                    </p>
+                    <p className="text-[11px] text-sky-800/80 dark:text-sky-300/80">
+                      Anda tidak bergabung sebelum game dimulai, sehingga Anda dapat melihat kartu
+                      seluruh pemain dan log permintaan secara langsung.
+                    </p>
+                  </div>
 
-              {/* Kartu Saya (Privat) */}
-              <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-                <div className="flex items-center justify-between text-xs">
-                  <p className="font-bold text-slate-900 dark:text-white">
-                    Kartu di Tangan Anda ({myHand.length})
-                  </p>
-                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                    Paket 4 Anda:{' '}
-                    {(playState.completedSets[myEmail] ?? []).length > 0
-                      ? playState.completedSets[myEmail].join(', ')
-                      : '-'}
-                  </p>
-                </div>
-
-                {myHand.length === 0 ? (
-                  <p className="text-xs text-slate-500">Tangan Anda kosong.</p>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {myHand.map((card) => {
-                      const suit = SUIT_META[card.suit];
+                  <div className="space-y-2.5">
+                    {playState.turnOrder.map((email) => {
+                      const slot = activeRoom.players.find((p) => p.email === email);
+                      const pHand = sortHand(playState.hands[email] ?? []);
+                      const pSets = playState.completedSets[email] ?? [];
+                      const isTurn = email === currentTurnEmail;
                       return (
                         <div
-                          key={`${card.rank}-${card.suit}`}
-                          className={`flex min-w-[46px] flex-col items-center rounded-xl border px-2 py-1.5 text-xs font-bold shadow-sm ${
-                            suit.isRed
-                              ? 'border-rose-200 bg-rose-50/70 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300'
-                              : 'border-slate-300 bg-slate-50 text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+                          key={email}
+                          className={`space-y-1.5 rounded-xl border p-2.5 text-xs ${
+                            isTurn
+                              ? 'border-fuchsia-400 bg-white dark:border-fuchsia-700 dark:bg-slate-900'
+                              : 'border-slate-200 bg-white/90 dark:border-slate-800 dark:bg-slate-900/80'
                           }`}
                         >
-                          <span>{card.rank}</span>
-                          <span className="text-sm leading-none">{suit.symbol}</span>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-bold text-slate-900 dark:text-white">
+                              {slot?.name ?? email.split('@')[0]} ({pHand.length} kartu)
+                              {isTurn ? ' · Giliran' : ''}
+                            </p>
+                            <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                              Paket 4: {pSets.length > 0 ? pSets.join(', ') : '-'}
+                            </span>
+                          </div>
+                          {pHand.length === 0 ? (
+                            <p className="text-[11px] text-slate-500">Tidak ada kartu di tangan.</p>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {pHand.map((card) => {
+                                const suit = SUIT_META[card.suit];
+                                return (
+                                  <div
+                                    key={`${email}-${card.rank}-${card.suit}`}
+                                    className={`flex min-w-[40px] flex-col items-center rounded-lg border px-1.5 py-1 text-[11px] font-bold ${
+                                      suit.isRed
+                                        ? 'border-rose-200 bg-rose-50/70 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300'
+                                        : 'border-slate-300 bg-slate-50 text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+                                    }`}
+                                  >
+                                    <span>{card.rank}</span>
+                                    <span className="text-xs leading-none">{suit.symbol}</span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
                   </div>
-                )}
-              </section>
+                </section>
+              ) : (
+                <>
+                  {/* Lawan & Paket 4-Sama Terbuka (Kartu lawan tetap tersembunyi) */}
+                  <div className="grid grid-cols-2 gap-2">
+                    {opponentsInGame.map((opp) => {
+                      const isTheirTurn = opp.email === currentTurnEmail;
+                      return (
+                        <div
+                          key={opp.email}
+                          className={`rounded-xl border p-2.5 text-xs ${
+                            isTheirTurn
+                              ? 'border-fuchsia-400 bg-fuchsia-50/50 dark:border-fuchsia-700 dark:bg-fuchsia-950/30'
+                              : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+                          }`}
+                        >
+                          <p className="truncate font-bold text-slate-900 dark:text-white">
+                            {opp.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            Sisa kartu: <strong>{opp.cardCount}</strong>
+                          </p>
+                          <p className="mt-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            Paket 4: {opp.sets.length > 0 ? opp.sets.join(', ') : '-'}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Kartu Saya (Privat) */}
+                  <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-center justify-between text-xs">
+                      <p className="font-bold text-slate-900 dark:text-white">
+                        Kartu di Tangan Anda ({myHand.length})
+                      </p>
+                      <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                        Paket 4 Anda:{' '}
+                        {(playState.completedSets[myEmail] ?? []).length > 0
+                          ? playState.completedSets[myEmail].join(', ')
+                          : '-'}
+                      </p>
+                    </div>
+
+                    {myHand.length === 0 ? (
+                      <p className="text-xs text-slate-500">Tangan Anda kosong.</p>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {myHand.map((card) => {
+                          const suit = SUIT_META[card.suit];
+                          return (
+                            <div
+                              key={`${card.rank}-${card.suit}`}
+                              className={`flex min-w-[46px] flex-col items-center rounded-xl border px-2 py-1.5 text-xs font-bold shadow-sm ${
+                                suit.isRed
+                                  ? 'border-rose-200 bg-rose-50/70 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300'
+                                  : 'border-slate-300 bg-slate-50 text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+                              }`}
+                            >
+                              <span>{card.rank}</span>
+                              <span className="text-sm leading-none">{suit.symbol}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                </>
+              )}
 
               {/* Panel Tebak Kartu (Hanya aktif saat giliran Anda) */}
               {isMyTurn && (
