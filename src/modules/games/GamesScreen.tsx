@@ -358,7 +358,7 @@ export function GamesScreen() {
             </li>
             <li>
               Pada giliran Anda, pilih <strong>1 pemain lawan</strong> dan tebak{' '}
-              <strong>1 kartu spesifik</strong> (Angka/J/Q/K/A + Diamond/Clover/Love/Padung).
+              <strong>1 kartu spesifik</strong> (Angka/J/Q/K/A + Diamond/Club/Heart/Spade).
             </li>
             <li>
               <strong>Syarat Bertanya:</strong> Anda hanya boleh menanyakan angka/huruf yang{' '}
@@ -376,7 +376,7 @@ export function GamesScreen() {
             </li>
             <li>
               Jika Anda mengumpulkan <strong>4 kartu dengan angka/huruf yang sama</strong>{' '}
-              (Diamond, Clover, Love, Padung), paket 4 kartu tersebut otomatis terbuka di meja.
+              (Diamond, Club, Heart, Spade), paket 4 kartu tersebut otomatis terbuka di meja.
               Pemenang adalah pemain dengan <strong>paket 4-sama terbanyak</strong>.
             </li>
           </ul>

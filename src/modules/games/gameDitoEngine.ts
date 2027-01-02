@@ -35,9 +35,9 @@ export const SUIT_META: Record<
   { label: string; symbol: string; isRed: boolean }
 > = {
   diamond: { label: 'Diamond', symbol: '♦', isRed: true },
-  clover: { label: 'Clover', symbol: '♣', isRed: false },
-  love: { label: 'Love', symbol: '♥', isRed: true },
-  padung: { label: 'Padung', symbol: '♠', isRed: false }
+  clover: { label: 'Club', symbol: '♣', isRed: false },
+  love: { label: 'Heart', symbol: '♥', isRed: true },
+  padung: { label: 'Spade', symbol: '♠', isRed: false }
 };
 
 export const INITIAL_HAND_SIZE = 7;

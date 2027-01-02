@@ -5,9 +5,17 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.44';
+export const APP_VERSION = '1.10.45';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.45',
+    date: '2027-01-02',
+    title: 'Perapihan Nama Jenis Kartu di Game Dito',
+    changes: [
+      'Menyeragamkan nama jenis kartu di Game Dito menjadi Diamond (♦), Club (♣), Heart (♥), dan Spade (♠) agar konsisten dan mudah dibaca.'
+    ]
+  },
   {
     version: '1.10.44',
     date: '2027-01-02',
