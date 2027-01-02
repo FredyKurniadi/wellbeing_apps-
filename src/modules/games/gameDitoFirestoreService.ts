@@ -142,7 +142,7 @@ export async function createGameDitoRoom(input: {
   }
 
   const hostEmail = input.hostEmail.trim().toLowerCase();
-  const hostName = input.hostName.trim() || hostEmail.split('@')[0];
+  const hostName = input.hostName.trim() || 'Host';
 
   // Cegah membuat lobby baru jika masih ada lobby / permainan aktif
   try {
@@ -171,7 +171,7 @@ export async function createGameDitoRoom(input: {
   for (const inv of input.invitees) {
     const email = inv.email.trim().toLowerCase();
     if (!email || email === hostEmail) continue;
-    uniqueInvitees.set(email, inv.name.trim() || email.split('@')[0]);
+    uniqueInvitees.set(email, inv.name.trim() || 'Pemain Terdaftar');
   }
 
   if (uniqueInvitees.size < MIN_GAME_DITO_PLAYERS - 1) {
@@ -434,18 +434,27 @@ async function recordGameDitoLeaderboardResults(snapshot: {
   }
 }
 
-export async function closeGameDitoRoom(roomId: string): Promise<void> {
+export async function abortGameDitoRoom(
+  roomId: string,
+  requesterName: string
+): Promise<{ ok: boolean; error?: string }> {
   const db = getFirestoreDb();
-  if (!db) return;
+  if (!db) return { ok: false, error: 'Koneksi server belum tersedia.' };
   try {
     const ref = doc(db, GAME_DITO_ROOMS_COLLECTION, roomId);
     const snap = await getDoc(ref);
-    if (!snap.exists()) return;
+    if (!snap.exists()) return { ok: false, error: 'Room tidak ditemukan.' };
     await updateDoc(ref, {
-      status: 'finished',
+      status: 'aborted',
+      abortedByName: requesterName.trim() || 'Pemain',
+      playState: null,
       updatedAt: new Date().toISOString()
     });
-  } catch {
-    // Abaikan error non-kritis
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Gagal menghentikan permainan.'
+    };
   }
 }

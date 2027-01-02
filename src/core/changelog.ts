@@ -5,9 +5,19 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.48';
+export const APP_VERSION = '1.10.49';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.49',
+    date: '2027-01-02',
+    title: 'Privasi Username, Log 30 Detik, & Hentikan Game Dito',
+    changes: [
+      'Menampilkan nama akun sebagai username pemain dan menyembunyikan email pemain lain (hanya dapat dilihat oleh Admin).',
+      'Menambahkan penanda kotak warna berbeda per pemain pada log langkah yang otomatis hilang setelah 30 detik, serta menghapus log saat game selesai.',
+      'Menambahkan tombol Hentikan Game di tengah permainan bagi siapa saja (semua keluar dan tidak masuk Leaderboard) serta rekap paket 4-sama di akhir permainan.'
+    ]
+  },
   {
     version: '1.10.48',
     date: '2027-01-02',

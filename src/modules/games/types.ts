@@ -53,7 +53,7 @@ export interface GameDitoPlayState {
   finishedAt?: string;
 }
 
-export type GameDitoRoomStatus = 'lobby' | 'playing' | 'finished';
+export type GameDitoRoomStatus = 'lobby' | 'playing' | 'finished' | 'aborted';
 
 export interface GameDitoRoom {
   id: string;
@@ -61,6 +61,7 @@ export interface GameDitoRoom {
   hostEmail: string;
   hostName: string;
   status: GameDitoRoomStatus;
+  abortedByName?: string;
   players: GameDitoPlayerSlot[];
   invitedEmails: string[];
   acceptedEmails: string[];

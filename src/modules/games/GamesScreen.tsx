@@ -27,13 +27,16 @@ import {
   MAX_GAME_DITO_PLAYERS,
   MIN_GAME_DITO_PLAYERS,
   SUIT_META,
+  TURN_LOG_TTL_MS,
   buildInvitationShareMessage,
+  filterActiveTurnLogs,
   formatCardLabel,
   getAskableCardsForRank,
-  getAskableRanks
+  getAskableRanks,
+  getPlayerColorClass
 } from './gameDitoEngine';
 import {
-  closeGameDitoRoom,
+  abortGameDitoRoom,
   createGameDitoRoom,
   respondGameDitoInvite,
   startGameDitoRoom,
@@ -92,9 +95,10 @@ export function GamesScreen() {
   }, [toast]);
 
   const myEmail = (session?.email ?? '').trim().toLowerCase();
-  const hasGameAccess = Boolean(session?.isAdmin || session?.canPlayGames);
-  const myName =
-    session?.displayName?.trim() || (myEmail ? myEmail.split('@')[0] : 'Pemain');
+  const isAdmin = Boolean(session?.isAdmin);
+  const hasGameAccess = Boolean(isAdmin || session?.canPlayGames);
+  const myName = session?.displayName?.trim() || 'Pemain';
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     if (!myEmail) {
@@ -142,6 +146,20 @@ export function GamesScreen() {
   );
 
   const playState = activeRoom?.playState ?? null;
+  const activeLogs = useMemo(
+    () =>
+      activeRoom?.status === 'playing' && playState
+        ? filterActiveTurnLogs(playState.logs, nowMs)
+        : [],
+    [activeRoom?.status, playState, nowMs]
+  );
+
+  useEffect(() => {
+    if (activeRoom?.status !== 'playing') return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [activeRoom?.status]);
   const isParticipant = Boolean(
     playState && playState.turnOrder.includes(myEmail)
   );
@@ -548,7 +566,15 @@ export function GamesScreen() {
               >
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
-                    Room {r.hostName} ({r.status === 'lobby' ? 'Lobby' : r.status === 'playing' ? 'Sedang Main' : 'Selesai'})
+                    Room {r.hostName} (
+                    {r.status === 'lobby'
+                      ? 'Lobby'
+                      : r.status === 'playing'
+                        ? 'Sedang Main'
+                        : r.status === 'aborted'
+                          ? 'Dihentikan'
+                          : 'Selesai'}
+                    )
                   </option>
                 ))}
               </select>
@@ -590,14 +616,16 @@ export function GamesScreen() {
                       >
                         <div>
                           <p className="font-bold text-slate-900 dark:text-white">
-                            {u.note?.trim() || email.split('@')[0]}{' '}
+                            {u.note?.trim() || 'Pemain Terdaftar'}{' '}
                             {u.canPlayGames && (
                               <span className="ml-1 rounded bg-fuchsia-50 px-1.5 py-0.5 text-[9px] font-bold text-fuchsia-700 dark:bg-fuchsia-950/50 dark:text-fuchsia-300">
                                 Akses Game
                               </span>
                             )}
                           </p>
-                          <p className="text-[10px] text-slate-500">{email}</p>
+                          {isAdmin && (
+                            <p className="text-[10px] text-slate-500">{email}</p>
+                          )}
                         </div>
                         <input
                           type="checkbox"
@@ -673,7 +701,9 @@ export function GamesScreen() {
                         <p className="font-bold text-slate-900 dark:text-white">
                           {p.name} {p.isHost ? '(Host)' : ''}
                         </p>
-                        <p className="text-[10px] text-slate-500">{p.email}</p>
+                        {isAdmin && (
+                          <p className="text-[10px] text-slate-500">{p.email}</p>
+                        )}
                       </div>
                     </div>
                     <span
@@ -819,8 +849,14 @@ export function GamesScreen() {
                               : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
                           }`}
                         >
-                          <p className="truncate font-bold text-slate-900 dark:text-white">
-                            {opp.name}
+                          <p className="flex items-center gap-1.5 truncate font-bold text-slate-900 dark:text-white">
+                            <span
+                              className={`inline-block h-2.5 w-2.5 shrink-0 rounded-xs ${getPlayerColorClass(
+                                playState.turnOrder,
+                                opp.email
+                              )}`}
+                            />
+                            <span className="truncate">{opp.name}</span>
                           </p>
                           <p className="text-[11px] text-slate-500">
                             Sisa kartu: <strong>{opp.cardCount}</strong>
@@ -975,78 +1011,132 @@ export function GamesScreen() {
                 </section>
               )}
 
-              {/* Riwayat Langkah */}
-              {playState.logs.length > 0 && (
+              {/* Riwayat Langkah (Bertahan 30 detik, tiap user punya kotak warna) */}
+              {activeLogs.length > 0 && (
                 <section className="space-y-1.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-[11px] dark:border-slate-800 dark:bg-slate-900">
                   <p className="font-bold text-slate-900 dark:text-white">
-                    Log Langkah Terbaru
+                    Log Langkah Terbaru (Hilang Otomatis 30 Detik)
                   </p>
-                  <div className="max-h-40 space-y-1 overflow-y-auto">
-                    {playState.logs.slice(0, 12).map((log) => (
-                      <p key={log.id} className="text-slate-600 dark:text-slate-300">
-                        <strong>{log.askerName}</strong> tanya{' '}
-                        <strong>{log.targetName}</strong> ({formatCardLabel(log.card)}) &rarr;{' '}
-                        {log.success ? (
-                          <span className="font-bold text-emerald-600">
-                            BENAR!{log.completedRank ? ` (Paket 4 ${log.completedRank} turun!)` : ''}
-                          </span>
-                        ) : (
-                          <span className="font-semibold text-amber-600">
-                            Tidak punya{log.drewCard ? ' (cangkul 1 kartu)' : ' (cangkul habis)'}
-                          </span>
-                        )}
-                      </p>
-                    ))}
+                  <div className="max-h-40 space-y-1.5 overflow-y-auto">
+                    {activeLogs.map((log) => {
+                      const remainSec = Math.max(
+                        1,
+                        Math.ceil(
+                          (TURN_LOG_TTL_MS - (nowMs - Date.parse(log.createdAt))) / 1000
+                        )
+                      );
+                      const askerColor = getPlayerColorClass(
+                        playState.turnOrder,
+                        log.askerEmail
+                      );
+                      const targetColor = getPlayerColorClass(
+                        playState.turnOrder,
+                        log.targetEmail
+                      );
+                      return (
+                        <p
+                          key={log.id}
+                          className="flex flex-wrap items-center gap-1 text-slate-600 dark:text-slate-300"
+                        >
+                          <span
+                            className={`inline-block h-2.5 w-2.5 shrink-0 rounded-xs ${askerColor}`}
+                          />
+                          <strong>{log.askerName}</strong>
+                          <span>tanya</span>
+                          <span
+                            className={`inline-block h-2.5 w-2.5 shrink-0 rounded-xs ${targetColor}`}
+                          />
+                          <strong>{log.targetName}</strong>
+                          <span>({formatCardLabel(log.card)}) &rarr;</span>
+                          {log.success ? (
+                            <span className="font-bold text-emerald-600">
+                              BENAR!{log.completedRank ? ` (Paket 4 ${log.completedRank} turun!)` : ''}
+                            </span>
+                          ) : (
+                            <span className="font-semibold text-amber-600">
+                              Tidak punya{log.drewCard ? ' (cangkul 1 kartu)' : ' (cangkul habis)'}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-slate-400">({remainSec}d)</span>
+                        </p>
+                      );
+                    })}
                   </div>
                 </section>
               )}
 
-              {activeRoom.hostEmail === myEmail && (
-                <button
-                  type="button"
-                  onClick={() => void closeGameDitoRoom(activeRoom.id)}
-                  className="w-full rounded-xl border border-rose-200 py-2 text-[11px] font-bold text-rose-600 dark:border-rose-900/50"
-                >
-                  Akhiri Room Ini
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => void abortGameDitoRoom(activeRoom.id, myName)}
+                className="min-h-[42px] w-full rounded-xl border border-rose-300 bg-rose-50/60 py-2 text-xs font-bold text-rose-700 active:bg-rose-100 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
+              >
+                Hentikan Game (Semua Keluar &amp; Tidak Masuk Leaderboard)
+              </button>
             </div>
           )}
 
-          {/* GAME FINISHED VIEW */}
+          {/* GAME ABORTED VIEW */}
+          {activeRoom && activeRoom.status === 'aborted' && (
+            <section className="space-y-2 rounded-2xl border border-rose-200 bg-rose-50/60 p-4 text-xs text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/25 dark:text-rose-200">
+              <p className="font-bold">Permainan Dihentikan</p>
+              <p>
+                Dihentikan oleh <strong>{activeRoom.abortedByName || 'Pemain'}</strong>. Permainan
+                tidak selesai sehingga tidak dicatat ke Leaderboard.
+              </p>
+            </section>
+          )}
+
+          {/* GAME FINISHED VIEW (Rekap Paket 4-Sama; tanpa log ulang) */}
           {activeRoom && activeRoom.status === 'finished' && playState && (
             <section className="space-y-3 rounded-2xl border border-emerald-300 bg-emerald-50/60 p-4 text-xs dark:border-emerald-800 dark:bg-emerald-950/30">
               <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200">
                 <Crown className="h-5 w-5 text-amber-500" />
-                <h3 className="text-sm font-bold">Permainan Selesai!</h3>
+                <h3 className="text-sm font-bold">
+                  Permainan Selesai! Rekap Paket 4-Sama
+                </h3>
               </div>
               <p className="font-bold text-slate-900 dark:text-white">
                 Pemenang:{' '}
                 {playState.winnerEmails
                   .map(
                     (em) =>
-                      activeRoom.players.find((p) => p.email === em)?.name ?? em
+                      activeRoom.players.find((p) => p.email === em)?.name ?? 'Pemain'
                   )
                   .join(', ')}
               </p>
               <div className="space-y-1">
-                {playState.turnOrder.map((email) => {
-                  const name =
-                    activeRoom.players.find((p) => p.email === email)?.name ?? email;
-                  const sets = playState.completedSets[email] ?? [];
-                  return (
-                    <div
-                      key={email}
-                      className="flex items-center justify-between rounded-lg bg-white px-3 py-1.5 dark:bg-slate-900"
-                    >
-                      <span className="font-semibold">{name}</span>
-                      <span className="flex items-center gap-1 font-bold text-fuchsia-700 dark:text-fuchsia-300">
-                        <Award className="h-3.5 w-3.5" />
-                        {sets.length} paket ({sets.join(', ') || '-'})
-                      </span>
-                    </div>
-                  );
-                })}
+                {[...playState.turnOrder]
+                  .sort(
+                    (a, b) =>
+                      (playState.completedSets[b]?.length ?? 0) -
+                      (playState.completedSets[a]?.length ?? 0)
+                  )
+                  .map((email) => {
+                    const name =
+                      activeRoom.players.find((p) => p.email === email)?.name ?? 'Pemain';
+                    const sets = playState.completedSets[email] ?? [];
+                    return (
+                      <div
+                        key={email}
+                        className="flex items-center justify-between rounded-lg bg-white px-3 py-1.5 dark:bg-slate-900"
+                      >
+                        <span className="flex items-center gap-1.5 font-semibold">
+                          <span
+                            className={`inline-block h-2.5 w-2.5 rounded-xs ${getPlayerColorClass(
+                              playState.turnOrder,
+                              email
+                            )}`}
+                          />
+                          <span>{name}</span>
+                        </span>
+                        <span className="flex items-center gap-1 font-bold text-fuchsia-700 dark:text-fuchsia-300">
+                          <Award className="h-3.5 w-3.5" />
+                          {sets.length} paket ({sets.join(', ') || '-'})
+                        </span>
+                      </div>
+                    );
+                  })}
               </div>
             </section>
           )}

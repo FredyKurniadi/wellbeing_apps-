@@ -43,6 +43,38 @@ export const SUIT_META: Record<
 export const INITIAL_HAND_SIZE = 7;
 export const MIN_GAME_DITO_PLAYERS = 2;
 export const MAX_GAME_DITO_PLAYERS = Math.floor((4 * 13) / INITIAL_HAND_SIZE); // 7 pemain
+export const TURN_LOG_TTL_MS = 30_000; // 30 detik
+
+export const PLAYER_COLOR_CLASSES = [
+  'bg-rose-500',
+  'bg-sky-500',
+  'bg-emerald-500',
+  'bg-amber-500',
+  'bg-violet-500',
+  'bg-cyan-500',
+  'bg-pink-500'
+] as const;
+
+export function getPlayerColorClass(
+  turnOrder: readonly string[],
+  email: string
+): string {
+  const idx = turnOrder.indexOf(email.trim().toLowerCase());
+  if (idx < 0) return 'bg-slate-400';
+  return PLAYER_COLOR_CLASSES[idx % PLAYER_COLOR_CLASSES.length];
+}
+
+export function filterActiveTurnLogs(
+  logs: readonly GameDitoTurnLog[],
+  nowMs: number = Date.now(),
+  ttlMs: number = TURN_LOG_TTL_MS
+): GameDitoTurnLog[] {
+  return logs.filter((log) => {
+    const createdMs = Date.parse(log.createdAt);
+    if (!Number.isFinite(createdMs)) return false;
+    return nowMs - createdMs <= ttlMs;
+  });
+}
 
 export function cardKey(card: PlayingCard): string {
   return `${card.rank}:${card.suit}`;
@@ -363,7 +395,8 @@ export function executeGameDitoTurn(
       stock,
       hands,
       completedSets,
-      logs: [newLog, ...prevState.logs].slice(0, 40),
+      // Saat game selesai, hapus log agar permainan tidak dapat diputar/ditonton ulang
+      logs: isGameOver ? [] : [newLog, ...prevState.logs].slice(0, 40),
       winnerEmails: isGameOver ? computeWinners(completedSets) : [],
       finishedAt: isGameOver ? nowIso : undefined
     }

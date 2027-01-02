@@ -6,6 +6,7 @@ import {
   createDeck,
   executeGameDitoTurn,
   extractCompletedSets,
+  filterActiveTurnLogs,
   getAskableCardsForRank,
   getAskableRanks,
   startNewGameDitoState
@@ -134,5 +135,13 @@ describe('gameDitoEngine', () => {
     expect(miss.nextState!.logs[0].success).toBe(false);
     expect(miss.nextState!.logs[0].drewCard).toBe(false);
     expect(miss.nextState!.currentTurnIndex).toBe(1);
+
+    // 3. Log hanya bertahan 30 detik
+    const t0 = Date.parse('2027-01-02T12:00:00.000Z');
+    const sampleLogs = [
+      { ...miss.nextState!.logs[0], createdAt: '2027-01-02T12:00:00.000Z' }
+    ];
+    expect(filterActiveTurnLogs(sampleLogs, t0 + 29_000)).toHaveLength(1);
+    expect(filterActiveTurnLogs(sampleLogs, t0 + 31_000)).toHaveLength(0);
   });
 });
