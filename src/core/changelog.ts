@@ -5,9 +5,18 @@ export interface ChangelogEntry {
   changes: string[];
 }
 
-export const APP_VERSION = '1.10.51';
+export const APP_VERSION = '1.10.52';
 
 export const APP_CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.10.52',
+    date: '2027-01-02',
+    title: 'Form Request, Login Cepat, & Panel Admin Langsung di Kumpulan Game',
+    changes: [
+      'Saat membuka Kumpulan Game sebelum login, pemain langsung disambut tombol Login Google (bila sudah di-ACC) dan form isi Username & Email untuk mengajukan akses.',
+      'Admin kini dapat langsung meninjau request pemain dan mengaktifkan akses Main Game langsung dari dalam modul Kumpulan Game.'
+    ]
+  },
   {
     version: '1.10.51',
     date: '2027-01-02',

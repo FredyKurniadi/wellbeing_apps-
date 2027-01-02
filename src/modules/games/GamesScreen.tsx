@@ -5,10 +5,12 @@ import {
   Copy,
   Crown,
   Gamepad2,
+  LogIn,
   Play,
   Plus,
   RefreshCw,
   Send,
+  ShieldCheck,
   Trash2,
   Trophy,
   UserCheck,
@@ -16,10 +18,18 @@ import {
   X
 } from 'lucide-react';
 import {
+  grantOrEnableUserGameAccess,
+  loadAdminFeedbacks,
   loadAllowedUsers,
+  replyToFeedback,
+  signInWithGoogleOAuth,
+  submitPublicFeedback,
   subscribeFirebaseAuth,
+  updateAllowedUserGameAccess,
+  updateFeedbackStatus,
   type AllowedUserEmail,
-  type AuthUserSession
+  type AuthUserSession,
+  type FeedbackItem
 } from '@core/authAndFeedbackService';
 import { APP_INVITE_URL } from '@core/InviteButton';
 import { copyTextToClipboard } from '@shared/ui/clipboard';
@@ -83,6 +93,23 @@ export function GamesScreen() {
   const [selectedRank, setSelectedRank] = useState<CardRank | ''>('');
   const [selectedSuit, setSelectedSuit] = useState<CardSuit | ''>('');
 
+  // Quick request & login state (untuk pengguna baru langsung di Kumpulan Game)
+  const [reqUsername, setReqUsername] = useState('');
+  const [reqEmail, setReqEmail] = useState('');
+  const [reqSubmitting, setReqSubmitting] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [savedRequestedEmail, setSavedRequestedEmail] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem('wellbeing_game_req_email') ?? '';
+    } catch {
+      return '';
+    }
+  });
+
+  // Admin panel state di dalam Kumpulan Game
+  const [adminPanelOpen, setAdminPanelOpen] = useState(false);
+  const [adminGameRequests, setAdminGameRequests] = useState<FeedbackItem[]>([]);
+
   useEffect(() => {
     const unsub = subscribeFirebaseAuth((user) => {
       setSession(user);
@@ -118,12 +145,19 @@ export function GamesScreen() {
     const unsubLb = subscribeGameDitoLeaderboard(setLeaderboard);
 
     void loadAllowedUsers().then(setAllowedUsers);
+    if (session?.isAdmin) {
+      void loadAdminFeedbacks().then((items) =>
+        setAdminGameRequests(
+          items.filter((x) => x.category === 'game_access_request')
+        )
+      );
+    }
 
     return () => {
       unsubRooms();
       unsubLb();
     };
-  }, [myEmail]);
+  }, [myEmail, session?.isAdmin]);
 
   const activeRoom = useMemo(
     () => rooms.find((r) => r.id === selectedRoomId) ?? null,
@@ -472,32 +506,310 @@ export function GamesScreen() {
 
       {/* TAB: LOBBY & MAIN */}
       {activeTab === 'play' && !session && (
-        <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/25 dark:text-amber-200">
-          <p className="font-bold">Login dengan Email Terdaftar Diperlukan</p>
-          <p>
-            Untuk bermain Game Dito, menerima undangan teman, dan masuk Leaderboard server, silakan
-            masuk melalui ikon <strong>Akun &amp; Login</strong> di pojok kanan atas Beranda. Jika
-            email Anda belum terdaftar, kirimkan pengajuan lewat{' '}
-            <strong>3. Request Akses Main Game</strong> di menu Akun &amp; Kotak Saran agar di-ACC
-            admin.
-          </p>
-        </section>
+        <div className="space-y-3">
+          {/* Opsi 1: Langsung Login jika sudah di-ACC */}
+          <section className="space-y-2.5 rounded-2xl border border-fuchsia-200 bg-fuchsia-50/60 p-4 text-xs dark:border-fuchsia-900/60 dark:bg-fuchsia-950/25">
+            <p className="font-bold text-fuchsia-950 dark:text-fuchsia-200">
+              {savedRequestedEmail
+                ? `Sudah Di-ACC Admin? Silakan Login (${savedRequestedEmail})`
+                : 'Sudah Punya Akses / Di-ACC Admin?'}
+            </p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">
+              Masuk dengan akun Google Anda agar langsung bisa bermain Game Dito.
+            </p>
+            <button
+              type="button"
+              disabled={loginBusy}
+              onClick={async () => {
+                setLoginBusy(true);
+                const res = await signInWithGoogleOAuth();
+                setLoginBusy(false);
+                if (!res.ok) {
+                  setToast(res.error ?? 'Gagal login Google.');
+                  return;
+                }
+                if (res.session) {
+                  setSession(res.session);
+                  setToast('Berhasil login! Selamat bermain.');
+                }
+              }}
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-fuchsia-600 text-xs font-bold text-white active:bg-fuchsia-700 disabled:opacity-50"
+            >
+              <LogIn className="h-4 w-4" />
+              <span>{loginBusy ? 'Membuka Login Google...' : 'Login Google & Mulai Main'}</span>
+            </button>
+          </section>
+
+          {/* Opsi 2: Request Akses langsung di Kumpulan Game */}
+          <section className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-4 text-xs dark:border-slate-800 dark:bg-slate-900">
+            <p className="font-bold text-slate-900 dark:text-white">
+              Belum Terdaftar? Ajukan Akses Main Game
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Isi Username dan Email Google Anda untuk dikirim ke Admin agar segera di-ACC.
+            </p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const name = reqUsername.trim();
+                const email = reqEmail.trim().toLowerCase();
+                if (!name) {
+                  setToast('Masukkan Username / Nama Anda.');
+                  return;
+                }
+                if (!email || !email.includes('@')) {
+                  setToast('Masukkan alamat Email Google yang valid.');
+                  return;
+                }
+                setReqSubmitting(true);
+                const res = await submitPublicFeedback({
+                  senderName: name,
+                  senderEmail: email,
+                  category: 'game_access_request',
+                  title: `Request Akses Game: ${name}`,
+                  message: `Permohonan akses main Game Dito oleh ${name} (${email}).`
+                });
+                setReqSubmitting(false);
+                if (!res.ok) {
+                  setToast(res.error ?? 'Gagal mengirim request.');
+                  return;
+                }
+                try {
+                  window.localStorage.setItem('wellbeing_game_req_email', email);
+                } catch {
+                  // Abaikan jika storage terbatas
+                }
+                setSavedRequestedEmail(email);
+                setReqUsername('');
+                setReqEmail('');
+                setToast('Request terkirim ke Admin! Setelah di-ACC, ketuk Login Google di atas.');
+              }}
+              className="space-y-2"
+            >
+              <input
+                type="text"
+                value={reqUsername}
+                onChange={(e) => setReqUsername(e.target.value)}
+                placeholder="Username / Nama panggilan Anda (wajib)"
+                className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <input
+                type="email"
+                value={reqEmail}
+                onChange={(e) => setReqEmail(e.target.value)}
+                placeholder="Email Google Anda (wajib)"
+                className="min-h-[40px] w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
+              <button
+                type="submit"
+                disabled={reqSubmitting}
+                className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 text-xs font-bold text-white disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>
+                  {reqSubmitting ? 'Mengirim...' : 'Kirim Request Akses Main Game'}
+                </span>
+              </button>
+            </form>
+          </section>
+        </div>
       )}
 
       {activeTab === 'play' && session && !hasGameAccess && (
         <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/25 dark:text-amber-200">
           <p className="font-bold">Menunggu Izin Akses Main Game dari Admin</p>
           <p>
-            Email Anda (<strong>{myEmail}</strong>) sudah login, namun belum memiliki izin{' '}
-            <strong>Akses Main Game</strong>. Silakan ajukan melalui menu{' '}
-            <strong>Akun &amp; Kotak Saran &rarr; 3. Request Akses Main Game</strong> atau minta
-            Admin mengaktifkan tombol <strong>Game: Aktif</strong> untuk email Anda.
+            Akun <strong>{myName}</strong> sudah login, namun belum memiliki izin{' '}
+            <strong>Akses Main Game</strong>. Ketuk tombol di bawah untuk mengirim request ke Admin.
           </p>
+          <button
+            type="button"
+            disabled={reqSubmitting}
+            onClick={async () => {
+              setReqSubmitting(true);
+              const res = await submitPublicFeedback({
+                senderName: myName,
+                senderEmail: myEmail,
+                category: 'game_access_request',
+                title: `Request Akses Game: ${myName}`,
+                message: `Permohonan akses main Game Dito oleh ${myName} (${myEmail}).`
+              });
+              setReqSubmitting(false);
+              setToast(
+                res.ok
+                  ? 'Request terkirim! Tunggu Admin ACC.'
+                  : (res.error ?? 'Gagal mengirim request.')
+              );
+            }}
+            className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-fuchsia-600 text-xs font-bold text-white disabled:opacity-50"
+          >
+            <Send className="h-3.5 w-3.5" />
+            <span>{reqSubmitting ? 'Mengirim...' : 'Ajukan Akses Main Game Sekarang'}</span>
+          </button>
         </section>
       )}
 
       {activeTab === 'play' && session && hasGameAccess && (
         <div className="space-y-4">
+          {/* Panel Admin: Kelola Request & Akun Pemain Game langsung di aplikasi game */}
+          {isAdmin && (
+            <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/20">
+              <button
+                type="button"
+                onClick={() => setAdminPanelOpen((v) => !v)}
+                className="flex w-full items-center justify-between gap-2 text-left font-bold text-indigo-950 dark:text-indigo-200"
+              >
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-indigo-600" />
+                  <span>
+                    Admin: Kelola Akun &amp; Request Pemain (
+                    {adminGameRequests.filter((r) => r.status === 'new').length} baru)
+                  </span>
+                </span>
+                <span className="text-[11px] font-semibold text-indigo-600">
+                  {adminPanelOpen ? 'Tutup' : 'Buka'}
+                </span>
+              </button>
+
+              {adminPanelOpen && (
+                <div className="mt-3 space-y-3 border-t border-indigo-200/70 pt-3 dark:border-indigo-900/50">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
+                        Request Akses Main Game
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void loadAdminFeedbacks().then((items) =>
+                            setAdminGameRequests(
+                              items.filter((x) => x.category === 'game_access_request')
+                            )
+                          );
+                          void loadAllowedUsers().then(setAllowedUsers);
+                        }}
+                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600"
+                      >
+                        <RefreshCw className="h-3 w-3" />
+                        <span>Muat Ulang</span>
+                      </button>
+                    </div>
+                    {adminGameRequests.length === 0 ? (
+                      <p className="text-[11px] text-slate-500">Belum ada request masuk.</p>
+                    ) : (
+                      <div className="max-h-44 space-y-1.5 overflow-y-auto">
+                        {adminGameRequests.map((fb) => (
+                          <div
+                            key={fb.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-2 dark:bg-slate-900"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-bold text-slate-900 dark:text-white">
+                                {fb.senderName} ({fb.status})
+                              </p>
+                              <p className="truncate text-[10px] text-slate-500">
+                                {fb.senderEmail || '-'}
+                              </p>
+                            </div>
+                            {fb.senderEmail && fb.status !== 'done' && (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await grantOrEnableUserGameAccess(
+                                      fb.senderEmail!,
+                                      fb.senderName
+                                    );
+                                    if (!res.ok) {
+                                      setToast(res.error ?? 'Gagal ACC pemain.');
+                                      return;
+                                    }
+                                    await updateFeedbackStatus(fb.id, 'done');
+                                    await replyToFeedback(
+                                      fb.id,
+                                      'Akses Main Game sudah di-ACC! Silakan login Google di Kumpulan Game.'
+                                    );
+                                    setToast(`Akses game diaktifkan untuk ${fb.senderName}.`);
+                                    const [reqs, users] = await Promise.all([
+                                      loadAdminFeedbacks(),
+                                      loadAllowedUsers()
+                                    ]);
+                                    setAdminGameRequests(
+                                      reqs.filter((x) => x.category === 'game_access_request')
+                                    );
+                                    setAllowedUsers(users);
+                                  }}
+                                  className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white"
+                                >
+                                  ACC Game
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await updateFeedbackStatus(fb.id, 'rejected');
+                                    const reqs = await loadAdminFeedbacks();
+                                    setAdminGameRequests(
+                                      reqs.filter((x) => x.category === 'game_access_request')
+                                    );
+                                  }}
+                                  className="rounded-lg border border-rose-300 px-2 py-1 text-[10px] font-bold text-rose-700"
+                                >
+                                  Tolak
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
+                      Kelola Akses Pemain Terdaftar
+                    </p>
+                    <div className="max-h-40 space-y-1 overflow-y-auto">
+                      {invitableUsers.map((u) => (
+                        <div
+                          key={u.id}
+                          className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-1.5 dark:bg-slate-900"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-semibold text-slate-900 dark:text-white">
+                              {u.note?.trim() || u.email}
+                            </p>
+                            <p className="truncate text-[10px] text-slate-500">{u.email}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await updateAllowedUserGameAccess(
+                                u.id,
+                                !u.canPlayGames
+                              );
+                              if (!res.ok) {
+                                setToast(res.error ?? 'Gagal mengubah akses.');
+                                return;
+                              }
+                              const users = await loadAllowedUsers();
+                              setAllowedUsers(users);
+                            }}
+                            className={`rounded-lg px-2.5 py-1 text-[10px] font-bold ${
+                              u.canPlayGames
+                                ? 'bg-fuchsia-600 text-white'
+                                : 'border border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                            }`}
+                          >
+                            {u.canPlayGames ? 'Game: Aktif' : 'Game: Nonaktif'}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
           {/* Undangan Masuk */}
           {pendingInvites.length > 0 && (
             <section className="space-y-2 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 dark:border-amber-800 dark:bg-amber-950/30">
